@@ -7,7 +7,7 @@ This file provides guidance to AI coding agents working with code in this reposi
 - **Install**: `pnpm install --frozen-lockfile`
 - **Lint**: `pnpm lint` (oxlint)
 - **Lint fix**: `pnpm lint:fix`
-- **Format**: `pnpm fmt` (oxfmt)
+- **Format**: `pnpm fmt` (oxfmt; check only: `pnpm fmt:check`)
 - **Generate site READMEs**: `pnpm readme` (rebuilds `src/bot/<site>/README.md` from the workflows)
 - **Typecheck**: `pnpm typecheck` (tsc --noEmit)
 - **Test**: `pnpm test` (vitest, fully offline; watch mode: `pnpm test:watch`)
@@ -85,7 +85,7 @@ test/                 — Offline Vitest tests; mirrors src/ and adds bot script
 
 ### CI/CD (GitHub Actions workflows)
 
-All task scheduling is via GitHub Actions; see `.github/workflows/` for per-site daily workflows and repository maintenance. Workflows share the composite action `.github/actions/setup-bot` (pnpm + Node + dependencies). The `Code Analysis` workflow runs lint, typecheck, and unit tests; CodeQL analysis runs on the same trigger.
+All task scheduling is via GitHub Actions; see `.github/workflows/` for per-site daily workflows and repository maintenance. Workflows share the composite action `.github/actions/setup-bot` (pnpm + Node + dependencies). The `Code Analysis` workflow runs format check, lint, typecheck, and unit tests; CodeQL analysis runs on the same trigger.
 
 Site READMEs are generated, not written by hand. `scripts/generateSiteReadmes.ts` derives the task name, script link, and CST schedule for every job that runs `src/bot/<site>/*.ts`, so a `# 说明: ...` comment above the job (or on its first line) supplies the description column and is required. The `Generate READMEs` workflow runs `pnpm readme` on every branch after pushes that touch workflows or the generator, then commits the changed READMEs back to that branch via the GitHub API (`scripts/commitSiteReadmes.ts`, Octokit, requires `GITHUB_TOKEN` and `GITHUB_REF_NAME`; run only in Actions). Add or change a task in the workflow only; run `pnpm readme` locally before pushing if the branch will not run Actions.
 

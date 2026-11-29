@@ -53,6 +53,8 @@ jobs:
               uses: actions/checkout@v7
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
+            - name: Run Format check
+              run: pnpm run fmt:check
             - name: Run Lint test
               run: pnpm run lint
             - name: Run Typecheck
