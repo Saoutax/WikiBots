@@ -380,7 +380,8 @@ const parseWorkflow = ({ fileName, raw }: WorkflowFile): ParsedWorkflow => {
     return { fileName, name, scheduled: schedule.length > 0, schedule, jobs };
 };
 
-const escapeCell = (text: string) => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+const escapeCell = (text: string) =>
+    text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
 const renderReadme = (badges: Badge[], tasks: JobTask[]): string => {
     const blocks: string[] = [];
