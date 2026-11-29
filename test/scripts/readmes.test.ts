@@ -242,6 +242,25 @@ ${buildJob({ name: 'conflict', description: '块内说明', cron: '00 17 * * *',
         expect(readmes[0]?.content).toContain('| [escape](./escape.ts) | 每天 01:00 | A \\| B |');
     });
 
+    it('先转义反斜杠再转义竖线，防止 \\| 破坏表格结构', () => {
+        const raw = buildWorkflow({
+            schedule: ['00 17 * * *'],
+            jobs: [
+                buildJob({ name: 'backslash', description: 'C:\\path', cron: '00 17 * * *' }),
+                buildJob({ name: 'escapedPipe', description: 'A\\|B', cron: '00 17 * * *' }),
+            ],
+        });
+
+        const { readmes } = buildSiteReadmes([{ fileName: 'MGP daily.yaml', raw }]);
+
+        expect(readmes[0]?.content).toContain(
+            '| [backslash](./backslash.ts) | 每天 01:00 | C:\\\\path |',
+        );
+        expect(readmes[0]?.content).toContain(
+            '| [escapedPipe](./escapedPipe.ts) | 每天 01:00 | A\\\\\\|B |',
+        );
+    });
+
     it('支持非 4 空格缩进且不误判多行脚本内的注释', () => {
         const raw = `name: 'MGP daily'
 on:
