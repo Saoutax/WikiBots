@@ -381,10 +381,7 @@ const parseWorkflow = ({ fileName, raw }: WorkflowFile): ParsedWorkflow => {
 };
 
 const escapeCell = (text: string) =>
-    text
-        .replace(/\\/g, '\\\\')
-        .replace(/\|/g, '\\|')
-        .replace(/\r?\n/g, ' ');
+    text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
 const renderReadme = (badges: Badge[], tasks: JobTask[]): string => {
     const blocks: string[] = [];
