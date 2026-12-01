@@ -101,8 +101,8 @@ importers:
         specifier: ^7.0.2009
         version: 7.0.2009
       types-mediawiki-response:
-        specifier: ^1.3.0
-        version: 1.3.0
+        specifier: ^1.4.0
+        version: 1.4.0
       vite:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@26.6.11)(esbuild@0.28.1)(tsx@4.23.15)(yaml@2.9.1)
@@ -1880,8 +1880,8 @@ packages:
   types-mediawiki-api@2.0.0:
     resolution: {integrity: sha512-JeAm+5vD0Fe131UBt8ihJyRtXQlO4Zj180mOE3fcsdBLchqn1+ZfWBvJhBknd+hMalJ2H4DmsTzmbtDRB/sSYQ==}
 
-  types-mediawiki-response@1.3.0:
-    resolution: {integrity: sha512-B7rOdI8EinC7WV5e/qR06+cal5OCIr5TGcCzQjnoJIiiJaR/ZackAp/uzLFN32j1CNQGPa8ynMhaQdHvlX7Hcg==}
+  types-mediawiki-response@1.4.0:
+    resolution: {integrity: sha512-Fsnqga/AqqwcqsnQLmk9qbzkoXuaS/mkRGlfW7jc/48rBYxfhqS6BSN1cRcV5oJ9XTfxCXZBLiFkACbwhEqXhQ==}
     engines: {node: '>=20'}
 
   typescript@7.0.2:
@@ -3637,7 +3637,7 @@ snapshots:
 
   types-mediawiki-api@2.0.0: {}
 
-  types-mediawiki-response@1.3.0: {}
+  types-mediawiki-response@1.4.0: {}
 
   typescript@7.0.2:
     optionalDependencies:
