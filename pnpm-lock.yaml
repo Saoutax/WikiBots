@@ -70,8 +70,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       wiki-saikou:
-        specifier: ^7.8.0
-        version: 7.8.0
+        specifier: ^7.8.1
+        version: 7.8.1
       wikiparser-node:
         specifier: ^2.1.0
         version: 2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
@@ -2013,8 +2013,8 @@ packages:
     engines: {node: '>=20.11'}
     hasBin: true
 
-  wiki-saikou@7.8.0:
-    resolution: {integrity: sha512-hN6wqUJc5DCVXLV3UWZ/tQu6+CeeeEfoWvAzcc2kuVH/m7QxJhdGNKcbxt8d2kpDxM9uNzybB7PsS/IDsQ3hww==}
+  wiki-saikou@7.8.1:
+    resolution: {integrity: sha512-7ouHnT3kqhTfwSFbf096HNNFncEKxDCH0QdbIg1UqLWvllh7inkgVdIpT80gMDfK+LTsY0saBV6rvxRPD9rf3w==}
 
   wikiparser-node@2.1.0:
     resolution: {integrity: sha512-/gKYenIbrnb0gd/GBG14lpaOHf1XQkq3VrKkt/LRC03f7Q0HySqfnLMs9+FjrPRZOs/KJv+936DakHe0x/iPoQ==}
@@ -3708,7 +3708,7 @@ snapshots:
 
   why-is-node-running@3.2.1: {}
 
-  wiki-saikou@7.8.0:
+  wiki-saikou@7.8.1:
     dependencies:
       fexios: 6.4.1
 
