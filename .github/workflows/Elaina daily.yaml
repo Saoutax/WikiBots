@@ -33,4 +33,4 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/elaina/cleanSandbox.ts
+              run: npx tsx src/bot/elaina/clean-sandbox.ts

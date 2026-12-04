@@ -6,7 +6,7 @@ on:
             - '**'
         paths:
             - '.github/workflows/**'
-            - 'scripts/generateSiteReadmes.ts'
+            - 'scripts/generate-site-readmes.ts'
             - 'scripts/lib/readmes.ts'
     workflow_dispatch:
 
@@ -35,4 +35,4 @@ jobs:
               run: pnpm readme
 
             - name: Commit READMEs
-              run: npx tsx scripts/commitSiteReadmes.ts
+              run: npx tsx scripts/commit-site-readmes.ts

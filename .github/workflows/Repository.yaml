@@ -27,4 +27,4 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx scripts/removeOutdateRecord.ts
+              run: npx tsx scripts/remove-outdate-record.ts

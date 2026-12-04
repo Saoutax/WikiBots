@@ -2,7 +2,7 @@ import pMap from 'p-map';
 import type { InfoPage, QueryPage } from 'types-mediawiki-response';
 import type { z } from 'zod';
 import { BaseApi } from './base';
-import { splitAndJoin } from './splitAndJoin';
+import { splitAndJoin } from './split-and-join';
 import type { PageContent } from './types';
 
 /**

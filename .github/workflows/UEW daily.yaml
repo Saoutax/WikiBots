@@ -43,7 +43,7 @@ jobs:
               with:
                   node-version: '24.4.1'
             - name: Run Script
-              run: npx tsx src/bot/uew/cleanSandbox.ts
+              run: npx tsx src/bot/uew/clean-sandbox.ts
 
     # 说明: 移除不可见字符
     invisibleCharacter:
@@ -59,7 +59,7 @@ jobs:
               with:
                   node-version: '24.4.1'
             - name: Run Script
-              run: npx tsx src/bot/uew/invisibleCharacter.ts
+              run: npx tsx src/bot/uew/invisible-character.ts
 
     # 说明: 更新上映倒计时
     countdown:
@@ -91,4 +91,4 @@ jobs:
               with:
                   node-version: '24.4.1'
             - name: Run Script
-              run: npx tsx src/bot/uew/archiveThread.ts
+              run: npx tsx src/bot/uew/archive-thread.ts

@@ -48,7 +48,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/internalLink.ts
+              run: npx tsx src/bot/qw/internal-link.ts
 
     # 说明: 处理「有蓝链却未移除内部链接助手模板的页面」分类：移除残留模板，无模板时零编辑
     internalLink-exist:
@@ -61,7 +61,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/internalLink-exist.ts
+              run: npx tsx src/bot/qw/internal-link-exist.ts
 
     # 说明: 对指定分类下的页面批量零编辑
     nullEdit:
@@ -76,7 +76,7 @@ jobs:
             - name: Run Script
               env:
                   CATEGORY: ${{ github.event.inputs.category }}
-              run: npx tsx src/bot/qw/nullEdit.ts
+              run: npx tsx src/bot/qw/null-edit.ts
 
     # 说明: 存档茶馆中 7 天无回复的讨论串
     archiveTEA:
@@ -90,7 +90,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/archiveTEA.ts
+              run: npx tsx src/bot/qw/archive-tea.ts
 
     # 说明: 存档版本删除提报中已处理的提报
     archiveRFRD:
@@ -104,7 +104,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/archiveRFRD.ts
+              run: npx tsx src/bot/qw/archive-rfrd.ts
 
     # 说明: 存档条目署名申请中已处理的申请
     archiveRFES:
@@ -118,7 +118,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/archiveRFES.ts
+              run: npx tsx src/bot/qw/archive-rfes.ts
 
     # 说明: 存档各权限申请板块中已处理的申请
     archiveRFR:
@@ -132,7 +132,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/archiveRFR.ts
+              run: npx tsx src/bot/qw/archive-rfr.ts
 
     # 说明: 存档侵权提报中已处理的提报
     archiveCV:
@@ -146,7 +146,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/archiveCV.ts
+              run: npx tsx src/bot/qw/archive-cv.ts
 
     # 说明: 存档关注度提报中已处理的提报
     archiveNotability:
@@ -160,7 +160,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/archiveNotability.ts
+              run: npx tsx src/bot/qw/archive-notability.ts
 
     # 说明: 存档文件快速删除提报中已处理的提报
     archiveFileCSD:
@@ -174,7 +174,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/archiveFileCSD.ts
+              run: npx tsx src/bot/qw/archive-file-csd.ts
 
     # 说明: 存档内容评选中已结束的评选
     archiveFAC:
@@ -188,4 +188,4 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/qw/archiveFAC.ts
+              run: npx tsx src/bot/qw/archive-fac.ts

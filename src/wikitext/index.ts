@@ -1,9 +1,9 @@
-export { extractChineseDate } from './extractChineseDate';
-export { getLatestTimestamp } from './getLatestTimestamp';
-export { normalizeHeadingSpacing } from './normalizeHeadingSpacing';
-export { parseThread, parsedToString } from './parseThread';
+export { extractChineseDate } from './extract-chinese-date';
+export { getLatestTimestamp } from './get-latest-timestamp';
+export { normalizeHeadingSpacing } from './normalize-heading-spacing';
+export { parseThread, parsedToString } from './parse-thread';
 export { findTemplates, normalizeTemplateName } from './template';
 export { deriveTalkPage, normalizeTitleKey, sameTitle } from './title';
-export { stripInvisible } from './invisibleCharacter';
-export type { CleaningResult } from './invisibleCharacter';
-export { variantConverter } from './variantConverter';
+export { stripInvisible } from './invisible-character';
+export type { CleaningResult } from './invisible-character';
+export { variantConverter } from './variant-converter';
