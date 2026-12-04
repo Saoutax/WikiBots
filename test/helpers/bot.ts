@@ -129,7 +129,7 @@ vi.mock('@/infra/delay', () => ({
     delay: async () => {},
 }));
 
-vi.mock('@/infra/rateLimit', () => ({
+vi.mock('@/infra/rate-limit', () => ({
     createRateLimiter: () => ({
         run: <T>(fn: () => Promise<T>) => fn(),
         map: <T, R>(items: readonly T[], fn: (item: T, index: number) => Promise<R>) =>

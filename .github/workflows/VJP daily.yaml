@@ -48,7 +48,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/cleanSandbox.ts
+              run: npx tsx src/bot/vjp/clean-sandbox.ts
 
     # 说明: 移除不可见字符
     invisibleCharacter:
@@ -62,7 +62,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/invisibleCharacter.ts
+              run: npx tsx src/bot/vjp/invisible-character.ts
 
     # 说明: 更新[Vocawiki:活跃用户编辑报告](https://voca.wiki/_?curid=66344)
     activeCount:
@@ -76,7 +76,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/activeCount.ts
+              run: npx tsx src/bot/vjp/active-count.ts
 
     # 说明: 更新[Vocawiki:高引用量页面保护数据](https://voca.wiki/_?curid=63794)
     mostTranscludedPages:
@@ -90,7 +90,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/mostTranscludedPages.ts
+              run: npx tsx src/bot/vjp/most-transcluded-pages.ts
 
     # 说明: 更新[Vocawiki:全站累计编辑报告](https://voca.wiki/_?curid=67177)
     editCount:
@@ -104,7 +104,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/editCount.ts
+              run: npx tsx src/bot/vjp/edit-count.ts
 
     # 说明: 存档过期讨论串
     archiveThread:
@@ -118,7 +118,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/archiveThread.ts
+              run: npx tsx src/bot/vjp/archive-thread.ts
 
     # 说明: 更新站点数据
     siteStatistics:
@@ -132,7 +132,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/siteStatistics.ts
+              run: npx tsx src/bot/vjp/site-statistics.ts
 
     # 说明: 修复双重重定向
     doubleRedirects:
@@ -146,7 +146,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/doubleRedirects.ts
+              run: npx tsx src/bot/vjp/double-redirects.ts
 
     # 说明: 修复[Category:尚未清空的已重定向分类](https://voca.wiki/_?curid=64008)
     fixRedirects:
@@ -160,7 +160,7 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/fixRedirects.ts
+              run: npx tsx src/bot/vjp/fix-redirects.ts
 
     # 说明: 批量空编辑
     nullEdit:
@@ -174,4 +174,4 @@ jobs:
             - name: Setup Bot
               uses: ./.github/actions/setup-bot
             - name: Run Script
-              run: npx tsx src/bot/vjp/nullEdit.ts
+              run: npx tsx src/bot/vjp/null-edit.ts

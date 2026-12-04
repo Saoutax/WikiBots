@@ -61,7 +61,7 @@ class BotInstance {
 
 export { BotInstance };
 export { BaseApi } from './base';
-export { formatNamespace } from './formatNamespace';
-export { collectRecentChanges } from './recentChanges';
-export { splitAndJoin } from './splitAndJoin';
+export { formatNamespace } from './format-namespace';
+export { collectRecentChanges } from './recent-changes';
+export { splitAndJoin } from './split-and-join';
 export type { PageContent } from './types';
