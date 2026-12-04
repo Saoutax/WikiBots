@@ -6,6 +6,7 @@ describe('resolvePrefix', () => {
         expect(resolvePrefix(['lib'])).toBe('lib');
         expect(resolvePrefix(['api'])).toBe('api');
         expect(resolvePrefix(['wikitext'])).toBe('wikitext');
+        expect(resolvePrefix(['lint'])).toBe('lint');
         expect(resolvePrefix(['infra'])).toBe('infra');
         expect(resolvePrefix(['notify'])).toBe('notify');
         expect(resolvePrefix(['tasks'])).toBe('tasks');
@@ -19,6 +20,7 @@ describe('resolvePrefix', () => {
     it('returns null for empty, nested or unsupported segments', () => {
         expect(resolvePrefix([])).toBeNull();
         expect(resolvePrefix(['lib', 'x'])).toBeNull();
+        expect(resolvePrefix(['lint', 'x'])).toBeNull();
         expect(resolvePrefix(['bot'])).toBeNull();
         expect(resolvePrefix(['bot', 'mgp', 'x'])).toBeNull();
         expect(resolvePrefix(['unknown'])).toBeNull();

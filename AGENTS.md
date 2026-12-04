@@ -46,6 +46,11 @@ src/
     template.ts                — Template name normalization and AST template lookup
     title.ts                   — Title comparison and normalization (sameTitle, normalizeTitleKey, deriveTalkPage)
     variantConverter.ts        — Convert text to zh-cn/zh-tw/zh-hk variants via opencc-js
+  lint/         — Site-independent Wikitext auto-fix rules and the single-page fix pipeline (no network, no IO; may depend on wikitext/)
+    types.ts                   — LintRule / FixWikitextOptions / FixWikitextResult
+    fixWikitext.ts             — Parse once, run enabled rules in order, return { text, changed, appliedRules }
+    removeExtraPipe.ts         — Rule: remove redundant pipe in [[A|A]], skipping # fragments
+    index.ts                   — Barrel re-exports
   infra/        — Runtime & GitHub infrastructure (no wiki domain logic)
     booleanFilter.ts — Split Record<string, boolean> into isTrue/isFalse arrays
     delay.ts         — Promise-based sleep (default 3000 ms)
