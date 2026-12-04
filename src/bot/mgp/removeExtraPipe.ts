@@ -1,7 +1,7 @@
-import Parser from 'wikiparser-node';
 import { zhapi as api } from '@/api';
 import { createRateLimiter, getTimeData, updateTimeData, dayjs } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
+import { fixWikitext } from '@/lint';
 import { run } from '@/runner';
 
 const bot = new BotInstance(api);
@@ -38,23 +38,8 @@ const getPages = async (rcstart: string, rcend: string | undefined): Promise<str
 
         const edits: { title: string; text: string; revid: number }[] = [];
         for (const [title, { content, revid }] of Object.entries(pageContent)) {
-            const parsed = Parser.parse(content),
-                links = parsed.querySelectorAll<Parser.LinkToken>('link');
-            for (const link of links) {
-                // 暂时忽略带有锚点#的情况
-                if (link.length === 1 || link.fragment) {
-                    continue;
-                }
-                const { innerText } = link,
-                    newLink = link.normalizeTitle(innerText);
-                if (newLink.valid && !newLink.fragment && newLink.title === link.link.title) {
-                    link.link = innerText;
-                    link.innerText = undefined as unknown as string;
-                }
-            }
-
-            const text = parsed.toString();
-            if (text !== content) {
+            const { text, changed } = fixWikitext(content);
+            if (changed) {
                 edits.push({ title, text, revid });
             }
         }
