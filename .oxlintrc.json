@@ -42,10 +42,12 @@
         "typescript/no-unnecessary-type-assertion": "error",
         "typescript/only-throw-error": "error",
         "typescript/return-await": ["error", "in-try-catch"],
+        "typescript/require-await": "error",
         "typescript/switch-exhaustiveness-check": "error",
         "unicorn/prefer-node-protocol": "error",
         "import/no-duplicates": ["error", { "preferInline": true }],
-        "import/no-cycle": "error"
+        "import/no-cycle": "error",
+        "prefer-template": "error"
     },
     "overrides": [
         {
