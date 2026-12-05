@@ -1,5 +1,5 @@
-import { load } from 'js-yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parse } from 'yaml';
 import { getTimeData, updateTimeData } from '@/infra/state';
 
 const mocks = vi.hoisted(() => {
@@ -66,7 +66,7 @@ describe('updateTimeData', () => {
         expect(args.path).toBe('data/time.yaml');
         expect(args.message).toBe('chore: auto record last run time of newTask');
         expect(args.sha).toBe('sha-9');
-        expect(load(Buffer.from(args.content, 'base64').toString('utf-8'))).toEqual({
+        expect(parse(Buffer.from(args.content, 'base64').toString('utf-8'))).toEqual({
             lastRun: '2024-01-01',
             other: 'x',
             newTask: '2024-02-02 10:00',
