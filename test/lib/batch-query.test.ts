@@ -13,13 +13,13 @@ const titlesOf = (post: MockFn) => post.mock.calls.map(call => (call[0] as MwApi
 describe('QueryOps', () => {
     it('按 size 分组请求并返回页面内容与版本号', async () => {
         const { api, post } = createApiStub();
-        post.mockImplementation(async (params: MwApiParams) => {
+        post.mockImplementation((params: MwApiParams) => {
             const titles = params.titles as string;
             const pages: MWPage[] = titles.split('|').map(title => ({
                 title,
                 revisions: [{ content: `content-${title}`, revid: title.length }],
             }));
-            return { data: { query: { pages } } };
+            return Promise.resolve({ data: { query: { pages } } });
         });
 
         const { batchQuery: query } = new QueryOps(api);

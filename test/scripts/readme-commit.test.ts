@@ -12,9 +12,10 @@ const createClient = (remote: Record<string, RemoteFile>) => {
     const writes: WrittenFile[] = [];
 
     const client: ReadmeClient = {
-        read: async path => remote[path],
-        write: async (path, content, message, sha) => {
+        read: path => Promise.resolve(remote[path]),
+        write: (path, content, message, sha) => {
             writes.push({ path, content, message, ...(sha !== undefined ? { sha } : {}) });
+            return Promise.resolve();
         },
     };
 
@@ -91,10 +92,8 @@ describe('commitReadmes', () => {
     it('读取失败时向上抛出', async () => {
         const error = new Error('network down');
         const client: ReadmeClient = {
-            read: async () => {
-                throw error;
-            },
-            write: async () => undefined,
+            read: () => Promise.reject(error),
+            write: () => Promise.resolve(),
         };
 
         await expect(commitReadmes(client, [file('path', 'content')], '提交信息')).rejects.toBe(
@@ -105,10 +104,8 @@ describe('commitReadmes', () => {
     it('写入失败时向上抛出', async () => {
         const error = new Error('forbidden');
         const client: ReadmeClient = {
-            read: async () => undefined,
-            write: async () => {
-                throw error;
-            },
+            read: () => Promise.resolve(undefined),
+            write: () => Promise.reject(error),
         };
 
         await expect(commitReadmes(client, [file('path', 'content')], '提交信息')).rejects.toBe(

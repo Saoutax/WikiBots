@@ -7,10 +7,10 @@ describe('startLogCapture', () => {
     });
 
     it('捕获 log/info/warn/error 输出并透传到原 console，restore 后不再捕获', () => {
-        const origLog = vi.spyOn(console, 'log').mockImplementation(() => {});
-        const origInfo = vi.spyOn(console, 'info').mockImplementation(() => {});
-        const origWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        const origError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const origLog = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const origInfo = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+        const origWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const origError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const capture = startLogCapture();
         console.log('hello %s', 'world');
@@ -30,7 +30,7 @@ describe('startLogCapture', () => {
     });
 
     it('超出 maxLines 或 maxBytes 时只保留尾部日志', () => {
-        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'log').mockImplementation(() => undefined);
 
         const capture = startLogCapture({ maxLines: 3, maxBytes: 25 });
         console.log('line-1');

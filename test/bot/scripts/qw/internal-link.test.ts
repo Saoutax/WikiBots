@@ -20,7 +20,7 @@ const stubPages = (pages: FixturePage[]) => ({ data: { query: { pages } } });
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -30,44 +30,53 @@ afterEach(() => {
 it('分页查询 embeddedin，并把内部链接助手模板改写为内链', async () => {
     const stub = runtime.stubs['qw'];
 
-    stub.post.mockImplementation(async (params: PostParams) => {
+    stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'embeddedin') {
             if (params.eicontinue === 'next') {
-                return { data: { query: { embeddedin: [{ title: 'Page B' }] } } };
+                return Promise.resolve({
+                    data: { query: { embeddedin: [{ title: 'Page B' }] } },
+                });
             }
 
-            return {
+            return Promise.resolve({
                 data: {
                     query: { embeddedin: [{ title: 'Page A' }, { title: 'Page C' }] },
                     continue: { eicontinue: 'next' },
                 },
-            };
+            });
         }
 
         if (params.prop === 'revisions') {
             if (params.titles === 'Page_A|Page_C') {
-                return stubPages([
-                    { title: 'Page A', revisions: [{ content: 'A {{Le|Target}} B', revid: 11 }] },
-                    { title: 'Page C', revisions: [{ content: '{{Other|x}}', revid: 13 }] },
-                ]);
+                return Promise.resolve(
+                    stubPages([
+                        {
+                            title: 'Page A',
+                            revisions: [{ content: 'A {{Le|Target}} B', revid: 11 }],
+                        },
+                        { title: 'Page C', revisions: [{ content: '{{Other|x}}', revid: 13 }] },
+                    ]),
+                );
             }
 
             if (params.titles === 'Page_B') {
-                return stubPages([
-                    {
-                        title: 'Page B',
-                        revisions: [
-                            {
-                                content: '{{Internal_link_helper/en|Target||Display}}',
-                                revid: 12,
-                            },
-                        ],
-                    },
-                ]);
+                return Promise.resolve(
+                    stubPages([
+                        {
+                            title: 'Page B',
+                            revisions: [
+                                {
+                                    content: '{{Internal_link_helper/en|Target||Display}}',
+                                    revid: 12,
+                                },
+                            ],
+                        },
+                    ]),
+                );
             }
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
@@ -125,21 +134,23 @@ it('分页查询 embeddedin，并把内部链接助手模板改写为内链', as
 it('页面没有内部链接助手模板时不编辑', async () => {
     const stub = runtime.stubs['qw'];
 
-    stub.post.mockImplementation(async (params: PostParams) => {
+    stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'embeddedin') {
-            return { data: { query: { embeddedin: [{ title: 'Page D' }] } } };
+            return Promise.resolve({ data: { query: { embeddedin: [{ title: 'Page D' }] } } });
         }
 
         if (params.prop === 'revisions') {
-            return stubPages([
-                {
-                    title: 'Page D',
-                    revisions: [{ content: '[[Target]] 与 {{Other|x}}', revid: 14 }],
-                },
-            ]);
+            return Promise.resolve(
+                stubPages([
+                    {
+                        title: 'Page D',
+                        revisions: [{ content: '[[Target]] 与 {{Other|x}}', revid: 14 }],
+                    },
+                ]),
+            );
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
     await import('@/bot/qw/internal-link');

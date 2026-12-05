@@ -40,17 +40,17 @@ interface StubOptions {
 const configureStub = ({ config, linkshere, pages, categoryMembers = [] }: StubOptions) => {
     const stub = runtime.stubs['zh'];
 
-    stub.post.mockImplementation(async (params: PostParams) => {
+    stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'categorymembers') {
-            return {
+            return Promise.resolve({
                 data: {
                     query: { categorymembers: categoryMembers.map(title => ({ ns: 0, title })) },
                 },
-            };
+            });
         }
 
         if (params.prop === 'linkshere') {
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [
@@ -61,12 +61,12 @@ const configureStub = ({ config, linkshere, pages, categoryMembers = [] }: StubO
                         ],
                     },
                 },
-            };
+            });
         }
 
         if (params.prop === 'revisions') {
             if (params.titles === CONFIG_TITLE) {
-                return {
+                return Promise.resolve({
                     data: {
                         query: {
                             pages: [
@@ -77,13 +77,13 @@ const configureStub = ({ config, linkshere, pages, categoryMembers = [] }: StubO
                             ],
                         },
                     },
-                };
+                });
             }
 
-            return { data: { query: { pages } } };
+            return Promise.resolve({ data: { query: { pages } } });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
@@ -93,7 +93,7 @@ const configureStub = ({ config, linkshere, pages, categoryMembers = [] }: StubO
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
 afterEach(() => {

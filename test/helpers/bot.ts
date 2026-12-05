@@ -2,7 +2,7 @@ import { vi, type Mock } from 'vitest';
 import type { MediaWikiApi } from 'wiki-saikou';
 
 /** 模拟可返回任意响应的异步 API 方法 */
-type MockFn = Mock<(...args: any[]) => Promise<unknown>>;
+type MockFn = Mock<(...args: Parameters<Mock>) => Promise<unknown>>;
 
 type Site = 'zh' | 'cm' | 'vjp' | 'uew' | 'qw' | 'elaina';
 
@@ -69,7 +69,7 @@ const runtime = vi.hoisted(() => {
             });
             state.pending.push(promise);
 
-            void (async () => {
+            (async () => {
                 try {
                     await task();
                 } catch (error) {
@@ -114,7 +114,7 @@ vi.mock('@/api', () => ({
     qwapi: runtime.stubs['qw'].api,
     elainaapi: runtime.stubs['elaina'].api,
     Login: class {
-        login = async () => ({ lgusername: 'Bot' });
+        login = () => Promise.resolve({ lgusername: 'Bot' });
     },
 }));
 
@@ -127,7 +127,7 @@ vi.mock('@/runner', () => ({
 }));
 
 vi.mock('@/infra/delay', () => ({
-    delay: async () => {},
+    delay: () => Promise.resolve(),
 }));
 
 vi.mock('@/infra/rate-limit', () => ({
@@ -139,9 +139,10 @@ vi.mock('@/infra/rate-limit', () => ({
 }));
 
 vi.mock('@/infra/state', () => ({
-    getTimeData: async () => runtime.timeData,
-    updateTimeData: async (name: string, time: string) => {
+    getTimeData: () => Promise.resolve(runtime.timeData),
+    updateTimeData: (name: string, time: string) => {
         runtime.timeDataUpdates.push([name, time]);
+        return Promise.resolve();
     },
 }));
 

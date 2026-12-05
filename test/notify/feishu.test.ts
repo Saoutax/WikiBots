@@ -143,7 +143,7 @@ describe('feishu', () => {
     });
 
     it('5xx 会重试，且通知最终失败只打 warning 不抛错', async () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const fetchMock = vi
             .fn<typeof fetch>()
             .mockResolvedValueOnce(new Response('server error', { status: 500 }))

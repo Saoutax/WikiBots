@@ -36,28 +36,28 @@ const configureStub = ({
 }: StubOptions = {}) => {
     const stub = runtime.stubs['vjp'];
 
-    stub.post.mockImplementation(async (params: PostParams) => {
+    stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'categorymembers') {
             const isList = params.cmtitle === LIST_CATEGORY,
                 members = isList ? categories : pages.map(({ title }) => title);
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         categorymembers: members.map(title => ({ ns: isList ? 14 : 0, title })),
                     },
                 },
-            };
+            });
         }
 
         if (params.redirects === true) {
-            return { data: { query: { redirects } } };
+            return Promise.resolve({ data: { query: { redirects } } });
         }
 
         if (params.prop === 'revisions') {
-            return { data: { query: { pages } } };
+            return Promise.resolve({ data: { query: { pages } } });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
@@ -67,7 +67,7 @@ const configureStub = ({
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
 afterEach(() => {

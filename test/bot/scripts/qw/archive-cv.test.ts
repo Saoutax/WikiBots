@@ -77,26 +77,26 @@ const configureStub = ({
     const stub = runtime.stubs['qw'];
     const existingPages = new Set(existing);
 
-    stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
+    stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [{ title: params.titles, revisions: [{ content, revid }] }],
                     },
                 },
-            };
+            });
         }
 
         if (params.prop === 'info') {
             const title = params.titles!;
             const exists = title === ARCHIVE_TITLE ? archiveExists : existingPages.has(title);
-            return {
+            return Promise.resolve({
                 data: { query: { pages: [exists ? { title } : { title, missing: true }] } },
-            };
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
@@ -107,7 +107,7 @@ const configureStub = ({
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.useFakeTimers({ now: new Date('2026-03-02T00:00:00+08:00') });
 });
 
@@ -173,7 +173,7 @@ it('同一区块只有部分条目到期时，只归档到期条目并保留其�
     const discussionCall = stub.postWithToken.mock.calls[1]!;
     expect(discussionCall[1].title).toBe(TARGET);
     expect(discussionCall[1].text).toBe(
-        PREFACE + `== 2026年2月 ==\n\n${PAGE_B_KEPT}` + MARCH_SECTION,
+        `${PREFACE}== 2026年2月 ==\n\n${PAGE_B_KEPT}${MARCH_SECTION}`,
     );
     expect(discussionCall[1].baserevid).toBe(REVID);
 

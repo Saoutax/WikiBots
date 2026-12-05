@@ -30,15 +30,15 @@ describe('PageOps', () => {
 
     it('size=1 时每个标题各发起一次请求', async () => {
         const { api, post } = createApiStub();
-        post.mockImplementation(async (params: MwApiParams) => {
+        post.mockImplementation((params: MwApiParams) => {
             const title = params.titles as string;
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: title === 'A' ? [{ title, redirect: true }] : [{ title }],
                     },
                 },
-            };
+            });
         });
 
         const { checkRedirect: check } = new PageOps(api);

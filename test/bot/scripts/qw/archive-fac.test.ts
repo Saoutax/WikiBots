@@ -37,11 +37,11 @@ const CLAIM = `== 第一批特色条目认领 ==
 示例认领。
 {{Talkendf}}`;
 
-const CONTENT = [HEADER, THREAD_A, THREAD_B, THREAD_C, THREAD_D, CLAIM].join('\n\n') + '\n';
+const CONTENT = `${[HEADER, THREAD_A, THREAD_B, THREAD_C, THREAD_D, CLAIM].join('\n\n')}\n`;
 
 const ARCHIVE = [THREAD_A, THREAD_B, THREAD_C].join('\n\n');
 
-const DISCUSSION = [HEADER, THREAD_D, CLAIM].join('\n\n') + '\n';
+const DISCUSSION = `${[HEADER, THREAD_D, CLAIM].join('\n\n')}\n`;
 
 const BODY_A = `{{Archive top|status=+|result=当选。}}
 {{article2|条目甲}}，分类：，'''提名类型：'''[[Qiuwen:好文章|'''好文章''']]，提名人：Example 2026年10月1日 (四) 12:00 (CST)
@@ -101,12 +101,12 @@ interface StubOptions {
 const setup = ({ mainContent, pages = {}, archiveExists = false }: StubOptions) => {
     const stub = runtime.stubs['qw'];
 
-    stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
+    stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         const title = params.titles;
 
         if (params.prop === 'revisions') {
             if (title === TARGET) {
-                return {
+                return Promise.resolve({
                     data: {
                         query: {
                             pages: [
@@ -117,15 +117,15 @@ const setup = ({ mainContent, pages = {}, archiveExists = false }: StubOptions) 
                             ],
                         },
                     },
-                };
+                });
             }
 
             const page = title ? pages[title] : undefined;
             if (!page) {
-                throw new Error(`Unexpected revisions request: ${title}`);
+                return Promise.reject(new Error(`Unexpected revisions request: ${title}`));
             }
 
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [
@@ -136,7 +136,7 @@ const setup = ({ mainContent, pages = {}, archiveExists = false }: StubOptions) 
                         ],
                     },
                 },
-            };
+            });
         }
 
         if (params.prop === 'info') {
@@ -145,12 +145,12 @@ const setup = ({ mainContent, pages = {}, archiveExists = false }: StubOptions) 
                 (title !== undefined && pages[title] !== undefined) ||
                 (title === ARCHIVE_TITLE && archiveExists);
 
-            return {
+            return Promise.resolve({
                 data: { query: { pages: [exists ? { title } : { title, missing: true }] } },
-            };
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
@@ -161,7 +161,7 @@ const setup = ({ mainContent, pages = {}, archiveExists = false }: StubOptions) 
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.useFakeTimers({ now: new Date('2026-11-20T00:00:00+08:00') });
 });
 
@@ -359,7 +359,7 @@ it('无法判定评选类型时仍存档讨论串但不写 Article history', asy
     const page = stub.postWithToken.mock.calls[0]![1];
     expect(page['title']).toBe('Talk:无类型');
     expect(page['text']).toBe(
-        `== 无类型 ==\n{{移动自|Qiuwen talk:内容评选}}\n{{Archive top|status=+|result=当选。}}\n{{Archive bottom}}\n`,
+        '== 无类型 ==\n{{移动自|Qiuwen talk:内容评选}}\n{{Archive top|status=+|result=当选。}}\n{{Archive bottom}}\n',
     );
     expect(page['text']).not.toContain('Article history');
     expect(console.log).toHaveBeenCalledWith(

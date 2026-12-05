@@ -52,19 +52,19 @@ interface StubOptions {
 const configureStub = ({ content, archiveExists = false }: StubOptions) => {
     const stub = runtime.stubs['qw'];
 
-    stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
+    stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [{ title: params.titles, revisions: [{ content, revid: REVID }] }],
                     },
                 },
-            };
+            });
         }
 
         if (params.prop === 'info' && params.titles === ARCHIVE_TITLE) {
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [
@@ -74,10 +74,10 @@ const configureStub = ({ content, archiveExists = false }: StubOptions) => {
                         ],
                     },
                 },
-            };
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
@@ -88,7 +88,7 @@ const configureStub = ({ content, archiveExists = false }: StubOptions) => {
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.useFakeTimers({ now: new Date('2026-03-02T00:00:00+08:00') });
 });
 
