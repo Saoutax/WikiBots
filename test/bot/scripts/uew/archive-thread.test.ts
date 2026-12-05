@@ -36,7 +36,7 @@ const mockHall = (content: string, revid: number): void => {
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
 afterEach(() => {

@@ -19,7 +19,7 @@ describe('CleanSandbox', () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.setSystemTime(NOW);
-        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'log').mockImplementation(() => undefined);
     });
 
     afterEach(() => {

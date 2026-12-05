@@ -17,8 +17,8 @@ describe('run', () => {
 
     it('单个目标登录后执行 task 并输出起止时间', async () => {
         const stub = createApiStub();
-        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-        const task = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const task = vi.fn<() => Promise<void>>().mockImplementation(() => Promise.resolve());
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
 
         await run({ api: stub.api, site: 'zh' }, task);
@@ -38,18 +38,19 @@ describe('run', () => {
     it('多个目标按顺序登录后再执行 task', async () => {
         const zh = createApiStub(),
             vjp = createApiStub();
-        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'log').mockImplementation(() => undefined);
         const order: string[] = [];
-        zh.login.mockImplementation(async () => {
+        zh.login.mockImplementation(() => {
             order.push('zh');
-            return { lgusername: 'zh-bot' };
+            return Promise.resolve({ lgusername: 'zh-bot' });
         });
-        vjp.login.mockImplementation(async () => {
+        vjp.login.mockImplementation(() => {
             order.push('vjp');
-            return { lgusername: 'vjp-main' };
+            return Promise.resolve({ lgusername: 'vjp-main' });
         });
-        const task = vi.fn<() => Promise<void>>(async () => {
+        const task = vi.fn<() => Promise<void>>(() => {
             order.push('task');
+            return Promise.resolve();
         });
 
         await run(
@@ -73,8 +74,8 @@ describe('run', () => {
 
     it('登录失败时设置 process.exitCode=1 且不执行 task', async () => {
         const stub = createApiStub();
-        vi.spyOn(console, 'log').mockImplementation(() => {});
-        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const task = vi.fn<() => Promise<void>>();
         stub.login.mockRejectedValue(new Error('login failed'));
 
@@ -87,8 +88,8 @@ describe('run', () => {
 
     it('task 抛错时设置 process.exitCode=1 且仍输出结束时间', async () => {
         const stub = createApiStub();
-        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
         const task = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('task failed'));
 
@@ -102,9 +103,9 @@ describe('run', () => {
 
     it('默认不开启飞书通知时不会发起网络请求', async () => {
         const stub = createApiStub();
-        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'log').mockImplementation(() => undefined);
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
-        const task = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+        const task = vi.fn<() => Promise<void>>().mockImplementation(() => Promise.resolve());
         const fetchMock = vi.fn<typeof fetch>();
 
         vi.stubEnv('FEISHU_APP_ID', 'cli_test');
@@ -124,10 +125,10 @@ describe('run', () => {
 
     it('开启通知且飞书请求失败时不影响任务退出码', async () => {
         const stub = createApiStub();
-        vi.spyOn(console, 'log').mockImplementation(() => {});
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
-        const task = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+        const task = vi.fn<() => Promise<void>>().mockImplementation(() => Promise.resolve());
 
         vi.stubEnv('FEISHU_APP_ID', 'cli_test');
         vi.stubEnv('FEISHU_APP_SECRET', 'secret_test');

@@ -35,21 +35,21 @@ const EXPECTED_DISCUSSION = `${PREFACE.replace(/\n*$/, '\n\n')}${KEPT_SECTION}`;
 
 interface StubOptions {
     /** getContent 抛错的目标页 */
-    failingTarget?: string | undefined;
+    failingTarget?: string;
     archiveExists?: boolean;
 }
 
 const configureStub = ({ failingTarget, archiveExists = false }: StubOptions = {}) => {
     const stub = runtime.stubs['qw'];
 
-    stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
+    stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {
             if (params.titles === failingTarget) {
-                throw new Error('network failure');
+                return Promise.reject(new Error('network failure'));
             }
 
             const edited = params.titles === EDITED_TARGET;
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [
@@ -65,11 +65,11 @@ const configureStub = ({ failingTarget, archiveExists = false }: StubOptions = {
                         ],
                     },
                 },
-            };
+            });
         }
 
         if (params.prop === 'info' && params.titles === ARCHIVE_TITLE) {
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [
@@ -79,10 +79,10 @@ const configureStub = ({ failingTarget, archiveExists = false }: StubOptions = {
                         ],
                     },
                 },
-            };
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
@@ -93,7 +93,7 @@ const configureStub = ({ failingTarget, archiveExists = false }: StubOptions = {
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.useFakeTimers({ now: new Date('2026-03-02T00:00:00+08:00') });
 });
 

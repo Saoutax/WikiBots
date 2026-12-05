@@ -19,22 +19,24 @@ interface StubOptions {
 const configureStub = ({ page, content, revid }: StubOptions) => {
     const stub = runtime.stubs['qw'];
 
-    stub.post.mockImplementation(async (params: PostParams) => {
+    stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'categorymembers') {
-            return { data: { query: { categorymembers: [{ ns: 0, title: page }] } } };
+            return Promise.resolve({
+                data: { query: { categorymembers: [{ ns: 0, title: page }] } },
+            });
         }
 
         if (params.prop === 'revisions') {
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [{ title: page, revisions: [{ content, revid }] }],
                     },
                 },
-            };
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
@@ -44,7 +46,7 @@ const configureStub = ({ page, content, revid }: StubOptions) => {
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
 afterEach(() => {

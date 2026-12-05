@@ -36,29 +36,31 @@ const routeQueries = (
     content: string,
     pages: Record<string, { missing?: true }>,
 ) => {
-    stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
+    stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {
             if (params.titles !== TARGET) {
-                throw new Error(`Unexpected revisions title: ${params.titles}`);
+                return Promise.reject(new Error(`Unexpected revisions title: ${params.titles}`));
             }
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [{ title: TARGET, revisions: [{ content, revid: REVID }] }],
                     },
                 },
-            };
+            });
         }
 
         if (params.prop === 'info') {
             const page = params.titles === undefined ? undefined : pages[params.titles];
             if (page === undefined) {
-                throw new Error(`Unexpected info title: ${params.titles}`);
+                return Promise.reject(new Error(`Unexpected info title: ${params.titles}`));
             }
-            return { data: { query: { pages: [{ title: params.titles, ...page }] } } };
+            return Promise.resolve({
+                data: { query: { pages: [{ title: params.titles, ...page }] } },
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 };
 
@@ -73,7 +75,7 @@ const getEdit = (index: number): EditBody => {
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
 afterEach(() => {

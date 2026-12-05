@@ -51,9 +51,11 @@ describe('QueryOps', () => {
                 { ns: 14, title: 'Category:A' },
             ],
         };
-        post.mockImplementation(async (params: { cmtitle: string }) => ({
-            data: { query: { categorymembers: members[params.cmtitle] ?? [] } },
-        }));
+        post.mockImplementation((params: { cmtitle: string }) =>
+            Promise.resolve({
+                data: { query: { categorymembers: members[params.cmtitle] ?? [] } },
+            }),
+        );
 
         const { queryCategory: query } = new QueryOps(api);
         const result = await query('Category:A', true);
@@ -89,22 +91,24 @@ describe('QueryOps', () => {
 
     it('多分类结果合并并去重', async () => {
         const { api, post } = createApiStub();
-        post.mockImplementation(async (params: { cmtitle: string }) => ({
-            data: {
-                query: {
-                    categorymembers:
-                        params.cmtitle === 'Category:A'
-                            ? [
-                                  { ns: 0, title: 'P1' },
-                                  { ns: 0, title: 'Shared' },
-                              ]
-                            : [
-                                  { ns: 0, title: 'P2' },
-                                  { ns: 0, title: 'Shared' },
-                              ],
+        post.mockImplementation((params: { cmtitle: string }) =>
+            Promise.resolve({
+                data: {
+                    query: {
+                        categorymembers:
+                            params.cmtitle === 'Category:A'
+                                ? [
+                                      { ns: 0, title: 'P1' },
+                                      { ns: 0, title: 'Shared' },
+                                  ]
+                                : [
+                                      { ns: 0, title: 'P2' },
+                                      { ns: 0, title: 'Shared' },
+                                  ],
+                    },
                 },
-            },
-        }));
+            }),
+        );
 
         const { queryCategory: query } = new QueryOps(api);
         const result = await query(['Category:A', 'Category:B']);

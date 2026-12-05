@@ -4,7 +4,7 @@ import { runtime } from '../../../helpers/bot';
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -14,15 +14,15 @@ afterEach(() => {
 it('去除同目标链接的多余管道符并写回', async () => {
     const stub = runtime.stubs['zh'];
 
-    stub.post.mockImplementation(async (params: { list?: string; prop?: string }) => {
+    stub.post.mockImplementation((params: { list?: string; prop?: string }) => {
         if (params.list === 'recentchanges') {
-            return {
+            return Promise.resolve({
                 data: { query: { recentchanges: [{ title: 'Page A' }, { title: 'Page B' }] } },
-            };
+            });
         }
 
         if (params.prop === 'revisions') {
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [
@@ -34,10 +34,10 @@ it('去除同目标链接的多余管道符并写回', async () => {
                         ],
                     },
                 },
-            };
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
@@ -63,13 +63,15 @@ it('去除同目标链接的多余管道符并写回', async () => {
 it('没有可修正的链接时不编辑，但仍更新时间记录', async () => {
     const stub = runtime.stubs['zh'];
 
-    stub.post.mockImplementation(async (params: { list?: string; prop?: string }) => {
+    stub.post.mockImplementation((params: { list?: string; prop?: string }) => {
         if (params.list === 'recentchanges') {
-            return { data: { query: { recentchanges: [{ title: 'Page A' }] } } };
+            return Promise.resolve({
+                data: { query: { recentchanges: [{ title: 'Page A' }] } },
+            });
         }
 
         if (params.prop === 'revisions') {
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [
@@ -85,10 +87,10 @@ it('没有可修正的链接时不编辑，但仍更新时间记录', async () =
                         ],
                     },
                 },
-            };
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
     await import('@/bot/mgp/remove-extra-pipe');

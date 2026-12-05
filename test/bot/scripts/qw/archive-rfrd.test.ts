@@ -27,25 +27,25 @@ interface EditBody {
 
 /** 按请求参数路由 qw 的只读查询 */
 const routeQueries = (stub: ApiStub, content: string, archiveExists: boolean) => {
-    stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
+    stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {
             if (params.titles !== TARGET) {
-                throw new Error(`Unexpected revisions title: ${params.titles}`);
+                return Promise.reject(new Error(`Unexpected revisions title: ${params.titles}`));
             }
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [{ title: TARGET, revisions: [{ content, revid: REVID }] }],
                     },
                 },
-            };
+            });
         }
 
         if (params.prop === 'info') {
             if (params.titles !== ARCHIVE_TITLE) {
-                throw new Error(`Unexpected info title: ${params.titles}`);
+                return Promise.reject(new Error(`Unexpected info title: ${params.titles}`));
             }
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [
@@ -56,10 +56,10 @@ const routeQueries = (stub: ApiStub, content: string, archiveExists: boolean) =>
                         ],
                     },
                 },
-            };
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 };
 
@@ -74,7 +74,7 @@ const getEdit = (index: number): EditBody => {
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
 afterEach(() => {

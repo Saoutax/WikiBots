@@ -3,8 +3,8 @@ import { parse } from 'yaml';
 import { getTimeData, updateTimeData } from '@/infra/state';
 
 const mocks = vi.hoisted(() => {
-    const getContent = vi.fn<(...args: any[]) => Promise<unknown>>();
-    const createOrUpdateFileContents = vi.fn<(...args: any[]) => Promise<unknown>>();
+    const getContent = vi.fn<(...args: unknown[]) => Promise<unknown>>();
+    const createOrUpdateFileContents = vi.fn<(...args: unknown[]) => Promise<unknown>>();
     class MockOctokit {
         rest = { repos: { getContent, createOrUpdateFileContents } };
     }

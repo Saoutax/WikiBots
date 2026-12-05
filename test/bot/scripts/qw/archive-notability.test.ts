@@ -22,23 +22,23 @@ interface EditBody {
 }
 
 const routeQueries = (stub: ApiStub, content: string, archiveExists = false) => {
-    stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
+    stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {
             if (params.titles !== TARGET) {
-                throw new Error(`Unexpected revisions title: ${params.titles}`);
+                return Promise.reject(new Error(`Unexpected revisions title: ${params.titles}`));
             }
-            return {
+            return Promise.resolve({
                 data: {
                     query: {
                         pages: [{ title: TARGET, revisions: [{ content, revid: REVID }] }],
                     },
                 },
-            };
+            });
         }
 
         if (params.prop === 'info') {
             if (params.titles === ARCHIVE_TITLE) {
-                return {
+                return Promise.resolve({
                     data: {
                         query: {
                             pages: [
@@ -48,17 +48,17 @@ const routeQueries = (stub: ApiStub, content: string, archiveExists = false) => 
                             ],
                         },
                     },
-                };
+                });
             }
             // 被提报页面视为不存在
-            return {
+            return Promise.resolve({
                 data: {
                     query: { pages: [{ title: params.titles, missing: true }] },
                 },
-            };
+            });
         }
 
-        throw new Error(`Unexpected request: ${JSON.stringify(params)}`);
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 };
 
@@ -97,7 +97,7 @@ const expectArchived = (entry: string, infoTitles: string[]) => {
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
