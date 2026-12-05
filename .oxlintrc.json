@@ -16,6 +16,7 @@
                 "src/lib/**/*.ts",
                 "src/infra/**/*.ts",
                 "src/wikitext/**/*.ts",
+                "src/lint/**/*.ts",
                 "src/notify/**/*.ts",
                 "src/tasks/**/*.ts",
                 "src/runner.ts"
@@ -25,7 +26,12 @@
             }
         },
         {
-            "files": ["src/api/**/*.ts", "src/wikitext/**/*.ts", "src/infra/**/*.ts"],
+            "files": [
+                "src/api/**/*.ts",
+                "src/wikitext/**/*.ts",
+                "src/infra/**/*.ts",
+                "src/lint/**/*.ts"
+            ],
             "rules": {
                 "no-restricted-imports": [
                     "error",
