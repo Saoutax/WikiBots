@@ -1,4 +1,5 @@
 import { vjpapi as api } from '@/api';
+import { createRateLimiter } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -23,18 +24,16 @@ const bot = new BotInstance(api);
         ];
         console.log(`Found ${needEdit.length} page(s) to null-edit.`);
 
-        await Promise.all(
-            needEdit.map(async title => {
-                await bot.edit({
-                    title,
-                    appendtext: '',
-                    summary: '批量空编辑',
-                    tags: 'Bot',
-                    nocreate: true,
-                });
-                console.log(`Done: ${title}`);
-            }),
-        );
+        await createRateLimiter().map(needEdit, async title => {
+            await bot.edit({
+                title,
+                appendtext: '',
+                summary: '批量空编辑',
+                tags: 'Bot',
+                nocreate: true,
+            });
+            console.log(`Done: ${title}`);
+        });
         if (needEdit.length > 0) {
             console.log(`Completed: ${needEdit.length} page(s) null-edited.`);
         }
