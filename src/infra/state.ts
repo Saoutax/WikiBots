@@ -1,4 +1,4 @@
-import { load, dump } from 'js-yaml';
+import { parse, stringify } from 'yaml';
 import { z } from 'zod';
 import { readGHFile, writeGHFile } from './github';
 
@@ -8,7 +8,7 @@ const parseTimeRecord = (content: string): Record<string, string> => {
     if (content.trim() === '') {
         return {};
     }
-    const parsed = load(content);
+    const parsed = parse(content);
     if (parsed === undefined || parsed === null) {
         return {};
     }
@@ -39,7 +39,7 @@ const updateTimeData = async (name: string, time: string): Promise<void> => {
     record[name] = time;
     await writeGHFile(
         'data/time.yaml',
-        dump(record),
+        stringify(record),
         `chore: auto record last run time of ${name}`,
         sha,
     );
