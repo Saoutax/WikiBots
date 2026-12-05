@@ -38,7 +38,7 @@ interface StubOptions {
 }
 
 const configureStub = ({ config, linkshere, pages, categoryMembers = [] }: StubOptions) => {
-    const stub = runtime.stubs['zh']!;
+    const stub = runtime.stubs['zh'];
 
     stub.post.mockImplementation(async (params: PostParams) => {
         if (params.list === 'categorymembers') {

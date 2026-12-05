@@ -22,7 +22,7 @@ class Login {
             throw new Error(`Invalid account: ${account}`);
         }
 
-        return await this.api
+        return this.api
             .login(
                 siteConfig.accounts[account].name,
                 siteConfig.accounts[account].password,

@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 it('去除同目标链接的多余管道符并写回', async () => {
-    const stub = runtime.stubs['zh']!;
+    const stub = runtime.stubs['zh'];
 
     stub.post.mockImplementation(async (params: { list?: string; prop?: string }) => {
         if (params.list === 'recentchanges') {
@@ -61,7 +61,7 @@ it('去除同目标链接的多余管道符并写回', async () => {
 });
 
 it('没有可修正的链接时不编辑，但仍更新时间记录', async () => {
-    const stub = runtime.stubs['zh']!;
+    const stub = runtime.stubs['zh'];
 
     stub.post.mockImplementation(async (params: { list?: string; prop?: string }) => {
         if (params.list === 'recentchanges') {

@@ -4,11 +4,48 @@
     "categories": {
         "correctness": "error"
     },
+    "ignorePatterns": ["src/bot/tmp/**"],
     "rules": {
         "curly": "error",
+        "eqeqeq": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "no-restricted-imports": [
+            "error",
+            {
+                "paths": [
+                    {
+                        "name": "dayjs",
+                        "message": "Import dayjs or Dayjs from @/infra instead."
+                    }
+                ],
+                "patterns": [
+                    {
+                        "group": [
+                            "@/api/*",
+                            "@/infra/*",
+                            "@/lib/*",
+                            "@/lint/*",
+                            "@/notify/*",
+                            "@/tasks/*",
+                            "@/wikitext/*"
+                        ],
+                        "message": "Import from the module index (e.g. @/infra, @/lib) instead of internal subpaths."
+                    }
+                ]
+            }
+        ],
+        "typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }],
         "typescript/no-floating-promises": ["error", { "ignoreIIFE": true }],
+        "typescript/no-misused-promises": "error",
         "typescript/no-base-to-string": ["error", { "ignoredTypeNames": ["Token"] }],
-        "import/no-duplicates": ["error", { "preferInline": true }]
+        "typescript/no-unnecessary-type-assertion": "error",
+        "typescript/only-throw-error": "error",
+        "typescript/return-await": ["error", "in-try-catch"],
+        "typescript/switch-exhaustiveness-check": "error",
+        "unicorn/prefer-node-protocol": "error",
+        "import/no-duplicates": ["error", { "preferInline": true }],
+        "import/no-cycle": "error"
     },
     "overrides": [
         {
@@ -36,11 +73,69 @@
                 "no-restricted-imports": [
                     "error",
                     {
+                        "paths": [
+                            {
+                                "name": "dayjs",
+                                "message": "Import dayjs or Dayjs from @/infra instead."
+                            }
+                        ],
                         "patterns": [
-                            { "group": ["@/lib", "@/lib/*"] },
-                            { "group": ["@/tasks", "@/tasks/*"] },
-                            { "group": ["@/notify", "@/notify/*"] },
-                            { "group": ["@/runner"] }
+                            {
+                                "group": [
+                                    "@/api/*",
+                                    "@/infra/*",
+                                    "@/lib/*",
+                                    "@/lint/*",
+                                    "@/notify/*",
+                                    "@/tasks/*",
+                                    "@/wikitext/*"
+                                ],
+                                "message": "Import from the module index (e.g. @/infra, @/lib) instead of internal subpaths."
+                            },
+                            {
+                                "group": [
+                                    "@/lib",
+                                    "@/tasks",
+                                    "@/notify",
+                                    "@/runner",
+                                    "@/bot",
+                                    "@/bot/*"
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["src/infra/time.ts"],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "group": [
+                                    "@/api/*",
+                                    "@/infra/*",
+                                    "@/lib/*",
+                                    "@/lint/*",
+                                    "@/notify/*",
+                                    "@/tasks/*",
+                                    "@/wikitext/*"
+                                ],
+                                "message": "Import from the module index (e.g. @/infra, @/lib) instead of internal subpaths."
+                            },
+                            {
+                                "group": [
+                                    "@/lib",
+                                    "@/tasks",
+                                    "@/notify",
+                                    "@/runner",
+                                    "@/bot",
+                                    "@/bot/*"
+                                ]
+                            }
                         ]
                     }
                 ]
@@ -52,10 +147,26 @@
                 "no-restricted-imports": [
                     "error",
                     {
+                        "paths": [
+                            {
+                                "name": "dayjs",
+                                "message": "Import dayjs or Dayjs from @/infra instead."
+                            }
+                        ],
                         "patterns": [
-                            { "group": ["@/tasks", "@/tasks/*"] },
-                            { "group": ["@/notify", "@/notify/*"] },
-                            { "group": ["@/runner"] }
+                            {
+                                "group": [
+                                    "@/api/*",
+                                    "@/infra/*",
+                                    "@/lib/*",
+                                    "@/lint/*",
+                                    "@/notify/*",
+                                    "@/tasks/*",
+                                    "@/wikitext/*"
+                                ],
+                                "message": "Import from the module index (e.g. @/infra, @/lib) instead of internal subpaths."
+                            },
+                            { "group": ["@/tasks", "@/notify", "@/runner", "@/bot", "@/bot/*"] }
                         ]
                     }
                 ]
@@ -67,13 +178,85 @@
                 "no-restricted-imports": [
                     "error",
                     {
+                        "paths": [
+                            {
+                                "name": "dayjs",
+                                "message": "Import dayjs or Dayjs from @/infra instead."
+                            }
+                        ],
                         "patterns": [
-                            { "group": ["@/lib", "@/lib/*"] },
-                            { "group": ["@/tasks", "@/tasks/*"] },
-                            { "group": ["@/runner"] }
+                            {
+                                "group": [
+                                    "@/api/*",
+                                    "@/infra/*",
+                                    "@/lib/*",
+                                    "@/lint/*",
+                                    "@/notify/*",
+                                    "@/tasks/*",
+                                    "@/wikitext/*"
+                                ],
+                                "message": "Import from the module index (e.g. @/infra, @/lib) instead of internal subpaths."
+                            },
+                            { "group": ["@/lib", "@/tasks", "@/runner", "@/bot", "@/bot/*"] }
                         ]
                     }
                 ]
+            }
+        },
+        {
+            "files": ["src/tasks/**/*.ts", "src/runner.ts"],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "paths": [
+                            {
+                                "name": "dayjs",
+                                "message": "Import dayjs or Dayjs from @/infra instead."
+                            }
+                        ],
+                        "patterns": [
+                            {
+                                "group": [
+                                    "@/api/*",
+                                    "@/infra/*",
+                                    "@/lib/*",
+                                    "@/lint/*",
+                                    "@/notify/*",
+                                    "@/tasks/*",
+                                    "@/wikitext/*"
+                                ],
+                                "message": "Import from the module index (e.g. @/infra, @/lib) instead of internal subpaths."
+                            },
+                            { "group": ["@/bot", "@/bot/*"] }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["test/**/*.ts"],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "paths": [
+                            {
+                                "name": "dayjs",
+                                "message": "Import dayjs or Dayjs from @/infra instead."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["test/**/*.test.ts"],
+            "plugins": ["vitest"],
+            "rules": {
+                "vitest/no-focused-tests": "error",
+                "vitest/no-disabled-tests": "warn",
+                "vitest/expect-expect": "error"
             }
         }
     ],

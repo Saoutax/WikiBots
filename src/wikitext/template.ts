@@ -1,4 +1,4 @@
-import Parser from 'wikiparser-node';
+import type Parser from 'wikiparser-node';
 
 const TEMPLATE_PREFIX = 'template:';
 

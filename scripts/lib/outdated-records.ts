@@ -1,5 +1,4 @@
-import type { Dayjs } from 'dayjs';
-import { dayjs } from '@/infra/time';
+import { dayjs, type Dayjs } from '@/infra';
 
 /**
  * Splits records into kept ones and removed ones, keeping the original key order.

@@ -17,7 +17,7 @@ interface StubOptions {
 }
 
 const configureStub = ({ page, content, revid }: StubOptions) => {
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
 
     stub.post.mockImplementation(async (params: PostParams) => {
         if (params.list === 'categorymembers') {

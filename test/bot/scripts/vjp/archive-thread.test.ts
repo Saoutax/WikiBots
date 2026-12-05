@@ -16,7 +16,7 @@ const useNow = (iso: string): void => {
 };
 
 const mockDiscussion = (content: string, revid: number): void => {
-    const stub = runtime.stubs['vjp']!;
+    const stub = runtime.stubs['vjp'];
 
     stub.post.mockResolvedValue({
         data: {
@@ -96,7 +96,7 @@ it('周一移除 Saved 讨论串，归档到期与超期的讨论串', async () 
 
     await import('@/bot/vjp/archive-thread');
     const result = await runtime.drain();
-    const stub = runtime.stubs['vjp']!;
+    const stub = runtime.stubs['vjp'];
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledWith({
@@ -145,7 +145,7 @@ it('没有需要归档的讨论串时存档页追加空串，讨论页仍被编�
 
     await import('@/bot/vjp/archive-thread');
     const result = await runtime.drain();
-    const stub = runtime.stubs['vjp']!;
+    const stub = runtime.stubs['vjp'];
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -187,7 +187,7 @@ it('仅含 Movedto 模板的讨论串直接存档，含其他正文时保留', a
 
     await import('@/bot/vjp/archive-thread');
     const result = await runtime.drain();
-    const stub = runtime.stubs['vjp']!;
+    const stub = runtime.stubs['vjp'];
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);

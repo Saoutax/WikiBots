@@ -58,7 +58,7 @@ describe('feishu', () => {
     });
 
     it('未配置飞书凭据时不发起任何网络请求', async () => {
-        const fetchMock = vi.fn();
+        const fetchMock = vi.fn<typeof fetch>();
         vi.stubGlobal('fetch', fetchMock);
 
         await notifyRun({
@@ -74,7 +74,7 @@ describe('feishu', () => {
 
     it('短日志仅获取 token 并发送互动卡片', async () => {
         const fetchMock = vi
-            .fn()
+            .fn<typeof fetch>()
             .mockResolvedValueOnce(
                 new Response(JSON.stringify({ code: 0, tenant_access_token: 't-token-1' })),
             )
@@ -98,7 +98,7 @@ describe('feishu', () => {
             'https://open.feishu.cn/open-apis/im/v1/messages?receive_id_type=chat_id',
         );
 
-        const cardBody = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body));
+        const cardBody = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
         expect(cardBody.msg_type).toBe('interactive');
         expect(cardBody.receive_id).toBe('oc_test_chat');
         const card = JSON.parse(cardBody.content);
@@ -114,7 +114,7 @@ describe('feishu', () => {
 
     it('超长日志会额外上传 .log 文件并发送文件消息', async () => {
         const fetchMock = vi
-            .fn()
+            .fn<typeof fetch>()
             .mockResolvedValueOnce(
                 new Response(JSON.stringify({ code: 0, tenant_access_token: 't-token-2' })),
             )
@@ -137,7 +137,7 @@ describe('feishu', () => {
 
         expect(fetchMock).toHaveBeenCalledTimes(4);
         expect(fetchMock.mock.calls[2]?.[0]).toBe('https://open.feishu.cn/open-apis/im/v1/files');
-        const fileMsgBody = JSON.parse(String(fetchMock.mock.calls[3]?.[1]?.body));
+        const fileMsgBody = JSON.parse(fetchMock.mock.calls[3]?.[1]?.body as string);
         expect(fileMsgBody.msg_type).toBe('file');
         expect(JSON.parse(fileMsgBody.content)).toEqual({ file_key: 'file_v2_abc' });
     });
@@ -145,7 +145,7 @@ describe('feishu', () => {
     it('5xx 会重试，且通知最终失败只打 warning 不抛错', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const fetchMock = vi
-            .fn()
+            .fn<typeof fetch>()
             .mockResolvedValueOnce(new Response('server error', { status: 500 }))
             .mockResolvedValueOnce(new Response('server error', { status: 502 }))
             .mockResolvedValueOnce(new Response('server error', { status: 503 }))
@@ -169,7 +169,7 @@ describe('feishu', () => {
 
     it('SERVER=true 时标题使用 hostname 与脚本名，为 false 时保持原逻辑', async () => {
         const fetchMock = vi
-            .fn()
+            .fn<typeof fetch>()
             .mockResolvedValueOnce(
                 new Response(JSON.stringify({ code: 0, tenant_access_token: 't-token-s1' })),
             )
@@ -201,11 +201,13 @@ describe('feishu', () => {
         });
 
         const serverCard = JSON.parse(
-            JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).content,
+            JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string).content,
         );
         expect(serverCard.header.title.content).toBe(`任务成功 · ${hostname()}/qw/archiveTEA`);
 
-        const ghaCard = JSON.parse(JSON.parse(String(fetchMock.mock.calls[3]?.[1]?.body)).content);
+        const ghaCard = JSON.parse(
+            JSON.parse(fetchMock.mock.calls[3]?.[1]?.body as string).content,
+        );
         expect(ghaCard.header.title.content).toBe('任务成功 · MGP daily/deleteRedirect');
     });
 });

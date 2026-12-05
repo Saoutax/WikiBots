@@ -1,7 +1,8 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 import type { MediaWikiApi } from 'wiki-saikou';
 
-type MockFn = ReturnType<typeof vi.fn>;
+/** 模拟可返回任意响应的异步 API 方法 */
+type MockFn = Mock<(...args: any[]) => Promise<unknown>>;
 
 interface ApiStub {
     /** 可直接传给 BaseApi 子类、run、archiveDiscussion 等处的 API 实例 */

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { editedPage, runtime } from '../../../helpers/bot';
+import { editedPage, runtime, type ApiStub } from '../../../helpers/bot';
 
 const TARGET = 'Qiuwen_talk:存废讨论/文件快速删除提报';
 const ARCHIVE_TITLE = 'Qiuwen_talk:存废讨论/文件快速删除提报/存档/2026年';
@@ -32,7 +32,7 @@ interface EditBody {
 }
 
 const routeQueries = (
-    stub: { post: ReturnType<typeof vi.fn> },
+    stub: ApiStub,
     content: string,
     pages: Record<string, { missing?: true }>,
 ) => {
@@ -63,7 +63,7 @@ const routeQueries = (
 };
 
 const getEdit = (index: number): EditBody => {
-    const call = runtime.stubs['qw']!.postWithToken.mock.calls[index];
+    const call = runtime.stubs['qw'].postWithToken.mock.calls[index];
     if (!call) {
         throw new Error(`Missing edit call #${index}`);
     }
@@ -84,7 +84,7 @@ afterEach(() => {
 it('归档目标文件已不存在的条目，保留仍存在与无文件链接的条目', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     const content = `${ENTRY_MISSING}\n${ENTRY_EXISTS}\n${ENTRY_NO_FILE}\n`;
 
     routeQueries(stub, content, {
@@ -127,7 +127,7 @@ it('归档目标文件已不存在的条目，保留仍存在与无文件链接�
 it('存档页已存在时追加内容', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     const content = `${ENTRY_MISSING}\n${ENTRY_NO_FILE}\n`;
 
     routeQueries(stub, content, {
@@ -159,7 +159,7 @@ it('存档页已存在时追加内容', async () => {
 it('没有需要存档的条目时不编辑', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     const entryRecent = `* [[:File:Recent.png]] 理由四。${SIG_RECENT}`;
     const content = `${ENTRY_EXISTS}\n${ENTRY_NO_FILE}\n${entryRecent}\n`;
 

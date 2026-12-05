@@ -1,5 +1,4 @@
-import type { Dayjs } from 'dayjs';
-import { dayjs } from '@/infra/time';
+import { dayjs, type Dayjs } from '@/infra';
 
 const timestampRegex =
     /([1-9]\d{3}年(?:0?[1-9]|1[012])月(?:0?[1-9]|[12]\d|3[01])日 *(?:[(（](?:[金木水火土日月]|(?:星期)?[一二三四五六日])[)）])? *(?:[01]\d|2[0-3]):(?:[0-5]\d)(?::[0-5]\d)? *[(（](?:[CJ]ST|UTC(?:[+-](?:[1-9]|1[012]))?)[)）])/gmu;

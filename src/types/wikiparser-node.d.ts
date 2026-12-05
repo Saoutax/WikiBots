@@ -1,15 +1,16 @@
-import RealParser from 'wikiparser-node/dist/index.js';
+import type RealParser from 'wikiparser-node/dist/index.js';
+import type * as Internal from 'wikiparser-node/dist/internal';
 
 declare const Parser: typeof RealParser;
 
 declare namespace Parser {
-    export type LinkToken = import('wikiparser-node/dist/internal').LinkToken;
-    export type TranscludeToken = import('wikiparser-node/dist/internal').TranscludeToken;
-    export type CategoryToken = import('wikiparser-node/dist/internal').CategoryToken;
-    export type HeadingToken = import('wikiparser-node/dist/internal').HeadingToken;
-    export type ExtToken = import('wikiparser-node/dist/internal').ExtToken;
-    export type IncludeToken = import('wikiparser-node/dist/internal').IncludeToken;
-    export type NoincludeToken = import('wikiparser-node/dist/internal').NoincludeToken;
+    export type LinkToken = Internal.LinkToken;
+    export type TranscludeToken = Internal.TranscludeToken;
+    export type CategoryToken = Internal.CategoryToken;
+    export type HeadingToken = Internal.HeadingToken;
+    export type ExtToken = Internal.ExtToken;
+    export type IncludeToken = Internal.IncludeToken;
+    export type NoincludeToken = Internal.NoincludeToken;
 }
 
 export default Parser;

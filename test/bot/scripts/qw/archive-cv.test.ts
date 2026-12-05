@@ -74,7 +74,7 @@ const configureStub = ({
     archiveExists = false,
     revid = REVID,
 }: StubOptions) => {
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     const existingPages = new Set(existing);
 
     stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {

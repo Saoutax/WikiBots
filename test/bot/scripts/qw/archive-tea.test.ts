@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { editedPage, runtime } from '../../../helpers/bot';
+import { editedPage, runtime, type ApiStub } from '../../../helpers/bot';
 
 const EDIT_TARGET = 'Qiuwen_talk:茶馆/编辑';
 const EDIT_ARCHIVE_TITLE = 'Qiuwen_talk:茶馆/存档/编辑/2026年03月';
@@ -143,11 +143,7 @@ const MOVED_FIXTURE =
     MOVED_RECENT_THREAD +
     MOVED_WITH_TEXT_THREAD;
 
-const routeQueries = (
-    stub: { post: ReturnType<typeof vi.fn> },
-    fixtures: Record<string, string>,
-    archiveExists = false,
-) => {
+const routeQueries = (stub: ApiStub, fixtures: Record<string, string>, archiveExists = false) => {
     stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {
             const content = params.titles === undefined ? undefined : fixtures[params.titles];
@@ -186,7 +182,7 @@ const routeQueries = (
 };
 
 const getEdit = (index: number): EditBody => {
-    const call = runtime.stubs['qw']!.postWithToken.mock.calls[index];
+    const call = runtime.stubs['qw'].postWithToken.mock.calls[index];
     if (!call) {
         throw new Error(`Missing edit call #${index}`);
     }
@@ -207,7 +203,7 @@ afterEach(() => {
 it('只归档带标记且到期的章节，存档标题按月生成', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     routeQueries(stub, {
         [EDIT_TARGET]: EDIT_FIXTURE,
         [OTHER_TARGET]: OTHER_FIXTURE,
@@ -242,7 +238,7 @@ it('只归档带标记且到期的章节，存档标题按月生成', async () =
 it('存档页已存在时追加到期章节，其他章节保持原样', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     routeQueries(
         stub,
         {
@@ -277,7 +273,7 @@ it('存档页已存在时追加到期章节，其他章节保持原样', async (
 it('另一目标页没有到期章节时保持原样', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     routeQueries(stub, {
         [EDIT_TARGET]: EDIT_FIXTURE,
         [OTHER_TARGET]: OTHER_FIXTURE,
@@ -297,7 +293,7 @@ it('另一目标页没有到期章节时保持原样', async () => {
 it('所有目标都没有到期章节时不编辑', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     routeQueries(stub, {
         [EDIT_TARGET]: EDIT_NOT_DUE_FIXTURE,
         [OTHER_TARGET]: OTHER_NOT_DUE_FIXTURE,
@@ -321,7 +317,7 @@ it('所有目标都没有到期章节时不编辑', async () => {
 it('消息页按无新发言 7 天存档，未到期或无签名的章节保留', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     routeQueries(stub, {
         [EDIT_TARGET]: EDIT_NOT_DUE_FIXTURE,
         [OTHER_TARGET]: OTHER_NOT_DUE_FIXTURE,
@@ -361,7 +357,7 @@ it('消息页恰好 7 天无新发言时存档，差不到 7 天时保留', asyn
 讨论 R。2026年3月3日 (二) 05:00 (UTC)
 
 `;
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     routeQueries(stub, {
         [EDIT_TARGET]: EDIT_NOT_DUE_FIXTURE,
         [OTHER_TARGET]: OTHER_NOT_DUE_FIXTURE,
@@ -386,7 +382,7 @@ it('消息页恰好 7 天无新发言时存档，差不到 7 天时保留', asyn
 it('仅含移动至模板的章节按签名满三日存档，无签名直接存档', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     routeQueries(stub, {
         [EDIT_TARGET]: MOVED_FIXTURE,
         [OTHER_TARGET]: OTHER_NOT_DUE_FIXTURE,
@@ -426,7 +422,7 @@ it('仅含移动至模板时恰好三日存档，差不到三日保留', async (
 {{移动至|Talk:条目庚|sign=[[User:庚|庚]]（[[User talk:庚|留言]]） 2026年3月7日 (六) 04:01 (UTC)}}
 
 `;
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     routeQueries(stub, {
         [EDIT_TARGET]: EDIT_PREFACE + boundaryThread + justUnderThread,
         [OTHER_TARGET]: OTHER_NOT_DUE_FIXTURE,
@@ -455,7 +451,7 @@ it('消息页的移动通知章节仍按 7 天规则', async () => {
 {{移动至|Talk:条目辛|sign=[[User:辛|辛]]（[[User talk:辛|留言]]） 2026年3月6日 (五) 12:00 (CST)}}
 
 `;
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     routeQueries(stub, {
         [EDIT_TARGET]: EDIT_NOT_DUE_FIXTURE,
         [OTHER_TARGET]: OTHER_NOT_DUE_FIXTURE,
