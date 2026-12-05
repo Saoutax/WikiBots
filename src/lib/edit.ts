@@ -44,7 +44,7 @@ class EditOps extends BaseApi {
      * @param params - 编辑参数
      * @returns 编辑响应
      */
-    edit = async ({
+    edit = ({
         title,
         pageid,
         summary,

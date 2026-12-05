@@ -79,7 +79,7 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
                 await archiveDiscussion(api, {
                     target,
                     archiveTitle: `${target}/存档/${currentTime.format('YYYY年')}`,
-                    discussion: `${parsed.preface}\n` + remaining.join(''),
+                    discussion: `${parsed.preface}\n${remaining.join('')}`,
                     archive: archiveArr.join(''),
                     summary: '机器人：存档讨论',
                     baserevid: revid,

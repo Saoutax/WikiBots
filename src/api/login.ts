@@ -14,12 +14,12 @@ const SITE_NAMES: Record<SiteAccount['site'], string> = {
 class Login {
     constructor(private api: MediaWikiApi) {}
 
-    async login({ site, account }: SiteAccount) {
+    login({ site, account }: SiteAccount) {
         const sitename = SITE_NAMES[site],
             siteConfig = config[site];
 
         if (!siteConfig.accounts[account]) {
-            throw new Error(`Invalid account: ${account}`);
+            return Promise.reject(new Error(`Invalid account: ${account}`));
         }
 
         return this.api
