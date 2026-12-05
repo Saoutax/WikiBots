@@ -34,10 +34,6 @@ class BotInstance {
         return (this.#edit ??= new EditOps(this.#api)).edit;
     }
 
-    get flagDelete(): EditOps['flagDelete'] {
-        return (this.#edit ??= new EditOps(this.#api)).flagDelete;
-    }
-
     get getContent(): PageOps['getContent'] {
         return (this.#page ??= new PageOps(this.#api)).getContent;
     }
