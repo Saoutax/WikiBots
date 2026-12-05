@@ -1,129 +1,89 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents working with code in this repository. `CLAUDE.md` only points here, so keep all shared repository guidance in this file.
+本文件为在 `Saoutax/WikiBots` 仓库中工作的 AI 编程助手提供项目约束、分层边界与开发约定。
 
-## Build & Run Commands
+## 项目概览
 
-- **Install**: `pnpm install --frozen-lockfile`
-- **Lint**: `pnpm lint` (oxlint)
-- **Lint fix**: `pnpm lint:fix`
-- **Format**: `pnpm fmt` (oxfmt; check only: `pnpm fmt:check`)
-- **Generate site READMEs**: `pnpm readme` (rebuilds `src/bot/<site>/README.md` from the workflows)
-- **Typecheck**: `pnpm typecheck` (tsc --noEmit)
-- **Test**: `pnpm test` (vitest, fully offline; watch mode: `pnpm test:watch`)
-- **Run a bot script**: `tsx src/bot/<site>/<script>.ts`
-- **Run an arbitrary TS file**: `tsx <path>.ts`
+`WikiBots` 是多站点 MediaWiki 机器人脚本仓库，基于 TypeScript（ESM）+ `pnpm` + `tsx` 直接运行，无构建产物，通过 GitHub Actions 定时或手动执行。
 
-## Code Architecture
+## 常用命令
 
-Multi-site MediaWiki bot framework (TypeScript, ESM) running via GitHub Actions.
+提交前必须通过与 `.husky/pre-commit` 及 CI 一致的检查：
 
-### Layer structure
-
-```
-src/
-  api/          — MediaWiki API clients and site configuration
-    config.ts   — 6 wiki site credentials (zh, cm, vjp, uew, qw, elaina) read from process.env via dotenv
-    instances.ts— MediaWikiApi instances (zhapi, cmapi, vjpapi, uewapi, qwapi, elainaapi)
-    index.ts    — Re-exports API instances + Login helper
-    login.ts    — Site login helper
-    types.ts    — Config and SiteAccount types (site/account union literals)
-  lib/          — MediaWiki page & query operations (no dependency on tasks/ or notify/)
-    index.ts    — BotInstance class (lazily binds query, page, edit ops) + BaseApi/helpers re-exports
-    base.ts     — Base class taking MediaWikiApi for lib and task classes
-    query.ts    — QueryOps: batchQuery, checkGlobalUsage, getEmbedded, getLinked, queryCategory
-    page.ts     — PageOps: checkExist, checkRedirect, getContent, getJson
-    edit.ts     — EditOps: edit, flagDelete
-    recentChanges.ts — Paginated recentchanges collector
-    formatNamespace.ts — Format namespace numbers for API parameters
-    splitAndJoin.ts    — Split an array and join chunks with "|" (for API batch parameters)
-  wikitext/     — Pure wikitext / AST utilities (no network, no IO)
-    extractChineseDate.ts      — Extract Chinese date strings
-    getLatestTimestamp.ts      — Extract the latest signed timestamp (CST/UTC) from wikitext
-    invisibleCharacter.ts      — Strip zero-width spaces / leading BOM while preserving literal tags
-    normalizeHeadingSpacing.ts — Normalize heading spacing
-    parseThread.ts             — Parse wiki discussion threads (split sections by == headings ==)
-    template.ts                — Template name normalization and AST template lookup
-    title.ts                   — Title comparison and normalization (sameTitle, normalizeTitleKey, deriveTalkPage)
-    variantConverter.ts        — Convert text to zh-cn/zh-tw/zh-hk variants via opencc-js
-  lint/         — Site-independent Wikitext auto-fix rules and the single-page fix pipeline (no network, no IO; may depend on wikitext/)
-    types.ts                   — LintRule / FixWikitextOptions / FixWikitextResult
-    fixWikitext.ts             — Parse once, run enabled rules in order, return { text, changed, appliedRules }
-    removeExtraPipe.ts         — Rule: remove redundant pipe in [[A|A]], skipping # fragments
-    index.ts                   — Barrel re-exports
-  infra/        — Runtime & GitHub infrastructure (no wiki domain logic)
-    booleanFilter.ts — Split Record<string, boolean> into isTrue/isFalse arrays
-    delay.ts         — Promise-based sleep (default 3000 ms)
-    github.ts        — Read/write files in the GitHub repo via Octokit
-    logCapture.ts    — Capture console output into a bounded buffer + tailLog
-    rateLimit.ts     — p-queue rate limiter wrapper
-    state.ts         — Persist/read task timestamps in data/time.yaml via the GitHub API
-    time.ts          — dayjs configured with the Asia/Shanghai timezone (re-exported)
-  notify/       — Notification clients
-    feishu.ts   — Feishu bot notification client (card + .log file upload)
-  runner.ts     — Unified bot script entry point (login, timing, log capture, Feishu notify)
-  tasks/        — Cross-site reusable bot tasks (CleanSandbox, InvisibleCharacter, archive, templateStyles, statusList)
-  bot/          — Per-wiki executable bot scripts (each file is a standalone IIFE)
-    mgp/        — MoegirlPedia
-    vjp/        — Vocawiki
-    uew/        — United Earth Wiki
-    qw/         — QiuwenBaike
-    elaina/     — ElainaWiki
-    tmp/        — Ad-hoc local scripts (gitignored)
-  config/       — Static JSON config files used by bot scripts
-data/
-  time.yaml           — Timestamps for incremental task processing
-  inUsedRedirect.json — Persistent tracking of in-use redirects
-scripts/              — Repository maintenance scripts (commit-scope generation, outdated-record cleanup, site README generation)
-test/                 — Offline Vitest tests; mirrors src/ and adds bot script integration tests
+```bash
+pnpm fmt        # oxfmt 格式化（CI 使用 pnpm fmt:check）
+pnpm lint       # oxlint 类型感知静态检查
+pnpm typecheck  # tsc --noEmit
+pnpm test       # vitest run（离线单元测试）
 ```
 
-### Key patterns
+## 目录结构与依赖分层
 
-- Each bot script under `src/bot/` is a **standalone top-level IIFE** (`(async () => { await run({ api, site }, async () => { ... }); })()`) using `run` from `@/runner` that can be run directly with `npx tsx`.
-- API access goes through `wiki-saikou`'s `MediaWikiApi` instances (`@/api`); `run(targets, task)` logs in, runs the task, and handles errors/notifications, while `BotInstance` (`@/lib`) wraps common page operations.
-- Bot scripts format their own edits with wikiparser-node for AST-based wikitext manipulation.
-- Time-limited tasks use `getTimeData`/`updateTimeData` from `@/infra` with timestamps stored in `data/time.yaml` for incremental processing.
-- Multi-site tasks pass an array of `{ api, site }` targets to `run` and use the matching per-site API instances.
-- Archive scripts share `archiveDiscussion` / `archiveList` helpers from `@/tasks`.
-- `BotInstance` is the primary convenience wrapper — construct it with an API instance, then call `.batchQuery()`, `.checkExist()`, `.checkRedirect()`, `.checkGlobalUsage()`, `.flagDelete()`, `.getContent()`, `.getJson()`, `.getEmbedded()`, `.getLinked()`, `.queryCategory()`, or `.edit()`.
+`.oxlintrc.json` 通过 `no-restricted-imports` 强制单向分层，新增或修改 import 时必须遵守：
 
-### CI/CD (GitHub Actions workflows)
+| 目录 / 文件       | 职责                                                          | 禁止导入                                   |
+| :---------------- | :------------------------------------------------------------ | :----------------------------------------- |
+| `src/api/`        | 站点配置、API 实例与登录                                      | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
+| `src/infra/`      | 限速、延时、`dayjs`、GitHub 读写、状态持久化、日志捕获        | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
+| `src/wikitext/`   | 纯 Wikitext / AST 文本处理工具                                | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
+| `src/lint/`       | 单次解析的 Wikitext 自动修复管线与规则                        | 仅依赖基础层与解析器                       |
+| `src/notify/`     | 飞书运行摘要与日志附件推送（自动脱敏）                        | `@/lib`、`@/tasks`、`@/runner`             |
+| `src/lib/`        | MediaWiki API 封装（`BotInstance`、`BaseApi` 等）             | `@/tasks`、`@/notify`、`@/runner`          |
+| `src/tasks/`      | 跨站点复用的通用机器人任务                                    | 不依赖 `src/bot/`                          |
+| `src/runner.ts`   | 统一脚本入口 `run()`                                          | 不依赖 `src/bot/`                          |
+| `src/bot/<site>/` | 各站点可执行脚本                                              | —                                          |
+| `src/config/`     | 静态 JSON 配置                                                | —                                          |
+| `src/types/`      | 类型声明垫片（`tsconfig.json` 将 `wikiparser-node` 映射至此） | —                                          |
+| `scripts/`        | 仓库维护与自动生成脚本                                        | —                                          |
+| `data/`           | 运行期状态文件（已被 `oxfmt` 忽略）                           | —                                          |
 
-All task scheduling is via GitHub Actions; see `.github/workflows/` for per-site daily workflows and repository maintenance. Workflows share the composite action `.github/actions/setup-bot` (pnpm + Node + dependencies). The `Code Analysis` workflow runs format check, lint, typecheck, and unit tests; CodeQL analysis runs on the same trigger.
+## 站点映射
 
-Site READMEs are generated, not written by hand. `scripts/generateSiteReadmes.ts` derives the task name, script link, and CST schedule for every job that runs `src/bot/<site>/*.ts`, so a `# 说明: ...` comment above the job (or on its first line) supplies the description column and is required. The `Generate READMEs` workflow runs `pnpm readme` on every branch after pushes that touch workflows or the generator, then commits the changed READMEs back to that branch via the GitHub API (`scripts/commitSiteReadmes.ts`, Octokit, requires `GITHUB_TOKEN` and `GITHUB_REF_NAME`; run only in Actions). Add or change a task in the workflow only; run `pnpm readme` locally before pushing if the branch will not run Actions.
+| 脚本目录          | `site` 标识 | API 实例          | 站点                      |
+| :---------------- | :---------- | :---------------- | :------------------------ |
+| `src/bot/mgp/`    | `zh` / `cm` | `zhapi` / `cmapi` | 萌娘百科（主站 / 共享站） |
+| `src/bot/qw/`     | `qw`        | `qwapi`           | 求闻百科                  |
+| `src/bot/uew/`    | `uew`       | `uewapi`          | United Earth Wiki         |
+| `src/bot/vjp/`    | `vjp`       | `vjpapi`          | Vocawiki                  |
+| `src/bot/elaina/` | `elaina`    | `elainaapi`       | ElainaWiki（Miraheze）    |
 
-## Coding conventions
+## 编码与类型约束
 
-- Strict TypeScript with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`.
-- **oxlint** (NOT ESLint) for linting; **oxfmt** for formatting (100 column width, single quotes, trailing commas, arrow parens omitted).
-- Lint rules affecting code style: `curly` (single-line `if`/`for`/`while` **must** use braces), `no-floating-promises` (unhandled promise rejections are errors), `import/no-duplicates` (no duplicate imports).
-- Use `import type` for type-only imports.
-- Path alias `@/*` → `./src/*`.
-- All commits follow Conventional Commits with auto-generated scopes.
+- **TypeScript 易错项**：项目开启 `noUncheckedIndexedAccess`、`exactOptionalPropertyTypes` 与 `verbatimModuleSyntax`（纯类型必须用 `import type` 或内联 `type`）。跨目录导入优先使用 `@/*`；`wikiparser-node` 的 Token 类型（如 `Parser.TranscludeToken`）直接从 `import Parser from 'wikiparser-node'` 获取。
+- **Oxlint 强制规则**：
+    - `src/lib/**`、`src/infra/**`、`src/wikitext/**`、`src/notify/**`、`src/tasks/**` 与 `src/runner.ts` 要求所有导出函数与方法显式标注参数及返回值类型（`typescript/explicit-module-boundary-types`）。
+    - 所有 `if` / `for` / `while` 必须带花括号；禁止浮空 Promise（允许顶层 IIFE）；重复导入合并为单条语句。
+- **格式与注释**：代码格式交由 `pnpm fmt` 统一处理；代码注释与 JSDoc 使用中文。
 
-## Testing
+## 机器人脚本开发准则
 
-- Unit tests live in `test/` and mirror `src/`; `vitest.config.ts` maps `@/*` to `./src/*`.
-- Run `pnpm test` (CI runs it after lint and typecheck); use `pnpm test:watch` for watch mode.
-- Tests must be fully offline: MediaWiki API responses come from `createApiStub()` in `test/helpers/api.ts`, and GitHub API calls are mocked with `vi.mock('octokit')`. Never rely on real network access or credentials.
-- Simple modules (`src/utils`, `src/lib`, `src/api`, pure logic in `scripts/`) are unit-tested directly. Bot scripts are tested as offline integration tests under `test/bot/scripts/` using `test/helpers/bot.ts`: only the `@/api` instances and `run()` are mocked (to supply API fixtures), plus `delay`, `getTimeData`, and `updateTimeData` from `@/utils`. Everything else — wikiparser and text rewriting — runs for real, and assertions target the exact edited wikitext.
-- Only scripts that heavily rewrite existing wikitext (archive scripts, link/template replacements) are covered. Simple scripts, report generators, and `src/bot/tmp/**` are intentionally not tested.
-- Archive tests must assert complete pages before and after an edit: discussion pages via their full `text`, and archive pages via `editedPage(body, before)` from `test/helpers/bot.ts` to reconstruct the page after an append.
-- Import the bot test harness once per test file as a named import (`import { runtime } from '../../../helpers/bot'`); it registers the `vi.mock` calls, so do not add a separate side-effect import (oxlint `import/no-duplicates`).
+1. **统一入口**：站点脚本一律通过 `@/runner` 的 `run(targets, task, notify?)` 在顶层异步 IIFE `(async () => { ... })();` 中启动；需要飞书运行报告时传入 `notify = true`。
+2. **防编辑冲突**：基于已拉取内容全量写回页面时，必须传入 `baserevid`（来自 `getContent` 或 `batchQuery` 的 `revid`）。
+3. **请求限速**：批量编辑或高频请求必须使用 `@/infra` 的 `createRateLimiter()`（默认并发 3、每秒最多 2 个任务），不要无限制 `Promise.all`。
+4. **统一时区**：时间处理一律从 `@/infra` 导入预配置好的 `dayjs`（默认 `Asia/Shanghai`），不要直接导入原始 `dayjs`。
+5. **增量水位线**：基于 `recentchanges` 的增量脚本使用 `@/infra` 的 `getTimeData(name)` / `updateTimeData(name, isoTime)` 维护 `data/time.yaml`，仅在处理完成后更新。
+6. **Wikitext 优先使用 AST**：优先使用 `wikiparser-node` AST 或 `@/wikitext` 辅助函数；页面级自动修复应实现为 `src/lint/` 下的 `LintRule` 并通过 `fixWikitext()` 接入，避免脆弱的正则替换。
 
-## Commit conventions
+## 测试规范
 
-Format: `<type>(<scope>): <description>`
+- 测试位于 `test/`，目录结构与 `src/` 对应（站点脚本测试位于 `test/bot/scripts/<site>/<script>.test.ts`）。
+- **完全离线**：所有单元测试禁止发起真实 MediaWiki、GitHub 或飞书网络请求。
+- **公共库与任务测试**：使用 `test/helpers/api.ts` 的 `createApiStub()` mock `post`、`postWithToken` 与 `login`。
+- **站点脚本测试**：使用 `test/helpers/bot.ts` 的 `runtime`（已自动 mock `@/api`、`@/runner`、`@/infra/delay`、`@/infra/rate-limit`、`@/infra/state`）与 `editedPage`；在 `beforeEach` 中调用 `vi.resetModules()` 和 `runtime.reset()`，测试体中动态 `await import('@/bot/<site>/<script>')`，通过 `await runtime.drain()` 断言结果。
+- 新增或修改逻辑时，同步补充或更新对应测试。
 
-Types: `feat`, `fix`, `chore`, `refactor`, `test`, `docs`, `style`, `perf`, `ci`, `revert`
+## 自动生成文件与工作流约定
 
-Scope format: `<SITE>/<script>` for bot scripts, `<area>/<module>` for shared code. See `.vscode/settings.json` for the full scope list. Omit the scope for cross-cutting changes.
+以下文件由 GitHub Actions 或机器人自动维护，除非修改生成器本身，否则不要手工编辑：
 
-Examples:
+- **`src/bot/*/README.md`**：由 `.github/workflows/Generate READMEs.yaml` 调用 `pnpm readme` 生成（**`pnpm readme` 仅供 GitHub Actions 使用，不应手动执行**）。在 `.github/workflows/*.yaml` 中新增或修改 job 时，须在 job 键上方添加 `# 说明: <任务描述>` 注释。
+- **`.vscode/settings.json` 中的 `conventionalCommits.scopes`**：由 `.github/workflows/Generate Scopes.yaml` 自动同步。
+- **`data/time.yaml`、`data/inUsedRedirect.json`**：运行期状态文件，由机器人与维护任务自动读写。
 
-- `feat(QW/internalLink): add internalLink bot and QW daily workflow`
-- `chore(QW/internalLink): disable schedule for QW daily workflow`
-- `fix(MGP/disambigLinks): handle empty namespace parameter`
-- `chore: auto record last run time of removeExtraPipe`
+## 操作安全与提交约定
+
+- **严禁擅自运行机器人脚本**：未经用户明确允许，**不得运行 `src/bot/` 内的任何脚本**（包括 `npx tsx src/bot/<site>/<script>.ts` 与 `pnpm test:live`）。
+- **凭证安全**：严禁硬编码 `.env`、密码、Token 或自定义请求头，也不要在日志中打印敏感环境变量。
+- **Git Commit**：提交信息统一使用**英文**并遵循 Conventional Commits 规范，Scope 遵循 `scripts/lib/scopes.ts` 规则：
+    - 核心模块用小写前缀：`api/<name>`、`infra/<name>`、`lib/<name>`、`lint/<name>`、`notify/<name>`、`tasks/<name>`、`wikitext/<name>`。
+    - 站点脚本用大写前缀：`MGP/<name>`、`QW/<name>`、`UEW/<name>`、`VJP/<name>`、`ELAINA/<name>`。
