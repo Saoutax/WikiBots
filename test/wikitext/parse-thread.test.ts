@@ -28,7 +28,7 @@ describe('parseThread', () => {
             '\n正文甲 2024年1月1日 (星期一) 12:00 (UTC)\n' +
                 '=== 甲一 ===\n正文甲一 2024年2月1日 08:00 (CST)\n',
         );
-        expect(first.thread).toBe('== 甲 ==' + first.content);
+        expect(first.thread).toBe(`== 甲 ==${first.content}`);
         expect(result.sections[1]?.content).toBe('\n正文乙\n');
         expect(result.sections[1]?.thread).toBe('== 乙 ==\n正文乙\n');
     });
