@@ -99,7 +99,7 @@ interface StubOptions {
 }
 
 const setup = ({ mainContent, pages = {}, archiveExists = false }: StubOptions) => {
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
 
     stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
         const title = params.titles;

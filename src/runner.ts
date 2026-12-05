@@ -1,8 +1,7 @@
 import type { MediaWikiApi } from 'wiki-saikou';
-import { Login } from '@/api/login';
-import type { SiteAccount } from '@/api/types';
-import { startLogCapture } from '@/infra/log-capture';
-import { notifyRun } from '@/notify/feishu';
+import { Login, type SiteAccount } from '@/api';
+import { startLogCapture } from '@/infra';
+import { notifyRun } from '@/notify';
 
 interface BotTarget {
     api: MediaWikiApi;

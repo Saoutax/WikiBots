@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readGHFile, writeGHFile } from '@/infra/github';
 
 const mocks = vi.hoisted(() => {
-    const getContent = vi.fn();
-    const createOrUpdateFileContents = vi.fn();
+    const getContent = vi.fn<(...args: any[]) => Promise<unknown>>();
+    const createOrUpdateFileContents = vi.fn<(...args: any[]) => Promise<unknown>>();
     class MockOctokit {
         rest = { repos: { getContent, createOrUpdateFileContents } };
     }

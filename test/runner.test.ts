@@ -18,7 +18,7 @@ describe('run', () => {
     it('单个目标登录后执行 task 并输出起止时间', async () => {
         const stub = createApiStub();
         const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-        const task = vi.fn().mockResolvedValue(undefined);
+        const task = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
 
         await run({ api: stub.api, site: 'zh' }, task);
@@ -48,7 +48,7 @@ describe('run', () => {
             order.push('vjp');
             return { lgusername: 'vjp-main' };
         });
-        const task = vi.fn(async () => {
+        const task = vi.fn<() => Promise<void>>(async () => {
             order.push('task');
         });
 
@@ -75,7 +75,7 @@ describe('run', () => {
         const stub = createApiStub();
         vi.spyOn(console, 'log').mockImplementation(() => {});
         const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const task = vi.fn();
+        const task = vi.fn<() => Promise<void>>();
         stub.login.mockRejectedValue(new Error('login failed'));
 
         await run({ api: stub.api, site: 'zh' }, task);
@@ -90,7 +90,7 @@ describe('run', () => {
         const log = vi.spyOn(console, 'log').mockImplementation(() => {});
         const error = vi.spyOn(console, 'error').mockImplementation(() => {});
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
-        const task = vi.fn().mockRejectedValue(new Error('task failed'));
+        const task = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('task failed'));
 
         await run({ api: stub.api, site: 'zh' }, task);
 
@@ -104,8 +104,8 @@ describe('run', () => {
         const stub = createApiStub();
         vi.spyOn(console, 'log').mockImplementation(() => {});
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
-        const task = vi.fn().mockResolvedValue(undefined);
-        const fetchMock = vi.fn();
+        const task = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+        const fetchMock = vi.fn<typeof fetch>();
 
         vi.stubEnv('FEISHU_APP_ID', 'cli_test');
         vi.stubEnv('FEISHU_APP_SECRET', 'secret_test');
@@ -127,7 +127,7 @@ describe('run', () => {
         vi.spyOn(console, 'log').mockImplementation(() => {});
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
-        const task = vi.fn().mockResolvedValue(undefined);
+        const task = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
 
         vi.stubEnv('FEISHU_APP_ID', 'cli_test');
         vi.stubEnv('FEISHU_APP_SECRET', 'secret_test');

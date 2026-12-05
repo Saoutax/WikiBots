@@ -40,7 +40,7 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
 
     return {
         preface: text.slice(0, headingEnd),
-        requests: positions.slice(0, -1).map((pos, i) => text.slice(pos, positions[i + 1]!)),
+        requests: positions.slice(0, -1).map((pos, i) => text.slice(pos, positions[i + 1])),
     };
 };
 

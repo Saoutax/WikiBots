@@ -1,6 +1,6 @@
 import { createRateLimiter, getTimeData, updateTimeData, dayjs } from '@/infra';
 import { BaseApi, BotInstance, collectRecentChanges } from '@/lib';
-import { bump, formatCounts, stripInvisible } from '@/wikitext/invisible-character';
+import { bump, formatCounts, stripInvisible } from '@/wikitext';
 
 interface PageMap {
     title: string;

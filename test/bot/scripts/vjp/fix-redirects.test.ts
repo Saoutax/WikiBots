@@ -34,7 +34,7 @@ const configureStub = ({
     redirects = [{ from: OLD_CATEGORY, to: NEW_CATEGORY }],
     pages = [],
 }: StubOptions = {}) => {
-    const stub = runtime.stubs['vjp']!;
+    const stub = runtime.stubs['vjp'];
 
     stub.post.mockImplementation(async (params: PostParams) => {
         if (params.list === 'categorymembers') {

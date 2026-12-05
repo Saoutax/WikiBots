@@ -1,7 +1,8 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 import type { MediaWikiApi } from 'wiki-saikou';
 
-type MockFn = ReturnType<typeof vi.fn>;
+/** 模拟可返回任意响应的异步 API 方法 */
+type MockFn = Mock<(...args: any[]) => Promise<unknown>>;
 
 type Site = 'zh' | 'cm' | 'vjp' | 'uew' | 'qw' | 'elaina';
 
@@ -106,12 +107,12 @@ const runtime = vi.hoisted(() => {
 });
 
 vi.mock('@/api', () => ({
-    zhapi: runtime.stubs['zh']!.api,
-    cmapi: runtime.stubs['cm']!.api,
-    vjpapi: runtime.stubs['vjp']!.api,
-    uewapi: runtime.stubs['uew']!.api,
-    qwapi: runtime.stubs['qw']!.api,
-    elainaapi: runtime.stubs['elaina']!.api,
+    zhapi: runtime.stubs['zh'].api,
+    cmapi: runtime.stubs['cm'].api,
+    vjpapi: runtime.stubs['vjp'].api,
+    uewapi: runtime.stubs['uew'].api,
+    qwapi: runtime.stubs['qw'].api,
+    elainaapi: runtime.stubs['elaina'].api,
     Login: class {
         login = async () => ({ lgusername: 'Bot' });
     },

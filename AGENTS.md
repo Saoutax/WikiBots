@@ -13,25 +13,25 @@
 ```bash
 pnpm fmt        # oxfmt 格式化（CI 使用 pnpm fmt:check）
 pnpm lint       # oxlint 类型感知静态检查
-pnpm typecheck  # tsc --noEmit
+pnpm typecheck  # tsc -p tsconfig.typecheck.json --noEmit（排除 src/bot/tmp）
 pnpm test       # vitest run（离线单元测试）
 ```
 
 ## 目录结构与依赖分层
 
-`.oxlintrc.json` 通过 `no-restricted-imports` 强制单向分层，新增或修改 import 时必须遵守：
+`.oxlintrc.json` 通过 `no-restricted-imports` 强制单向分层与入口收敛：所有非 `src/bot/` 模块均禁止导入 `@/bot`；`src/` 内跨模块必须从一级入口（如 `@/api`、`@/infra`、`@/lib`）导入，禁止引用二级子路径（模块内部用相对路径 `./`，`test/` 放行子路径）。
 
 | 目录 / 文件       | 职责                                                          | 禁止导入                                   |
 | :---------------- | :------------------------------------------------------------ | :----------------------------------------- |
 | `src/api/`        | 站点配置、API 实例与登录                                      | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
 | `src/infra/`      | 限速、延时、`dayjs`、GitHub 读写、状态持久化、日志捕获        | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
 | `src/wikitext/`   | 纯 Wikitext / AST 文本处理工具                                | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
-| `src/lint/`       | 单次解析的 Wikitext 自动修复管线与规则                        | 仅依赖基础层与解析器                       |
+| `src/lint/`       | 单次解析的 Wikitext 自动修复管线与规则                        | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
 | `src/notify/`     | 飞书运行摘要与日志附件推送（自动脱敏）                        | `@/lib`、`@/tasks`、`@/runner`             |
 | `src/lib/`        | MediaWiki API 封装（`BotInstance`、`BaseApi` 等）             | `@/tasks`、`@/notify`、`@/runner`          |
-| `src/tasks/`      | 跨站点复用的通用机器人任务                                    | 不依赖 `src/bot/`                          |
-| `src/runner.ts`   | 统一脚本入口 `run()`                                          | 不依赖 `src/bot/`                          |
-| `src/bot/<site>/` | 各站点可执行脚本                                              | —                                          |
+| `src/tasks/`      | 跨站点复用的通用机器人任务                                    | `@/bot`                                    |
+| `src/runner.ts`   | 统一脚本入口 `run()`                                          | `@/bot`                                    |
+| `src/bot/<site>/` | 各站点可执行脚本（`src/bot/tmp/` 为本地调试目录，已忽略检查） | —                                          |
 | `src/config/`     | 静态 JSON 配置                                                | —                                          |
 | `src/types/`      | 类型声明垫片（`tsconfig.json` 将 `wikiparser-node` 映射至此） | —                                          |
 | `scripts/`        | 仓库维护与自动生成脚本                                        | —                                          |
@@ -51,8 +51,9 @@ pnpm test       # vitest run（离线单元测试）
 
 - **TypeScript 易错项**：项目开启 `noUncheckedIndexedAccess`、`exactOptionalPropertyTypes` 与 `verbatimModuleSyntax`（纯类型必须用 `import type` 或内联 `type`）。跨目录导入优先使用 `@/*`；`wikiparser-node` 的 Token 类型（如 `Parser.TranscludeToken`）直接从 `import Parser from 'wikiparser-node'` 获取。
 - **Oxlint 强制规则**：
-    - `src/lib/**`、`src/infra/**`、`src/wikitext/**`、`src/notify/**`、`src/tasks/**` 与 `src/runner.ts` 要求所有导出函数与方法显式标注参数及返回值类型（`typescript/explicit-module-boundary-types`）。
-    - 所有 `if` / `for` / `while` 必须带花括号；禁止浮空 Promise（允许顶层 IIFE）；重复导入合并为单条语句。
+    - `src/lib/**`、`src/infra/**`、`src/wikitext/**`、`src/lint/**`、`src/notify/**`、`src/tasks/**` 与 `src/runner.ts` 要求所有导出函数与方法显式标注参数及返回值类型（`typescript/explicit-module-boundary-types`）。
+    - 禁止直接导入原始 `dayjs`（除 `src/infra/time.ts` 外统一从 `@/infra` 导入 `dayjs` / `Dayjs`）；Node 内置模块必须带 `node:` 前缀；禁止循环依赖。
+    - 所有 `if` / `for` / `while` 必须带花括号；禁止浮空或误用 Promise（允许顶层 IIFE），`try / catch` 内返回 Promise 需写 `return await`；仅抛出 `Error` 实例；联合类型 `switch` 需覆盖全部分支。
 - **格式与注释**：代码格式交由 `pnpm fmt` 统一处理；代码注释与 JSDoc 使用中文。
 
 ## 机器人脚本开发准则
@@ -67,7 +68,7 @@ pnpm test       # vitest run（离线单元测试）
 ## 测试规范
 
 - 测试位于 `test/`，目录结构与 `src/` 对应（站点脚本测试位于 `test/bot/scripts/<site>/<script>.test.ts`）。
-- **完全离线**：所有单元测试禁止发起真实 MediaWiki、GitHub 或飞书网络请求。
+- **完全离线**：所有单元测试禁止发起真实 MediaWiki、GitHub 或飞书网络请求；禁止提交 `.only` 或无断言测试。
 - **公共库与任务测试**：使用 `test/helpers/api.ts` 的 `createApiStub()` mock `post`、`postWithToken` 与 `login`。
 - **站点脚本测试**：使用 `test/helpers/bot.ts` 的 `runtime`（已自动 mock `@/api`、`@/runner`、`@/infra/delay`、`@/infra/rate-limit`、`@/infra/state`）与 `editedPage`；在 `beforeEach` 中调用 `vi.resetModules()` 和 `runtime.reset()`，测试体中动态 `await import('@/bot/<site>/<script>')`，通过 `await runtime.drain()` 断言结果。
 - 新增或修改逻辑时，同步补充或更新对应测试。

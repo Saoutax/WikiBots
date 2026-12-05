@@ -36,7 +36,7 @@ describe('collectRecentChanges', () => {
     it('首页为空列表时提前终止且不调用 collect', async () => {
         const stub = createApiStub();
         stub.post.mockResolvedValue({ data: { query: { recentchanges: [] } } });
-        const collect = vi.fn();
+        const collect = vi.fn<(list: Change[]) => void>();
 
         await collectRecentChanges<Change>(stub.api, {}, collect);
 
@@ -47,7 +47,7 @@ describe('collectRecentChanges', () => {
     it('响应没有 continue 时只请求一次', async () => {
         const stub = createApiStub();
         stub.post.mockResolvedValue({ data: { query: { recentchanges: [{ title: 'A' }] } } });
-        const collect = vi.fn();
+        const collect = vi.fn<(list: Change[]) => void>();
 
         await collectRecentChanges<Change>(stub.api, {}, collect);
 

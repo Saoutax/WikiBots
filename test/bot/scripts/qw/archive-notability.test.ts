@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { editedPage, runtime } from '../../../helpers/bot';
+import { editedPage, runtime, type ApiStub } from '../../../helpers/bot';
 
 const TARGET = 'Qiuwen_talk:存废讨论/关注度提报';
 const ARCHIVE_TITLE = 'Qiuwen_talk:存废讨论/关注度提报/存档/2026年';
@@ -21,11 +21,7 @@ interface EditBody {
     summary?: string;
 }
 
-const routeQueries = (
-    stub: { post: ReturnType<typeof vi.fn> },
-    content: string,
-    archiveExists = false,
-) => {
+const routeQueries = (stub: ApiStub, content: string, archiveExists = false) => {
     stub.post.mockImplementation(async (params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {
             if (params.titles !== TARGET) {
@@ -67,7 +63,7 @@ const routeQueries = (
 };
 
 const getEdit = (index: number): EditBody => {
-    const call = runtime.stubs['qw']!.postWithToken.mock.calls[index];
+    const call = runtime.stubs['qw'].postWithToken.mock.calls[index];
     if (!call) {
         throw new Error(`Missing edit call #${index}`);
     }
@@ -76,7 +72,7 @@ const getEdit = (index: number): EditBody => {
 
 /** 断言 checkExist 实际查询的标题顺序与最终归档正文 */
 const expectArchived = (entry: string, infoTitles: string[]) => {
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
 
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
 
@@ -112,7 +108,7 @@ afterEach(() => {
 it('首行有 Find sources 模板时使用模板中的标题', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     const entry = `* {{Find sources|Page X}} 关注度提报。${SIG_OLD}`;
 
     routeQueries(stub, `${entry}\n`);
@@ -128,7 +124,7 @@ it('首行有 Find sources 模板时使用模板中的标题', async () => {
 it('没有 Find sources 模板时取首个非用户/用户讨论命名空间的链接', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     const entry = `* [[User:Someone|Someone]]：[[Page Y]] 关注度不足。${SIG_OLD}`;
 
     routeQueries(stub, `${entry}\n`);
@@ -146,7 +142,7 @@ it('没有 Find sources 模板时取首个非用户/用户讨论命名空间的�
 it('仅链接到用户页时回退到第一个链接', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     const entry = `* [[User:Only|Only]] 提报。${SIG_OLD}`;
 
     routeQueries(stub, `${entry}\n`);
@@ -162,7 +158,7 @@ it('仅链接到用户页时回退到第一个链接', async () => {
 it('存档页已存在时追加条目，无法解析目标的条目保留在讨论页', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw']!;
+    const stub = runtime.stubs['qw'];
     const entry = `* {{Find sources|Page X}} 关注度提报。${SIG_OLD}`;
     const kept = `* 缺少链接的说明。${SIG_OLD}`;
 

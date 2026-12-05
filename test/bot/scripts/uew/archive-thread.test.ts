@@ -16,7 +16,7 @@ const useNow = (iso: string): void => {
 };
 
 const mockHall = (content: string, revid: number): void => {
-    const stub = runtime.stubs['uew']!;
+    const stub = runtime.stubs['uew'];
 
     stub.post.mockResolvedValue({
         data: {
@@ -64,7 +64,7 @@ it('每月 1 日归档过期讨论串并保护存档页', async () => {
 
     await import('@/bot/uew/archive-thread');
     const result = await runtime.drain();
-    const stub = runtime.stubs['uew']!;
+    const stub = runtime.stubs['uew'];
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(1);
@@ -112,7 +112,7 @@ it('非每月 1 日时不发起任何请求', async () => {
 
     await import('@/bot/uew/archive-thread');
     const result = await runtime.drain();
-    const stub = runtime.stubs['uew']!;
+    const stub = runtime.stubs['uew'];
 
     expect(result.errors).toEqual([]);
     expect(stub.post).not.toHaveBeenCalled();
@@ -126,7 +126,7 @@ it('每月 1 日但没有到期讨论串时不编辑', async () => {
 
     await import('@/bot/uew/archive-thread');
     const result = await runtime.drain();
-    const stub = runtime.stubs['uew']!;
+    const stub = runtime.stubs['uew'];
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(1);

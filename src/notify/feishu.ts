@@ -1,8 +1,7 @@
 import { hostname } from 'node:os';
 import { basename } from 'node:path';
-import type { SiteAccount } from '@/api/types';
-import { delay } from '@/infra/delay';
-import { tailLog } from '@/infra/log-capture';
+import type { SiteAccount } from '@/api';
+import { delay, tailLog } from '@/infra';
 
 type ReceiveIdType = 'open_id' | 'chat_id' | 'user_id' | 'union_id' | 'email';
 

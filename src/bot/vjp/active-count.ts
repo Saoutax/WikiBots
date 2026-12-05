@@ -1,6 +1,5 @@
-import type { Dayjs } from 'dayjs';
 import { vjpapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, type Dayjs } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 

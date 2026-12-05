@@ -108,7 +108,7 @@ const resolve = (title: string): string | undefined => {
 };
 
 const configureStub = () => {
-    const stub = runtime.stubs['zh']!;
+    const stub = runtime.stubs['zh'];
 
     stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'search') {

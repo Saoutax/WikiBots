@@ -4,6 +4,6 @@ export { normalizeHeadingSpacing } from './normalize-heading-spacing';
 export { parseThread, parsedToString } from './parse-thread';
 export { findTemplates, normalizeTemplateName } from './template';
 export { deriveTalkPage, normalizeTitleKey, sameTitle } from './title';
-export { stripInvisible } from './invisible-character';
+export { bump, formatCounts, stripInvisible } from './invisible-character';
 export type { CleaningResult } from './invisible-character';
 export { variantConverter } from './variant-converter';
