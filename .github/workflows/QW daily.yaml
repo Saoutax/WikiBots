@@ -14,6 +14,7 @@ on:
                     - internalLink
                     - internalLink-exist
                     - nullEdit
+                    - lintFix
                     - archiveTEA
                     - archiveRFRD
                     - archiveRFES
@@ -189,3 +190,17 @@ jobs:
               uses: ./.github/actions/setup-bot
             - name: Run Script
               run: npx tsx src/bot/qw/archive-fac.ts
+
+    # 说明: 自动修复最近 1 天主命名空间页面的 Lint 问题
+    lintFix:
+        if: |
+            github.event.schedule == '10 16 * * *' ||
+            github.event.inputs.task == 'lintFix'
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+            - name: Setup Bot
+              uses: ./.github/actions/setup-bot
+            - name: Run Script
+              run: npx tsx src/bot/qw/lint-fix.ts
