@@ -176,7 +176,7 @@ const parseDateSections = (content: string): DateSection[] => {
                 archiveTitle: `${TARGET}/存档/${currentTime.format('YYYY年')}`,
                 discussion,
                 archive,
-                summary: '机器人：存档讨论',
+                summary: '[Bot] 存档讨论',
                 baserevid: revid,
             });
             console.log(`Archived ${archivedCount} entries.`);

@@ -18,7 +18,7 @@ const bot = new BotInstance(api);
             await bot.edit({
                 title,
                 appendtext: '',
-                summary: '机器人：零编辑',
+                summary: '[Bot] 零编辑',
             });
             console.log(`NULLEDIT: ${title}`);
             await delay();

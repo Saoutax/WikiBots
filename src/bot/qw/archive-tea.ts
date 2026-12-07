@@ -138,7 +138,7 @@ const main = async (targets: string[]) => {
             archiveTitle,
             discussion: parsedToString(newDiscussion),
             archive,
-            summary: '机器人：存档讨论',
+            summary: '[Bot] 存档讨论',
             baserevid: revid,
         });
         console.log(`Archived ${removeIndices.length} thread(s): ${target} → ${archiveTitle}`);

@@ -84,7 +84,7 @@ it('正文没有内部链接助手模板时执行零编辑', async () => {
     expect(first![1].appendtext).toBe('');
     expect(first![1].text).toBeUndefined();
     expect(first![1].baserevid).toBe(31);
-    expect(first![1].summary).toBe('机器人：零编辑');
+    expect(first![1].summary).toBe('[Bot] 零编辑');
     expect(first![2]).toEqual({ retry: 10, noCache: true });
     expect(console.log).toHaveBeenCalledWith('NULLEDIT: Page A');
 });
@@ -106,7 +106,7 @@ it('替换 names 中的模板为内链，保留第三参数的显示文本', asy
     expect(first![1].text).toBe('前 [[目标]] 后 [[目标|显示]] 尾');
     expect(first![1].appendtext).toBeUndefined();
     expect(first![1].baserevid).toBe(32);
-    expect(first![1].summary).toBe('机器人：移除已弃用模板');
+    expect(first![1].summary).toBe('[Bot] 移除已弃用模板');
     expect(first![1].tags).toBeUndefined();
     expect(console.log).toHaveBeenCalledWith('REPLACED: Page B');
 });
@@ -128,6 +128,6 @@ it('模板位于 nowiki 内时解析器不可见，只执行零编辑而不改�
     expect(first![1].appendtext).toBe('');
     expect(first![1].text).toBeUndefined();
     expect(first![1].baserevid).toBe(33);
-    expect(first![1].summary).toBe('机器人：零编辑');
+    expect(first![1].summary).toBe('[Bot] 零编辑');
     expect(console.log).toHaveBeenCalledWith('NULLEDIT: Page C');
 });

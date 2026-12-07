@@ -17,7 +17,7 @@ const bot = new BotInstance(api);
 
 const TARGET = 'Qiuwen_talk:内容评选';
 const CLAIM_HEADING = '第一批特色条目认领';
-const SUMMARY = '机器人：存档讨论';
+const SUMMARY = '[Bot] 存档讨论';
 const MOVE_SOURCE = 'Qiuwen talk:内容评选';
 
 type ActionCode = 'FAC' | 'FAR' | 'GA' | 'GAR' | 'POTD';

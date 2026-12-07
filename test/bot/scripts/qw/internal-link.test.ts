@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const EDIT_SUMMARY = '机器人：移除已弃用模板';
+const EDIT_SUMMARY = '[Bot] 移除已弃用模板';
 
 interface PostParams {
     list?: string;

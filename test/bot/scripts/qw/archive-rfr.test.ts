@@ -125,7 +125,7 @@ it('只编辑存在到期 h4 段的目标页，其余目标不编辑', async () 
     expect(archiveCall[1].title).toBe(ARCHIVE_TITLE);
     expect(archiveCall[1].text).toBe(`{{talkarchive}}\n\n${EXPIRED_SECTION}`);
     expect(archiveCall[1].appendtext).toBeUndefined();
-    expect(archiveCall[1].summary).toBe('机器人：存档讨论');
+    expect(archiveCall[1].summary).toBe('[Bot] 存档讨论');
     expect(archiveCall[1].bot).toBe(true);
     expect(archiveCall[2]).toEqual({ retry: 10, noCache: true });
     // 存档页修改后的完整内容
@@ -135,7 +135,7 @@ it('只编辑存在到期 h4 段的目标页，其余目标不编辑', async () 
     expect(discussionCall[1].title).toBe(EDITED_TARGET);
     expect(discussionCall[1].text).toBe(EXPECTED_DISCUSSION);
     expect(discussionCall[1].baserevid).toBe(REVID);
-    expect(discussionCall[1].summary).toBe('机器人：存档讨论');
+    expect(discussionCall[1].summary).toBe('[Bot] 存档讨论');
 
     const editedTitles = stub.postWithToken.mock.calls.map(([, body]) => body.title);
     expect(editedTitles).toEqual([ARCHIVE_TITLE, EDITED_TARGET]);

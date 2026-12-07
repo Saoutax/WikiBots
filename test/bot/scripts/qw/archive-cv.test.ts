@@ -130,7 +130,7 @@ it('归档整个到期日期区块并从讨论页删除该区块', async () => {
     expect(archiveCall[1].title).toBe(ARCHIVE_TITLE);
     expect(archiveCall[1].text).toBe(`{{talkarchive}}\n\n${FEBRUARY_BLOCK}`);
     expect(archiveCall[1].appendtext).toBeUndefined();
-    expect(archiveCall[1].summary).toBe('机器人：存档讨论');
+    expect(archiveCall[1].summary).toBe('[Bot] 存档讨论');
     expect(archiveCall[1].bot).toBe(true);
     expect(archiveCall[1].watchlist).toBe('nochange');
     expect(archiveCall[1].minor).toBe(true);
@@ -142,7 +142,7 @@ it('归档整个到期日期区块并从讨论页删除该区块', async () => {
     expect(discussionCall[1].title).toBe(TARGET);
     expect(discussionCall[1].text).toBe(PREFACE + MARCH_SECTION);
     expect(discussionCall[1].baserevid).toBe(REVID);
-    expect(discussionCall[1].summary).toBe('机器人：存档讨论');
+    expect(discussionCall[1].summary).toBe('[Bot] 存档讨论');
     expect(discussionCall[2]).toEqual({ retry: 10, noCache: true });
 
     expect(console.log).toHaveBeenCalledWith('Archive Page A: Page A no longer exists.');
