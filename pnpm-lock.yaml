@@ -66,6 +66,9 @@ importers:
       wikiparser-node:
         specifier: ^2.1.0
         version: 2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
+      wikitidy:
+        specifier: ^0.1.1
+        version: 0.1.1(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2))
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1868,6 +1871,12 @@ packages:
       vscode-json-languageservice:
         optional: true
 
+  wikitidy@0.1.1:
+    resolution: {integrity: sha512-f4OCWGxndYAgQ2uoc22IzGU7rV4NG4NbqgB/WuoVSiXMSY1Ff56Yk55Lrhv1HNDVwSLsp2jRsyLAWrsj4LU4JA==}
+    engines: {node: ^22.13.0 || >=24.11.0}
+    peerDependencies:
+      wikiparser-node: ^2.2.1
+
   write-file-atomic@7.0.1:
     resolution: {integrity: sha512-OTIk8iR8/aCRWBqvxrzxR0hgxWpnYBblY1S5hDWBQfk/VFmJwzmJgQFN3WsoUKHISv2eAwe+PpbUzyL1CKTLXg==}
     engines: {node: ^20.17.0 || >=22.9.0}
@@ -3371,6 +3380,10 @@ snapshots:
       - '@codemirror/state'
       - '@codemirror/view'
       - monaco-editor
+
+  wikitidy@0.1.1(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)):
+    dependencies:
+      wikiparser-node: 2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
 
   write-file-atomic@7.0.1:
     dependencies:
