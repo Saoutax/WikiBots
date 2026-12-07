@@ -111,7 +111,7 @@ it('归档状态在白名单内且已满 3 天的申请段', async () => {
     expect(archiveCall[1].title).toBe(ARCHIVE_TITLE);
     expect(archiveCall[1].text).toBe(`{{talkarchive}}\n\n${ARCHIVED_REQUEST}`);
     expect(archiveCall[1].appendtext).toBeUndefined();
-    expect(archiveCall[1].summary).toBe('机器人：存档讨论');
+    expect(archiveCall[1].summary).toBe('[Bot] 存档讨论');
     expect(archiveCall[1].bot).toBe(true);
     expect(archiveCall[1].watchlist).toBe('nochange');
     expect(archiveCall[2]).toEqual({ retry: 10, noCache: true });
@@ -123,7 +123,7 @@ it('归档状态在白名单内且已满 3 天的申请段', async () => {
     expect(discussionCall[1].title).toBe(TARGET);
     expect(discussionCall[1].text).toBe(`${PREFACE}\n${KEPT_REQUESTS}`);
     expect(discussionCall[1].baserevid).toBe(REVID);
-    expect(discussionCall[1].summary).toBe('机器人：存档讨论');
+    expect(discussionCall[1].summary).toBe('[Bot] 存档讨论');
     expect(discussionCall[2]).toEqual({ retry: 10, noCache: true });
 
     expect(console.log).toHaveBeenCalledWith('Successfully archived.');

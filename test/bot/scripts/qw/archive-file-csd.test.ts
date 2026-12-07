@@ -116,14 +116,14 @@ it('归档目标文件已不存在的条目，保留仍存在与无文件链接�
     const archiveEdit = getEdit(0);
     expect(archiveEdit.title).toBe(ARCHIVE_TITLE);
     expect(archiveEdit.text).toBe(`{{talkarchive}}\n\n${ENTRY_MISSING}`);
-    expect(archiveEdit.summary).toBe('机器人：存档讨论');
+    expect(archiveEdit.summary).toBe('[Bot] 存档讨论');
     // 存档页修改后的完整内容
     expect(editedPage(archiveEdit)).toBe(`{{talkarchive}}\n\n${ENTRY_MISSING}`);
 
     const discussionEdit = getEdit(1);
     expect(discussionEdit.title).toBe(TARGET);
     expect(discussionEdit.text).toBe(`${ENTRY_EXISTS}\n${ENTRY_NO_FILE}\n`);
-    expect(discussionEdit.summary).toBe('机器人：存档讨论');
+    expect(discussionEdit.summary).toBe('[Bot] 存档讨论');
 });
 
 it('存档页已存在时追加内容', async () => {

@@ -67,7 +67,7 @@ const main = async (targets: string[]) => {
                         archiveTitle: `${target}/存档/${currentTime.format('YYYY年')}`,
                         discussion: parsed.preface.replace(/\n*$/, '\n\n') + remaining.join(''),
                         archive: archiveArr.join(''),
-                        summary: '机器人：存档讨论',
+                        summary: '[Bot] 存档讨论',
                         baserevid: revid,
                     });
                     console.log(`Successfully archived ${archiveArr.length} threads in ${target}`);

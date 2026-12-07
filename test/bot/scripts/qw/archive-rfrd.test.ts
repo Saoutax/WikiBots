@@ -105,14 +105,14 @@ it('归档已完成且到期的提报，保留未到期与非白名单状态的�
     expect(archiveEdit.title).toBe(ARCHIVE_TITLE);
     expect(archiveEdit.text).toBe(`{{talkarchive}}\n\n${reqA}\n`);
     expect(archiveEdit.appendtext).toBeUndefined();
-    expect(archiveEdit.summary).toBe('机器人：存档讨论');
+    expect(archiveEdit.summary).toBe('[Bot] 存档讨论');
     // 存档页修改后的完整内容
     expect(editedPage(archiveEdit)).toBe(`{{talkarchive}}\n\n${reqA}\n`);
 
     const discussionEdit = getEdit(1);
     expect(discussionEdit.title).toBe(TARGET);
     expect(discussionEdit.text).toBe(`${PREFACE}\n${reqB}\n${reqC}`);
-    expect(discussionEdit.summary).toBe('机器人：存档讨论');
+    expect(discussionEdit.summary).toBe('[Bot] 存档讨论');
     expect(discussionEdit.baserevid).toBe(REVID);
 
     // 前言保留在讨论页，未到期/非白名单段原样保留
@@ -166,7 +166,7 @@ it('存档页已存在时追加内容而不是重建', async () => {
     expect(archiveEdit.title).toBe(ARCHIVE_TITLE);
     expect(archiveEdit.text).toBeUndefined();
     expect(archiveEdit.appendtext).toBe(`\n\n${reqA}`);
-    expect(archiveEdit.summary).toBe('机器人：存档讨论');
+    expect(archiveEdit.summary).toBe('[Bot] 存档讨论');
     // 存档页修改前后完整内容
     expect(editedPage(archiveEdit, ARCHIVE_PAGE_BEFORE)).toBe(`${ARCHIVE_PAGE_BEFORE}\n\n${reqA}`);
 

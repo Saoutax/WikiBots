@@ -3,7 +3,7 @@ import { runtime } from '../../../helpers/bot';
 
 const TARGET = 'Qiuwen_talk:内容评选';
 const ARCHIVE_TITLE = 'Qiuwen_talk:内容评选/存档/2026年11月';
-const SUMMARY = '机器人：存档讨论';
+const SUMMARY = '[Bot] 存档讨论';
 const MAIN_REVID = 201;
 
 const HEADER = '<noinclude>{{/header}}</noinclude>';

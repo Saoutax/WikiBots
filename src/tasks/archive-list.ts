@@ -190,7 +190,7 @@ const archiveList = async (
         archiveTitle,
         discussion,
         archive,
-        summary: '机器人：存档讨论',
+        summary: '[Bot] 存档讨论',
         baserevid: revid,
     });
     console.log(`Archived ${archiveEntries.length} entries.`);

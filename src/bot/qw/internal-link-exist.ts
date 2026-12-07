@@ -31,7 +31,7 @@ const bot = new BotInstance(api);
                     title,
                     appendtext: '',
                     baserevid: revid,
-                    summary: '机器人：零编辑',
+                    summary: '[Bot] 零编辑',
                 });
                 nullEdited++;
                 console.log(`NULLEDIT: ${title}`);
@@ -50,7 +50,7 @@ const bot = new BotInstance(api);
                     title,
                     text: newContent,
                     baserevid: revid,
-                    summary: '机器人：移除已弃用模板',
+                    summary: '[Bot] 移除已弃用模板',
                 });
                 replaced++;
                 console.log(`REPLACED: ${title}`);

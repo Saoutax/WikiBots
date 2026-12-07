@@ -84,14 +84,14 @@ const expectArchived = (entry: string, infoTitles: string[]) => {
     const archiveEdit = getEdit(0);
     expect(archiveEdit.title).toBe(ARCHIVE_TITLE);
     expect(archiveEdit.text).toBe(`{{talkarchive}}\n\n${entry}`);
-    expect(archiveEdit.summary).toBe('机器人：存档讨论');
+    expect(archiveEdit.summary).toBe('[Bot] 存档讨论');
     // 存档页修改后的完整内容
     expect(editedPage(archiveEdit)).toBe(`{{talkarchive}}\n\n${entry}`);
 
     const discussionEdit = getEdit(1);
     expect(discussionEdit.title).toBe(TARGET);
     expect(discussionEdit.text).toBe('');
-    expect(discussionEdit.summary).toBe('机器人：存档讨论');
+    expect(discussionEdit.summary).toBe('[Bot] 存档讨论');
 };
 
 beforeEach(() => {

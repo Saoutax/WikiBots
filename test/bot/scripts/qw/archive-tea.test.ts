@@ -223,7 +223,7 @@ it('只归档带标记且到期的章节，存档标题按月生成', async () =
     const archiveEdit = getEdit(0);
     expect(archiveEdit.title).toBe(EDIT_ARCHIVE_TITLE);
     expect(archiveEdit.text).toBe(`{{talkarchive}}\n\n${RESOLVED_THREAD}${ENDED_THREAD}`);
-    expect(archiveEdit.summary).toBe('机器人：存档讨论');
+    expect(archiveEdit.summary).toBe('[Bot] 存档讨论');
     // 存档页修改后的完整内容
     expect(editedPage(archiveEdit)).toBe(`{{talkarchive}}\n\n${RESOLVED_THREAD}${ENDED_THREAD}`);
 
@@ -231,7 +231,7 @@ it('只归档带标记且到期的章节，存档标题按月生成', async () =
     const discussionEdit = getEdit(1);
     expect(discussionEdit.title).toBe(EDIT_TARGET);
     expect(discussionEdit.text).toBe(EDIT_PREFACE + PENDING_THREAD + NOT_DUE_THREAD + PLAIN_THREAD);
-    expect(discussionEdit.summary).toBe('机器人：存档讨论');
+    expect(discussionEdit.summary).toBe('[Bot] 存档讨论');
     expect(discussionEdit.baserevid).toBe(REVID);
 });
 
@@ -407,7 +407,7 @@ it('仅含移动至模板的章节按签名满三日存档，无签名直接存�
     const discussionEdit = getEdit(1);
     expect(discussionEdit.title).toBe(EDIT_TARGET);
     expect(discussionEdit.text).toBe(EDIT_PREFACE + MOVED_RECENT_THREAD + MOVED_WITH_TEXT_THREAD);
-    expect(discussionEdit.summary).toBe('机器人：存档讨论');
+    expect(discussionEdit.summary).toBe('[Bot] 存档讨论');
     expect(discussionEdit.baserevid).toBe(REVID);
 });
 

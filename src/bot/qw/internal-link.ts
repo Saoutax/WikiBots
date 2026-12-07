@@ -52,7 +52,7 @@ const bot = new BotInstance(api);
                     title,
                     text,
                     baserevid: revid,
-                    summary: '机器人：移除已弃用模板',
+                    summary: '[Bot] 移除已弃用模板',
                 });
                 totalEdited++;
                 console.log(`Done: ${title}`);
