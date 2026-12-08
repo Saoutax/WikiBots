@@ -52,59 +52,63 @@ const tidier = createTidier({
 });
 
 (async () => {
-    await run({ api, site: 'qw' }, async () => {
-        const now = dayjs().tz(),
-            rcstart = now.toISOString(),
-            rcend = now.subtract(1, 'day').toISOString();
+    await run(
+        { api, site: 'qw' },
+        async () => {
+            const now = dayjs().tz(),
+                rcstart = now.toISOString(),
+                rcend = now.subtract(1, 'day').toISOString();
 
-        const titles = await getRecentPages(rcstart, rcend);
-        if (titles.length === 0) {
-            console.log(`Window ${rcend} ~ ${rcstart}: no recent changes.`);
-            return;
-        }
-
-        const pageContent = await bot.batchQuery(titles, 500);
-        const edits: {
-            title: string;
-            text: string;
-            revid: number;
-            appliedRules: readonly string[];
-        }[] = [];
-
-        for (const title of titles) {
-            const page = pageContent[title];
-            if (!page) {
-                console.warn(`Missing page: ${title}`);
-                continue;
+            const titles = await getRecentPages(rcstart, rcend);
+            if (titles.length === 0) {
+                console.log(`Window ${rcend} ~ ${rcstart}: no recent changes.`);
+                return;
             }
 
-            const result = tidier.tidy(page.content);
-            if (result.warnings.length > 0) {
-                console.warn(`Warnings for ${title}:`, result.warnings);
+            const pageContent = await bot.batchQuery(titles, 500);
+            const edits: {
+                title: string;
+                text: string;
+                revid: number;
+                appliedRules: readonly string[];
+            }[] = [];
+
+            for (const title of titles) {
+                const page = pageContent[title];
+                if (!page) {
+                    console.warn(`Missing page: ${title}`);
+                    continue;
+                }
+
+                const result = tidier.tidy(page.content);
+                if (result.warnings.length > 0) {
+                    console.warn(`Warnings for ${title}:`, result.warnings);
+                }
+                if (result.changed && result.code !== page.content) {
+                    edits.push({
+                        title,
+                        text: result.code,
+                        revid: page.revid,
+                        appliedRules: result.appliedRules,
+                    });
+                }
             }
-            if (result.changed && result.code !== page.content) {
-                edits.push({
+
+            console.log(
+                `Window ${rcend} ~ ${rcstart}: queried ${titles.length} page(s), ${edits.length} page(s) to edit.`,
+            );
+
+            const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
+            await limiter.map(edits, async ({ title, text, revid, appliedRules }) => {
+                await bot.edit({
                     title,
-                    text: result.code,
-                    revid: page.revid,
-                    appliedRules: result.appliedRules,
+                    text,
+                    baserevid: revid,
+                    summary: `[Bot] 自动修复：${appliedRules.join(', ')}`,
                 });
-            }
-        }
-
-        console.log(
-            `Window ${rcend} ~ ${rcstart}: queried ${titles.length} page(s), ${edits.length} page(s) to edit.`,
-        );
-
-        const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
-        await limiter.map(edits, async ({ title, text, revid, appliedRules }) => {
-            await bot.edit({
-                title,
-                text,
-                baserevid: revid,
-                summary: `[Bot] 自动修复：${appliedRules.join(', ')}`,
+                console.log(`Done: ${title} [${appliedRules.join(', ')}]`);
             });
-            console.log(`Done: ${title} [${appliedRules.join(', ')}]`);
-        });
-    });
+        },
+        true,
+    );
 })();
