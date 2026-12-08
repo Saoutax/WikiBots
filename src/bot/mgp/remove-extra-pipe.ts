@@ -1,10 +1,21 @@
+import { createTidier } from 'wikitidy';
 import { zhapi as api } from '@/api';
 import { createRateLimiter, getTimeData, updateTimeData, dayjs } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
-import { fixWikitext } from '@/lint';
 import { run } from '@/runner';
 
 const bot = new BotInstance(api);
+
+const tidier = createTidier({
+    categories: {
+        style: 'off',
+        lint: 'off',
+        hygiene: 'off',
+    },
+    rules: {
+        'hygiene/redundant-link-pipe': 'on',
+    },
+});
 
 const getPages = async (rcstart: string, rcend: string | undefined): Promise<string[]> => {
     const titles = new Set<string>();
@@ -38,9 +49,12 @@ const getPages = async (rcstart: string, rcend: string | undefined): Promise<str
 
         const edits: { title: string; text: string; revid: number }[] = [];
         for (const [title, { content, revid }] of Object.entries(pageContent)) {
-            const { text, changed } = fixWikitext(content);
-            if (changed) {
-                edits.push({ title, text, revid });
+            const result = tidier.tidy(content);
+            if (result.warnings.length > 0) {
+                console.warn(`Warnings for ${title}:`, result.warnings);
+            }
+            if (result.changed && result.code !== content) {
+                edits.push({ title, text: result.code, revid });
             }
         }
         console.log(

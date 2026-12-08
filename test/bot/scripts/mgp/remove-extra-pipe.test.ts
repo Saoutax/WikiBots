@@ -79,7 +79,8 @@ it('没有可修正的链接时不编辑，但仍更新时间记录', async () =
                                 title: 'Page A',
                                 revisions: [
                                     {
-                                        content: '[[Bar]] [[Baz|Qux]] [[Foo#frag|Foo]]',
+                                        content:
+                                            '[[Bar]] [[Baz|Qux]] [[Foo#frag|Foo]] <nowiki>[[Foo|Foo]]</nowiki>',
                                         revid: 9,
                                     },
                                 ],
