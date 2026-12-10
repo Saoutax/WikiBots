@@ -25,7 +25,6 @@
                             "@/api/*",
                             "@/infra/*",
                             "@/lib/*",
-                            "@/lint/*",
                             "@/notify/*",
                             "@/tasks/*",
                             "@/wikitext/*"
@@ -55,7 +54,6 @@
                 "src/lib/**/*.ts",
                 "src/infra/**/*.ts",
                 "src/wikitext/**/*.ts",
-                "src/lint/**/*.ts",
                 "src/notify/**/*.ts",
                 "src/tasks/**/*.ts",
                 "src/runner.ts"
@@ -65,12 +63,7 @@
             }
         },
         {
-            "files": [
-                "src/api/**/*.ts",
-                "src/wikitext/**/*.ts",
-                "src/infra/**/*.ts",
-                "src/lint/**/*.ts"
-            ],
+            "files": ["src/api/**/*.ts", "src/wikitext/**/*.ts", "src/infra/**/*.ts"],
             "rules": {
                 "no-restricted-imports": [
                     "error",
@@ -87,7 +80,6 @@
                                     "@/api/*",
                                     "@/infra/*",
                                     "@/lib/*",
-                                    "@/lint/*",
                                     "@/notify/*",
                                     "@/tasks/*",
                                     "@/wikitext/*"
@@ -121,7 +113,6 @@
                                     "@/api/*",
                                     "@/infra/*",
                                     "@/lib/*",
-                                    "@/lint/*",
                                     "@/notify/*",
                                     "@/tasks/*",
                                     "@/wikitext/*"
@@ -161,7 +152,6 @@
                                     "@/api/*",
                                     "@/infra/*",
                                     "@/lib/*",
-                                    "@/lint/*",
                                     "@/notify/*",
                                     "@/tasks/*",
                                     "@/wikitext/*"
@@ -192,7 +182,6 @@
                                     "@/api/*",
                                     "@/infra/*",
                                     "@/lib/*",
-                                    "@/lint/*",
                                     "@/notify/*",
                                     "@/tasks/*",
                                     "@/wikitext/*"
@@ -223,7 +212,6 @@
                                     "@/api/*",
                                     "@/infra/*",
                                     "@/lib/*",
-                                    "@/lint/*",
                                     "@/notify/*",
                                     "@/tasks/*",
                                     "@/wikitext/*"

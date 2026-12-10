@@ -26,7 +26,6 @@ pnpm test       # vitest run（离线单元测试）
 | `src/api/`        | 站点配置、API 实例与登录                                      | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
 | `src/infra/`      | 限速、延时、`dayjs`、GitHub 读写、状态持久化、日志捕获        | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
 | `src/wikitext/`   | 纯 Wikitext / AST 文本处理工具                                | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
-| `src/lint/`       | 单次解析的 Wikitext 自动修复管线与规则                        | `@/lib`、`@/tasks`、`@/notify`、`@/runner` |
 | `src/notify/`     | 飞书运行摘要与日志附件推送（自动脱敏）                        | `@/lib`、`@/tasks`、`@/runner`             |
 | `src/lib/`        | MediaWiki API 封装（`BotInstance`、`BaseApi` 等）             | `@/tasks`、`@/notify`、`@/runner`          |
 | `src/tasks/`      | 跨站点复用的通用机器人任务                                    | `@/bot`                                    |
@@ -51,7 +50,7 @@ pnpm test       # vitest run（离线单元测试）
 
 - **TypeScript 易错项**：项目开启 `noUncheckedIndexedAccess`、`exactOptionalPropertyTypes` 与 `verbatimModuleSyntax`（纯类型必须用 `import type` 或内联 `type`）。跨目录导入优先使用 `@/*`；`wikiparser-node` 的 Token 类型（如 `Parser.TranscludeToken`）直接从 `import Parser from 'wikiparser-node'` 获取。
 - **Oxlint 强制规则**：
-    - `src/lib/**`、`src/infra/**`、`src/wikitext/**`、`src/lint/**`、`src/notify/**`、`src/tasks/**` 与 `src/runner.ts` 要求所有导出函数与方法显式标注参数及返回值类型（`typescript/explicit-module-boundary-types`）。
+    - `src/lib/**`、`src/infra/**`、`src/wikitext/**`、`src/notify/**`、`src/tasks/**` 与 `src/runner.ts` 要求所有导出函数与方法显式标注参数及返回值类型（`typescript/explicit-module-boundary-types`）。
     - 禁止直接导入原始 `dayjs`（除 `src/infra/time.ts` 外统一从 `@/infra` 导入 `dayjs` / `Dayjs`）；Node 内置模块必须带 `node:` 前缀；禁止循环依赖。
     - 所有 `if` / `for` / `while` 必须带花括号；禁止浮空或误用 Promise（允许顶层 IIFE），`try / catch` 内返回 Promise 需写 `return await`；仅抛出 `Error` 实例；联合类型 `switch` 需覆盖全部分支。
 - **格式与注释**：代码格式交由 `pnpm fmt` 统一处理；代码注释与 JSDoc 使用中文。
@@ -63,7 +62,7 @@ pnpm test       # vitest run（离线单元测试）
 3. **请求限速**：批量编辑或高频请求必须使用 `@/infra` 的 `createRateLimiter()`（默认并发 3、每秒最多 2 个任务），不要无限制 `Promise.all`。
 4. **统一时区**：时间处理一律从 `@/infra` 导入预配置好的 `dayjs`（默认 `Asia/Shanghai`），不要直接导入原始 `dayjs`。
 5. **增量水位线**：基于 `recentchanges` 的增量脚本使用 `@/infra` 的 `getTimeData(name)` / `updateTimeData(name, isoTime)` 维护 `data/time.yaml`，仅在处理完成后更新。
-6. **Wikitext 优先使用 AST**：优先使用 `wikiparser-node` AST 或 `@/wikitext` 辅助函数；页面级自动修复应实现为 `src/lint/` 下的 `LintRule` 并通过 `fixWikitext()` 接入，避免脆弱的正则替换。
+6. **Wikitext 优先使用 AST**：优先使用 `wikiparser-node` AST 或 `@/wikitext` 辅助函数；页面级自动修复优先使用 `wikitidy`，避免脆弱的正则替换。
 
 ## 测试规范
 
@@ -86,5 +85,5 @@ pnpm test       # vitest run（离线单元测试）
 - **严禁擅自运行机器人脚本**：未经用户明确允许，**不得运行 `src/bot/` 内的任何脚本**（包括 `npx tsx src/bot/<site>/<script>.ts` 与 `pnpm test:live`）。
 - **凭证安全**：严禁硬编码 `.env`、密码、Token 或自定义请求头，也不要在日志中打印敏感环境变量。
 - **Git Commit**：提交信息统一使用**英文**并遵循 Conventional Commits 规范，Scope 遵循 `scripts/lib/scopes.ts` 规则：
-    - 核心模块用小写前缀：`api/<name>`、`infra/<name>`、`lib/<name>`、`lint/<name>`、`notify/<name>`、`tasks/<name>`、`wikitext/<name>`。
+    - 核心模块用小写前缀：`api/<name>`、`infra/<name>`、`lib/<name>`、`notify/<name>`、`tasks/<name>`、`wikitext/<name>`。
     - 站点脚本用大写前缀：`MGP/<name>`、`QW/<name>`、`UEW/<name>`、`VJP/<name>`、`ELAINA/<name>`。
