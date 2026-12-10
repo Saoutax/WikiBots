@@ -1,5 +1,5 @@
 // Directories under src/ that keep lowercase prefix as-is
-const LOWERCASE_SRC_DIRS = new Set(['lib', 'api', 'wikitext', 'lint', 'infra', 'notify', 'tasks']);
+const LOWERCASE_SRC_DIRS = new Set(['lib', 'api', 'wikitext', 'infra', 'notify', 'tasks']);
 
 // Directories under src/bot/ that keep lowercase prefix
 const LOWERCASE_BOT_DIRS = new Set<string>();
@@ -9,7 +9,7 @@ const LOWERCASE_BOT_DIRS = new Set<string>();
  * Note: segments contains only directories, not the filename itself.
  *
  * Rules:
- *  - src/lib/, src/api/, src/wikitext/, src/lint/, src/infra/, src/notify/, src/tasks/ → lowercase (e.g. "lib/getJson")
+ *  - src/lib/, src/api/, src/wikitext/, src/infra/, src/notify/, src/tasks/ → lowercase (e.g. "lib/getJson")
  *  - src/bot/<site>/ → UPPERCASE (e.g. "MGP/monthly")
  */
 const resolvePrefix = (segments: string[]): string | null => {
