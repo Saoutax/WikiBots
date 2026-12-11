@@ -14,7 +14,7 @@ interface BotTarget {
  *
  * @param targets - 单个或多个登录目标
  * @param task - 任务体
- * @param notify - 是否在任务结束时推送飞书通知，默认 false
+ * @param notify - 是否在任务成功时推送飞书通知，默认 false；失败时始终推送
  */
 const run = async (
     targets: BotTarget | BotTarget[],
@@ -22,7 +22,7 @@ const run = async (
     notify = false,
 ): Promise<void> => {
     const list = Array.isArray(targets) ? targets : [targets];
-    const capture = notify ? startLogCapture() : undefined;
+    const capture = startLogCapture();
     const startedAt = Date.now();
     let ok = true;
 
@@ -39,14 +39,17 @@ const run = async (
         console.error(err);
         process.exitCode = 1;
     } finally {
-        console.log(`End time: ${new Date().toISOString()}`);
-        if (notify && capture) {
-            await notifyRun({
-                ok,
-                sites: list.map(({ site }) => site),
-                durationMs: Date.now() - startedAt,
-                log: capture.text(),
-            });
+        try {
+            console.log(`End time: ${new Date().toISOString()}`);
+            if (notify || !ok) {
+                await notifyRun({
+                    ok,
+                    sites: list.map(({ site }) => site),
+                    durationMs: Date.now() - startedAt,
+                    log: capture.text(),
+                });
+            }
+        } finally {
             capture.restore();
         }
     }
