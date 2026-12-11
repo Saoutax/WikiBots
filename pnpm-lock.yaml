@@ -67,8 +67,8 @@ importers:
         specifier: ^2.1.0
         version: 2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
       wikitidy:
-        specifier: ^0.1.1
-        version: 0.1.1(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2))
+        specifier: ^0.2.0
+        version: 0.2.0(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2))
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1873,11 +1873,11 @@ packages:
       vscode-json-languageservice:
         optional: true
 
-  wikitidy@0.1.1:
-    resolution: {integrity: sha512-f4OCWGxndYAgQ2uoc22IzGU7rV4NG4NbqgB/WuoVSiXMSY1Ff56Yk55Lrhv1HNDVwSLsp2jRsyLAWrsj4LU4JA==}
+  wikitidy@0.2.0:
+    resolution: {integrity: sha512-io4rRk8troPODzBlCd6AbVcRcnzXawPscKGOufgGi6pMFkMmqwS1dMo9A4N9WggK9vJyqvmSD+6C8SX9zMnyvA==}
     engines: {node: ^22.13.0 || >=24.11.0}
     peerDependencies:
-      wikiparser-node: ^2.2.1
+      wikiparser-node: ^2.1.0
 
   write-file-atomic@7.0.1:
     resolution: {integrity: sha512-OTIk8iR8/aCRWBqvxrzxR0hgxWpnYBblY1S5hDWBQfk/VFmJwzmJgQFN3WsoUKHISv2eAwe+PpbUzyL1CKTLXg==}
@@ -3386,7 +3386,7 @@ snapshots:
       - '@codemirror/view'
       - monaco-editor
 
-  wikitidy@0.1.1(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)):
+  wikitidy@0.2.0(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)):
     dependencies:
       wikiparser-node: 2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
 
