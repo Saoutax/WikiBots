@@ -503,6 +503,19 @@ const archiveToTalkPages = async (threads: ThreadInfo[]): Promise<void> => {
                 continue;
             }
 
+            if (blocks.length === 0) {
+                const root = Parser.parse(updated),
+                    nominees = findTemplates(root, 'GAC', 'GA_nominee', 'GAN');
+
+                for (const template of nominees) {
+                    template.remove(true);
+                }
+
+                if (nominees.length > 0) {
+                    updated = root.toString().replace(/^(?:[\t ]*\r?\n)+/u, '');
+                }
+            }
+
             if (!thread.action) {
                 console.log(`Skip Article history for ${thread.title}: unknown type or result.`);
             }

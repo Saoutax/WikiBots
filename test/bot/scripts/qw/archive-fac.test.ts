@@ -170,10 +170,15 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-it('存档已结案讨论串，补写目标页 Article history 并更新当月存档页', async () => {
+it('存档已结案讨论串，移除提名模板并补写 Article history', async () => {
     const stub = setup({
         mainContent: CONTENT,
-        pages: { 'Talk:条目甲': { content: PAGE_A_BEFORE, revid: PAGE_A_REVID } },
+        pages: {
+            'Talk:条目甲': {
+                content: `{{GAC}}\n{{Template:GA nominee|提名理由}}\n{{GAN}}\n${PAGE_A_BEFORE}`,
+                revid: PAGE_A_REVID,
+            },
+        },
     });
 
     await import('@/bot/qw/archive-fac');
@@ -279,7 +284,7 @@ it('空存档至与无法判定的类型只写当月存档页', async () => {
 });
 
 it('目标页已包含讨论串正文时不重复写入', async () => {
-    const page = `${PAGE_A_BEFORE}\n\n${BLOCK_A}\n`;
+    const page = `{{GAC}}\n${PAGE_A_BEFORE}\n\n${BLOCK_A}\n`;
     const stub = setup({
         mainContent: `${HEADER}\n\n${THREAD_A}\n`,
         pages: { 'Talk:条目甲': { content: page, revid: PAGE_A_REVID } },
