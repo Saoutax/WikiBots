@@ -1,8 +1,11 @@
-import { vi, type Mock } from 'vitest';
+import { type Mock, vi } from 'vitest';
 import type { MediaWikiApi } from 'wiki-saikou';
 
+/** 模拟可返回任意响应的异步 API 方法签名 */
+type MockProcedure = (...args: Parameters<Mock>) => Promise<unknown>;
+
 /** 模拟可返回任意响应的异步 API 方法 */
-type MockFn = Mock<(...args: Parameters<Mock>) => Promise<unknown>>;
+type MockFn = Mock<MockProcedure>;
 
 type Site = 'zh' | 'cm' | 'vjp' | 'uew' | 'qw' | 'elaina';
 
@@ -27,10 +30,10 @@ interface ApiStub {
  */
 const runtime = vi.hoisted(() => {
     const makeStub = (): ApiStub => {
-        const post = vi.fn();
-        const postWithToken = vi.fn();
-        const get = vi.fn();
-        const login = vi.fn();
+        const post = vi.fn<MockProcedure>();
+        const postWithToken = vi.fn<MockProcedure>();
+        const get = vi.fn<MockProcedure>();
+        const login = vi.fn<MockProcedure>();
 
         return {
             api: { post, postWithToken, get, login } as unknown as MediaWikiApi,
@@ -51,7 +54,7 @@ const runtime = vi.hoisted(() => {
             elaina: makeStub(),
         } as Record<Site, ApiStub>,
         /** 已登记的 run() 任务完成信号 */
-        pending: [] as Promise<void>[],
+        pending: [] as Array<Promise<void>>,
         /** 已登记的 run() 调用参数 */
         targets: [] as unknown[],
         /** 任务抛出的异常 */
@@ -59,7 +62,7 @@ const runtime = vi.hoisted(() => {
         /** getTimeData 返回值 */
         timeData: '2026-01-01T00:00:00.000Z' as string | undefined,
         /** updateTimeData 调用记录 */
-        timeDataUpdates: [] as [string, string][],
+        timeDataUpdates: [] as Array<[string, string]>,
         enqueue(targets: unknown, task: () => Promise<void>): void {
             state.targets.push(targets);
 
@@ -107,12 +110,12 @@ const runtime = vi.hoisted(() => {
 });
 
 vi.mock('@/api', () => ({
-    zhapi: runtime.stubs['zh'].api,
-    cmapi: runtime.stubs['cm'].api,
-    vjpapi: runtime.stubs['vjp'].api,
-    uewapi: runtime.stubs['uew'].api,
-    qwapi: runtime.stubs['qw'].api,
-    elainaapi: runtime.stubs['elaina'].api,
+    zhapi: runtime.stubs.zh.api,
+    cmapi: runtime.stubs.cm.api,
+    vjpapi: runtime.stubs.vjp.api,
+    uewapi: runtime.stubs.uew.api,
+    qwapi: runtime.stubs.qw.api,
+    elainaapi: runtime.stubs.elaina.api,
     Login: class {
         login = () => Promise.resolve({ lgusername: 'Bot' });
     },

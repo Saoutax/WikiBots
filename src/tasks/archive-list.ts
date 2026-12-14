@@ -67,7 +67,7 @@ const isTopLevelList = (token: { type: string; toString(): string }): boolean =>
  */
 const parseListEntries = (content: string): ListEntry[] => {
     const children = Parser.parse(content).childNodes;
-    const reports: { index: number; start: number; links: ListLink[] }[] = [];
+    const reports: Array<{ index: number; start: number; links: ListLink[] }> = [];
 
     for (const [index, child] of children.entries()) {
         if (child.type !== 'list' || !isTopLevelList(child)) {

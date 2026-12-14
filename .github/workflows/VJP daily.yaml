@@ -1,177 +1,177 @@
 name: 'VJP daily'
 
 on:
-    schedule:
-        - cron: '10 16 * * *' # 00:10 CST Everyday
-        - cron: '10 17 * * *' # 01:10 CST Everyday
-        - cron: '10 17 * * 1' # 01:10 CST Tuesday
-        - cron: '10 18 * * *' # 02:10 CST Everyday
-        - cron: '30 20 * * *' # 04:30 CST Everyday
-        - cron: '30 19 * * 2' # 03:30 CST Wednesday
-    workflow_dispatch:
-        inputs:
-            task:
-                description: '选择任务'
-                type: choice
-                required: true
-                options:
-                    - cleanSandbox
-                    - invisibleCharacter
-                    - activeCount
-                    - mostTranscludedPages
-                    - editCount
-                    - archiveThread
-                    - siteStatistics
-                    - doubleRedirects
-                    - fixRedirects
-                    - nullEdit
+  schedule:
+    - cron: '10 16 * * *' # 00:10 CST Everyday
+    - cron: '10 17 * * *' # 01:10 CST Everyday
+    - cron: '10 17 * * 1' # 01:10 CST Tuesday
+    - cron: '10 18 * * *' # 02:10 CST Everyday
+    - cron: '30 20 * * *' # 04:30 CST Everyday
+    - cron: '30 19 * * 2' # 03:30 CST Wednesday
+  workflow_dispatch:
+    inputs:
+      task:
+        description: '选择任务'
+        type: choice
+        required: true
+        options:
+          - cleanSandbox
+          - invisibleCharacter
+          - activeCount
+          - mostTranscludedPages
+          - editCount
+          - archiveThread
+          - siteStatistics
+          - doubleRedirects
+          - fixRedirects
+          - nullEdit
 
 env:
-    API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
-    VJP_BOT: ${{ secrets.VJP_BOT }}
-    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
-    FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-    FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
-    FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
+  API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+  VJP_BOT: ${{ secrets.VJP_BOT }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+  FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+  FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+  FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
 
 jobs:
-    # 说明: 清理沙盒
-    cleanSandbox:
-        if: |
-            github.event.schedule == '30 20 * * *' ||
-            github.event.inputs.task == 'cleanSandbox'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/clean-sandbox.ts
+  # 说明: 清理沙盒
+  cleanSandbox:
+    if: |
+      github.event.schedule == '30 20 * * *' ||
+      github.event.inputs.task == 'cleanSandbox'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/clean-sandbox.ts
 
-    # 说明: 移除不可见字符
-    invisibleCharacter:
-        if: |
-            github.event.schedule == '10 17 * * 1' ||
-            github.event.inputs.task == 'invisibleCharacter'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/invisible-character.ts
+  # 说明: 移除不可见字符
+  invisibleCharacter:
+    if: |
+      github.event.schedule == '10 17 * * 1' ||
+      github.event.inputs.task == 'invisibleCharacter'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/invisible-character.ts
 
-    # 说明: 更新[Vocawiki:活跃用户编辑报告](https://voca.wiki/_?curid=66344)
-    activeCount:
-        if: |
-            github.event.schedule == '30 20 * * *' ||
-            github.event.inputs.task == 'activeCount'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/active-count.ts
+  # 说明: 更新[Vocawiki:活跃用户编辑报告](https://voca.wiki/_?curid=66344)
+  activeCount:
+    if: |
+      github.event.schedule == '30 20 * * *' ||
+      github.event.inputs.task == 'activeCount'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/active-count.ts
 
-    # 说明: 更新[Vocawiki:高引用量页面保护数据](https://voca.wiki/_?curid=63794)
-    mostTranscludedPages:
-        if: |
-            github.event.schedule == '30 19 * * 2' ||
-            github.event.inputs.task == 'mostTranscludedPages'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/most-transcluded-pages.ts
+  # 说明: 更新[Vocawiki:高引用量页面保护数据](https://voca.wiki/_?curid=63794)
+  mostTranscludedPages:
+    if: |
+      github.event.schedule == '30 19 * * 2' ||
+      github.event.inputs.task == 'mostTranscludedPages'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/most-transcluded-pages.ts
 
-    # 说明: 更新[Vocawiki:全站累计编辑报告](https://voca.wiki/_?curid=67177)
-    editCount:
-        if: |
-            github.event.schedule == '30 19 * * 2' ||
-            github.event.inputs.task == 'editCount'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/edit-count.ts
+  # 说明: 更新[Vocawiki:全站累计编辑报告](https://voca.wiki/_?curid=67177)
+  editCount:
+    if: |
+      github.event.schedule == '30 19 * * 2' ||
+      github.event.inputs.task == 'editCount'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/edit-count.ts
 
-    # 说明: 存档过期讨论串
-    archiveThread:
-        if: |
-            github.event.schedule == '10 16 * * *' ||
-            github.event.inputs.task == 'archiveThread'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/archive-thread.ts
+  # 说明: 存档过期讨论串
+  archiveThread:
+    if: |
+      github.event.schedule == '10 16 * * *' ||
+      github.event.inputs.task == 'archiveThread'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/archive-thread.ts
 
-    # 说明: 更新站点数据
-    siteStatistics:
-        if: |
-            github.event.schedule == '10 16 * * *' ||
-            github.event.inputs.task == 'siteStatistics'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/site-statistics.ts
+  # 说明: 更新站点数据
+  siteStatistics:
+    if: |
+      github.event.schedule == '10 16 * * *' ||
+      github.event.inputs.task == 'siteStatistics'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/site-statistics.ts
 
-    # 说明: 修复双重重定向
-    doubleRedirects:
-        if: |
-            github.event.schedule == '30 20 * * *' ||
-            github.event.inputs.task == 'doubleRedirects'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/double-redirects.ts
+  # 说明: 修复双重重定向
+  doubleRedirects:
+    if: |
+      github.event.schedule == '30 20 * * *' ||
+      github.event.inputs.task == 'doubleRedirects'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/double-redirects.ts
 
-    # 说明: 修复[Category:尚未清空的已重定向分类](https://voca.wiki/_?curid=64008)
-    fixRedirects:
-        if: |
-            github.event.schedule == '10 17 * * *' ||
-            github.event.inputs.task == 'fixRedirects'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/fix-redirects.ts
+  # 说明: 修复[Category:尚未清空的已重定向分类](https://voca.wiki/_?curid=64008)
+  fixRedirects:
+    if: |
+      github.event.schedule == '10 17 * * *' ||
+      github.event.inputs.task == 'fixRedirects'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/fix-redirects.ts
 
-    # 说明: 批量空编辑
-    nullEdit:
-        if: |
-            github.event.schedule == '10 18 * * *' ||
-            github.event.inputs.task == 'nullEdit'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/vjp/null-edit.ts
+  # 说明: 批量空编辑
+  nullEdit:
+    if: |
+      github.event.schedule == '10 18 * * *' ||
+      github.event.inputs.task == 'nullEdit'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/vjp/null-edit.ts

@@ -1,14 +1,14 @@
 import type { ApiDeleteResponse, ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { zhapi, cmapi } from '@/api';
+import { cmapi, zhapi } from '@/api';
 import {
     booleanFilter,
     createRateLimiter,
-    getTimeData,
-    updateTimeData,
-    readGHFile,
-    writeGHFile,
     dayjs,
+    getTimeData,
+    readGHFile,
+    updateTimeData,
+    writeGHFile,
 } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
@@ -31,8 +31,8 @@ const getRecentMoves = async (lestart: string, leend: string | undefined): Promi
 
         const files = data?.query?.logevents ?? [];
         return files.map(e => e.title).filter((title): title is string => Boolean(title));
-    } catch (err) {
-        console.error('获取移动日志出错:', err);
+    } catch (error) {
+        console.error('获取移动日志出错:', error);
         return [];
     }
 };

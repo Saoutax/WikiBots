@@ -1,4 +1,3 @@
-import { cloneDeep } from 'es-toolkit/object';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
 import { dayjs } from '@/infra';
@@ -80,7 +79,10 @@ const main = async (targets: string[]) => {
         console.log(`Checking ${target} (${discussionThread.sections.length} threads)...`);
 
         let archive = '';
-        const newDiscussion = cloneDeep(discussionThread);
+        const newDiscussion = {
+            ...discussionThread,
+            sections: [...discussionThread.sections],
+        };
 
         const removeIndices: number[] = [];
 

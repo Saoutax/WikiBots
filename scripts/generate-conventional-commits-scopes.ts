@@ -1,8 +1,8 @@
 import { Buffer } from 'node:buffer';
-import { readFile, readdir } from 'node:fs/promises';
-import { resolve, join } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import process from 'node:process';
-import { parseTree, findNodeAtLocation, getNodeValue, modify, applyEdits } from 'jsonc-parser';
+import { applyEdits, findNodeAtLocation, getNodeValue, modify, parseTree } from 'jsonc-parser';
 import { Octokit } from 'octokit';
 import { isSourceFile, resolvePrefix, scopesChanged } from './lib/scopes';
 
@@ -23,7 +23,7 @@ const getScopes = async () => {
     const SRC = resolve(process.cwd(), 'src');
     const scopes: string[] = [];
 
-    async function walk(dir: string, segments: string[]): Promise<void> {
+    const walk = async (dir: string, segments: string[]): Promise<void> => {
         const entries = await readdir(dir, { withFileTypes: true });
 
         for (const entry of entries) {
@@ -47,7 +47,7 @@ const getScopes = async () => {
                 scopes.push(`${prefix}/${stem}`);
             }
         }
-    }
+    };
 
     await walk(SRC, []);
     return scopes.sort();

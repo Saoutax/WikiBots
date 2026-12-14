@@ -89,10 +89,10 @@ const formatCounts = (counts: Map<string, number>): string =>
     [...counts].map(([label, count]) => `${label}×${count}`).join('、');
 
 /** 合并重叠区间 */
-const mergeRanges = (ranges: [number, number][]): [number, number][] => {
-    const merged: [number, number][] = [];
+const mergeRanges = (ranges: Array<[number, number]>): Array<[number, number]> => {
+    const merged: Array<[number, number]> = [];
     for (const range of [...ranges].sort((a, b) => a[0] - b[0])) {
-        const last = merged[merged.length - 1];
+        const last = merged.at(-1);
         if (last && range[0] <= last[1]) {
             last[1] = Math.max(last[1], range[1]);
         } else {
@@ -106,9 +106,9 @@ const mergeRanges = (ranges: [number, number][]): [number, number][] => {
  * 找出不可改动的区间：注释、nowiki/pre/code 等字面量标签。
  * 未闭合的标签按 MediaWiki 的行为视为延续到文末。
  */
-const findLiteralRanges = (text: string): [number, number][] => {
-    const ranges: [number, number][] = [],
-        stack: { name: string; start: number }[] = [];
+const findLiteralRanges = (text: string): Array<[number, number]> => {
+    const ranges: Array<[number, number]> = [],
+        stack: Array<{ name: string; start: number }> = [];
     let commentStart: number | undefined;
 
     for (const match of text.matchAll(LITERAL_TAG_RE)) {

@@ -1,6 +1,6 @@
 import type { ApiDeleteResponse } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { zhapi, cmapi } from '@/api';
+import { cmapi, zhapi } from '@/api';
 import { booleanFilter, createRateLimiter } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';

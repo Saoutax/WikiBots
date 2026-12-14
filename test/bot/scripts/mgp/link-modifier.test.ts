@@ -24,7 +24,7 @@ interface Config {
 
 interface FixturePage {
     title: string;
-    revisions: { content: string; revid: number }[];
+    revisions: Array<{ content: string; revid: number }>;
 }
 
 interface StubOptions {
@@ -38,7 +38,7 @@ interface StubOptions {
 }
 
 const configureStub = ({ config, linkshere, pages, categoryMembers = [] }: StubOptions) => {
-    const stub = runtime.stubs['zh'];
+    const stub = runtime.stubs.zh;
 
     stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'categorymembers') {

@@ -12,7 +12,7 @@ const normalizeTemplateName = (name: string): string => {
     const lower = name.toLowerCase();
     return (lower.startsWith(TEMPLATE_PREFIX) ? lower.slice(TEMPLATE_PREFIX.length) : lower)
         .replaceAll('_', ' ')
-        .replace(/\s+/gu, ' ')
+        .replaceAll(/\s+/gu, ' ')
         .trim();
 };
 

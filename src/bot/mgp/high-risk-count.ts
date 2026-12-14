@@ -12,9 +12,8 @@ const format = (num: number): string => {
         return `${num}`;
     } else if (num < 1000) {
         return '500+';
-    } else {
-        return `${Math.floor(num / 1000) * 1000}+`;
     }
+    return `${Math.floor(num / 1000) * 1000}+`;
 };
 
 const getNewCount = async (templates: string[]): Promise<Map<string, string>> => {
@@ -51,7 +50,7 @@ const getNewCount = async (templates: string[]): Promise<Map<string, string>> =>
                 count = highRiskTemplate?.getValue(1),
                 newNum = newCount.get(title.replace(/\/doc$/u, ''));
             if (count !== newNum && newNum) {
-                highRiskTemplate?.setValue('1', `${newNum}`);
+                highRiskTemplate?.setValue('1', newNum);
                 await bot.edit({
                     title,
                     text: root.toString(),

@@ -14,15 +14,17 @@ const MAR_DAYS = 3;
 /**
  * Template:CopyvioEntry 及其全部重定向
  */
-const copyvioTemplates = [
-    'CopyvioEntry',
-    'Preload2/Qiuwen:侵权提报/CopyvioEntry',
-    'Qiuwen talk:侵权提报/Preload2/CopyvioEntry',
-    'Qiuwen:侵权提报/Preload2/CopyvioEntry',
-].map(name => name.toLowerCase());
+const copyvioTemplates = new Set(
+    [
+        'CopyvioEntry',
+        'Preload2/Qiuwen:侵权提报/CopyvioEntry',
+        'Qiuwen talk:侵权提报/Preload2/CopyvioEntry',
+        'Qiuwen:侵权提报/Preload2/CopyvioEntry',
+    ].map(name => name.toLowerCase()),
+);
 
 const isCopyvioTemplate = (template: Parser.TranscludeToken): boolean =>
-    copyvioTemplates.includes(normalizeTemplateName(template.name));
+    copyvioTemplates.has(normalizeTemplateName(template.name));
 
 interface Entry {
     title: string;
@@ -91,7 +93,7 @@ const parseDateSections = (content: string): DateSection[] => {
 
             const currentTime = dayjs().tz();
             const archiveBlocks: string[] = [];
-            const removeRanges: [number, number][] = [];
+            const removeRanges: Array<[number, number]> = [];
             let archivedCount = 0;
 
             for (const section of sections) {
