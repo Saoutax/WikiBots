@@ -2,7 +2,7 @@ import { uewapi as api } from '@/api';
 import { dayjs } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
-import { parseThread, parsedToString } from '@/wikitext';
+import { parsedToString, parseThread } from '@/wikitext';
 
 const bot = new BotInstance(api);
 

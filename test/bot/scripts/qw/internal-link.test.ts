@@ -12,7 +12,7 @@ interface PostParams {
 
 interface FixturePage {
     title: string;
-    revisions: { content: string; revid: number }[];
+    revisions: Array<{ content: string; revid: number }>;
 }
 
 const stubPages = (pages: FixturePage[]) => ({ data: { query: { pages } } });
@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 it('分页查询 embeddedin，并把内部链接助手模板改写为内链', async () => {
-    const stub = runtime.stubs['qw'];
+    const stub = runtime.stubs.qw;
 
     stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'embeddedin') {
@@ -132,7 +132,7 @@ it('分页查询 embeddedin，并把内部链接助手模板改写为内链', as
 });
 
 it('页面没有内部链接助手模板时不编辑', async () => {
-    const stub = runtime.stubs['qw'];
+    const stub = runtime.stubs.qw;
 
     stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'embeddedin') {

@@ -5,7 +5,7 @@ import { createApiStub, type MockFn } from '../helpers/api';
 
 interface MWPage {
     title: string;
-    revisions?: { content: string; revid: number }[];
+    revisions?: Array<{ content: string; revid: number }>;
 }
 
 const titlesOf = (post: MockFn) => post.mock.calls.map(call => (call[0] as MwApiParams).titles);

@@ -2,8 +2,8 @@ import { isNotNil } from 'es-toolkit';
 import pMap from 'p-map';
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { zhapi, cmapi } from '@/api';
-import { createRateLimiter, getTimeData, updateTimeData, dayjs } from '@/infra';
+import { cmapi, zhapi } from '@/api';
+import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 
@@ -49,14 +49,13 @@ const matchFiles = async (titles: string[]): Promise<Map<string, string>> => {
         configSchema,
     );
 
-    const exclude = [
+    const exclude = new Set([
         ...(await zhbot.queryCategory(excludeCategory, false, ['page'])),
         ...excludeTitle,
-    ];
+    ]);
 
     const filteredTitles = titles.filter(
-        title =>
-            !exclude.includes(title) && !excludePrefix.some(prefix => title.startsWith(prefix)),
+        title => !exclude.has(title) && !excludePrefix.some(prefix => title.startsWith(prefix)),
     );
 
     const pages = await zhbot.batchQuery(filteredTitles);
@@ -84,7 +83,7 @@ const matchFiles = async (titles: string[]): Promise<Map<string, string>> => {
         }
 
         while ((match = urlRegex.exec(content))) {
-            let file = (match[1] || match[2])!;
+            let file = (match[1] ?? match[2])!;
             try {
                 file = decodeURIComponent(file).trim();
             } catch {

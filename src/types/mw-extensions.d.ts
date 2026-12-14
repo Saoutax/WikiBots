@@ -1,1 +1,1 @@
-import type {} from 'types-mediawiki-response/ext/globalusage';
+import 'types-mediawiki-response/ext/globalusage';

@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { collectRecentChanges } from '@/lib/recent-changes';
-import { createApiStub, type ApiStub } from '../helpers/api';
+import { type ApiStub, createApiStub } from '../helpers/api';
 
 interface Change {
     title: string;
@@ -29,8 +29,8 @@ describe('collectRecentChanges', () => {
 
         expect(batches).toEqual([[{ title: 'A' }], [{ title: 'B' }]]);
         expect(stub.post).toHaveBeenCalledTimes(2);
-        expect(paramsAt(stub, 0)['rccontinue']).toBeUndefined();
-        expect(paramsAt(stub, 1)['rccontinue']).toBe('20260101000000|42');
+        expect(paramsAt(stub, 0).rccontinue).toBeUndefined();
+        expect(paramsAt(stub, 1).rccontinue).toBe('20260101000000|42');
     });
 
     it('首页为空列表时提前终止且不调用 collect', async () => {

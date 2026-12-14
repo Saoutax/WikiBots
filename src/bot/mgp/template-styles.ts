@@ -2,7 +2,7 @@ import type { ApiQueryResponseWithResult, InfoPage } from 'types-mediawiki-respo
 import type { MwApiParams } from 'wiki-saikou';
 import { zhapi as api } from '@/api';
 import { delay } from '@/infra';
-import { BotInstance, splitAndJoin, type PageContent } from '@/lib';
+import { BotInstance, type PageContent, splitAndJoin } from '@/lib';
 import { run } from '@/runner';
 import {
     extractTemplateStyles,

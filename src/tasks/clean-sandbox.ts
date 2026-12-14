@@ -10,7 +10,7 @@ interface PageMap {
 }
 
 class CleanSandbox extends BaseApi {
-    #bot = new BotInstance(this.api);
+    readonly #bot = new BotInstance(this.api);
 
     main = async (pageMap: PageMap): Promise<void> => {
         const {
@@ -19,7 +19,7 @@ class CleanSandbox extends BaseApi {
             },
         } = await this.api.post<
             ApiQueryResponseWithResult & {
-                query: { pages?: (QueryPage<'revisions'> & InfoPage)[] };
+                query: { pages?: Array<QueryPage<'revisions'> & InfoPage> };
             }
         >({
             prop: 'revisions|info',
@@ -38,8 +38,8 @@ class CleanSandbox extends BaseApi {
                 console.log(`Skip ${title ?? '(unknown)'}: missing revision info.`);
                 return;
             }
-            const minutes =
-                (Date.now() - new Date(touched || rev.timestamp || 0).getTime()) / 60000;
+            const lastTouched = touched && touched.length > 0 ? touched : (rev.timestamp ?? 0);
+            const minutes = (Date.now() - new Date(lastTouched).getTime()) / 60000;
             if (minutes > 180) {
                 await this.#bot.edit({
                     title,

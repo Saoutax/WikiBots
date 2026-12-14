@@ -1,6 +1,6 @@
 import { createTidier } from 'wikitidy';
 import { zhapi as api } from '@/api';
-import { createRateLimiter, getTimeData, updateTimeData, dayjs } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 
@@ -47,7 +47,7 @@ const getPages = async (rcstart: string, rcend: string | undefined): Promise<str
         const pages = await getPages(rcstart, rcend),
             pageContent = await bot.batchQuery(pages);
 
-        const edits: { title: string; text: string; revid: number }[] = [];
+        const edits: Array<{ title: string; text: string; revid: number }> = [];
         for (const [title, { content, revid }] of Object.entries(pageContent)) {
             const result = tidier.tidy(content);
             if (result.warnings.length > 0) {

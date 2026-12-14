@@ -4,12 +4,12 @@ import { getLatestTimestamp } from './get-latest-timestamp';
 
 interface ParsedThread {
     preface: string;
-    sections: {
+    sections: Array<{
         title: string;
         content: string;
         thread: string;
         timestamp: Dayjs | undefined;
-    }[];
+    }>;
 }
 
 /**

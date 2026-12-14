@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { archiveDiscussion } from '@/tasks/archive';
-import { createApiStub, type ApiStub } from '../helpers/api';
+import { type ApiStub, createApiStub } from '../helpers/api';
 
 const target = 'Talk:测试页面',
     archiveTitle = 'Talk:测试页面/存档 1',
@@ -39,11 +39,11 @@ describe('archiveDiscussion', () => {
         expect(stub.postWithToken).toHaveBeenCalledTimes(2);
 
         const archiveBody = editBodyAt(stub, 0);
-        expect(archiveBody['title']).toBe(archiveTitle);
-        expect(archiveBody['text']).toBe(`{{talkarchive}}\n\n${archive}`);
-        expect((archiveBody['text'] as string).startsWith('{{talkarchive}}\n\n')).toBe(true);
-        expect(archiveBody['summary']).toBe(summary);
-        expect(archiveBody['appendtext']).toBeUndefined();
+        expect(archiveBody.title).toBe(archiveTitle);
+        expect(archiveBody.text).toBe(`{{talkarchive}}\n\n${archive}`);
+        expect((archiveBody.text as string).startsWith('{{talkarchive}}\n\n')).toBe(true);
+        expect(archiveBody.summary).toBe(summary);
+        expect(archiveBody.appendtext).toBeUndefined();
     });
 
     it('存档页已存在时追加内容', async () => {
@@ -59,15 +59,15 @@ describe('archiveDiscussion', () => {
         });
 
         const archiveBody = editBodyAt(stub, 0);
-        expect(archiveBody['appendtext']).toBe(`\n\n${archive}`);
-        expect(archiveBody['title']).toBe(archiveTitle);
-        expect(archiveBody['text']).toBeUndefined();
+        expect(archiveBody.appendtext).toBe(`\n\n${archive}`);
+        expect(archiveBody.title).toBe(archiveTitle);
+        expect(archiveBody.text).toBeUndefined();
 
         const discussionBody = editBodyAt(stub, 1);
-        expect(discussionBody['title']).toBe(target);
-        expect(discussionBody['text']).toBe(discussion);
-        expect(discussionBody['summary']).toBe(summary);
-        expect(discussionBody['baserevid']).toBeUndefined();
+        expect(discussionBody.title).toBe(target);
+        expect(discussionBody.text).toBe(discussion);
+        expect(discussionBody.summary).toBe(summary);
+        expect(discussionBody.baserevid).toBeUndefined();
     });
 
     it('传入 baserevid 时写入讨论页编辑参数', async () => {
@@ -84,8 +84,8 @@ describe('archiveDiscussion', () => {
         });
 
         const discussionBody = editBodyAt(stub, 1);
-        expect(discussionBody['baserevid']).toBe(12345);
-        expect(discussionBody['text']).toBe(discussion);
+        expect(discussionBody.baserevid).toBe(12345);
+        expect(discussionBody.text).toBe(discussion);
     });
 
     it('所有编辑都透传 summary', async () => {
@@ -100,7 +100,7 @@ describe('archiveDiscussion', () => {
             summary: '自定义摘要',
         });
 
-        expect(editBodyAt(stub, 0)['summary']).toBe('自定义摘要');
-        expect(editBodyAt(stub, 1)['summary']).toBe('自定义摘要');
+        expect(editBodyAt(stub, 0).summary).toBe('自定义摘要');
+        expect(editBodyAt(stub, 1).summary).toBe('自定义摘要');
     });
 });

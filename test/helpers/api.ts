@@ -1,8 +1,11 @@
-import { vi, type Mock } from 'vitest';
+import { type Mock, vi } from 'vitest';
 import type { MediaWikiApi } from 'wiki-saikou';
 
+/** 模拟可返回任意响应的异步 API 方法签名 */
+type MockProcedure = (...args: Parameters<Mock>) => Promise<unknown>;
+
 /** 模拟可返回任意响应的异步 API 方法 */
-type MockFn = Mock<(...args: Parameters<Mock>) => Promise<unknown>>;
+type MockFn = Mock<MockProcedure>;
 
 interface ApiStub {
     /** 可直接传给 BaseApi 子类、run、archiveDiscussion 等处的 API 实例 */
@@ -22,9 +25,9 @@ interface ApiStub {
  * `mockRejectedValue` 返回或模拟响应。
  */
 const createApiStub = (): ApiStub => {
-    const post = vi.fn();
-    const postWithToken = vi.fn();
-    const login = vi.fn();
+    const post = vi.fn<MockProcedure>();
+    const postWithToken = vi.fn<MockProcedure>();
+    const login = vi.fn<MockProcedure>();
 
     return {
         api: { post, postWithToken, login } as unknown as MediaWikiApi,

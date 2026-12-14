@@ -15,10 +15,10 @@ const collectFixes = (obj: Record<string, PageContent>): EditTask[] => {
     const tasks: EditTask[] = [];
     for (const [title, { content, revid }] of Object.entries(obj)) {
         const text = content
-            .replace(/(<\/noinclude>)\s*\n\s*({{[\s]*navbox)/gi, '$1$2')
-            .replace(/(<\/noinclude>)\s*\n\s*({{#invoke:Nav\|box)/gi, '$1$2')
-            .replace(/(\]\])•/gu, '$1 •')
-            .replace(/•(\[\[)/gu, '• $1');
+            .replaceAll(/(<\/noinclude>)\s*\n\s*({{[\s]*navbox)/gi, '$1$2')
+            .replaceAll(/(<\/noinclude>)\s*\n\s*({{#invoke:Nav\|box)/gi, '$1$2')
+            .replaceAll(/(\]\])•/gu, '$1 •')
+            .replaceAll(/•(\[\[)/gu, '• $1');
 
         if (text !== content) {
             tasks.push({ title, text, revid });

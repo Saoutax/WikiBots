@@ -34,7 +34,7 @@ const bot = new BotInstance(api);
             `Config: [[${from}]] -> [[${to}]], ${linkPages?.length ?? 0} linked page(s), ${modify.length} after exclusions.`,
         );
 
-        const edits: { title: string; text: string; revid: number }[] = [];
+        const edits: Array<{ title: string; text: string; revid: number }> = [];
         for (const [title, { content, revid }] of Object.entries(pageContent)) {
             const parsed = Parser.parse(content),
                 links = parsed.querySelectorAll<Parser.LinkToken>(`link[name="${from}"]`);

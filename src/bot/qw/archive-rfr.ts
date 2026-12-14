@@ -74,8 +74,8 @@ const main = async (targets: string[]) => {
                 } else {
                     console.log(`No threads need to be archived in ${target}`);
                 }
-            } catch (e) {
-                console.log(`Failed to archive ${target}: ${String(e)}`);
+            } catch (error) {
+                console.log(`Failed to archive ${target}: ${String(error)}`);
             }
         }),
     );
