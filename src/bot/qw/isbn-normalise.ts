@@ -1,9 +1,10 @@
 import { qwapi as api } from '@/api';
-import { createRateLimiter, dayjs } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 import { normaliseIsbnInWikitext } from '@/wikitext';
 
+const taskName = 'isbnNormaliseQW';
 const bot = new BotInstance(api);
 
 const getRecentPages = async (rcstart: string, rcend: string): Promise<string[]> => {
@@ -48,11 +49,12 @@ const buildSummary = (templateNormalised: number, booksourceUpdated: number): st
         async () => {
             const now = dayjs().tz(),
                 rcstart = now.toISOString(),
-                rcend = now.subtract(1, 'day').toISOString();
+                rcend = (await getTimeData(taskName)) ?? now.subtract(1, 'day').toISOString();
 
             const titles = await getRecentPages(rcstart, rcend);
             if (titles.length === 0) {
                 console.log(`Window ${rcend} ~ ${rcstart}: no recent changes.`);
+                await updateTimeData(taskName, rcstart);
                 return;
             }
 
@@ -87,15 +89,23 @@ const buildSummary = (templateNormalised: number, booksourceUpdated: number): st
             );
 
             const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
+            const failures: unknown[] = [];
             await limiter.map(edits, async ({ title, text, revid, summary }) => {
-                await bot.edit({
-                    title,
-                    text,
-                    baserevid: revid,
-                    summary,
-                });
-                console.log(`Done: ${title} (${summary})`);
+                try {
+                    const { data } = await bot.edit({ title, text, baserevid: revid, summary });
+                    if (data.edit?.result !== 'Success') {
+                        throw new Error(`Edit failed: ${title}`);
+                    }
+                    console.log(`Done: ${title} (${summary})`);
+                } catch (error) {
+                    console.error(`Failed: ${title}`, error);
+                    failures.push(error);
+                }
             });
+            if (failures.length > 0) {
+                throw new AggregateError(failures, `${failures.length} ISBN edit(s) failed`);
+            }
+            await updateTimeData(taskName, rcstart);
         },
         true,
     );

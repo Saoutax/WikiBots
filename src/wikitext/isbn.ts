@@ -126,7 +126,7 @@ export const normaliseIsbnInWikitext = (wikitext: string): IsbnNormaliseResult =
             if (!arg) {
                 continue;
             }
-            const rawValue = template.getValue(key);
+            const rawValue = arg.lastChild.toString();
             if (!rawValue) {
                 continue;
             }
@@ -141,7 +141,11 @@ export const normaliseIsbnInWikitext = (wikitext: string): IsbnNormaliseResult =
 
     for (const link of root.querySelectorAll<Parser.LinkToken>('link')) {
         const rawTarget = link.childNodes[0]?.toString() ?? link.name;
-        const extracted = extractBooksourceTarget(rawTarget);
+        const hash = rawTarget.indexOf('#');
+        const fragment = hash === -1 ? '' : rawTarget.slice(hash);
+        const extracted = extractBooksourceTarget(
+            hash === -1 ? rawTarget : rawTarget.slice(0, hash),
+        );
         if (!extracted) {
             continue;
         }
@@ -151,13 +155,14 @@ export const normaliseIsbnInWikitext = (wikitext: string): IsbnNormaliseResult =
         }
 
         const hasCustomDisplay = link.length > 1;
-        if (!hasCustomDisplay) {
+        if (!fragment && !hasCustomDisplay) {
             link.replaceWith(`{{ISBN|${normalised.formatted}}}`);
             booksourceUpdated++;
             continue;
         }
 
-        const displayText = link.innerText;
+        // 带锚点的链接不能转换为模板；保留标签中的注释等原始标记。
+        const displayText = fragment ? '' : link.lastChild.toString();
         const labelKind = classifyBooksourceLabel(displayText, normalised.isbn13);
         if (labelKind === 'prefixed') {
             link.replaceWith(`{{ISBN|${normalised.formatted}}}`);
@@ -166,7 +171,7 @@ export const normaliseIsbnInWikitext = (wikitext: string): IsbnNormaliseResult =
             link.replaceWith(`{{ISBNT|${normalised.formatted}}}`);
             booksourceUpdated++;
         } else if (normalised.formatted !== extracted.rawIsbn) {
-            link.setTarget(`${extracted.prefix}/${normalised.formatted}`);
+            link.setTarget(`${extracted.prefix}/${normalised.formatted}${fragment}`);
             booksourceUpdated++;
         }
     }

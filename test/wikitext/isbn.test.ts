@@ -88,4 +88,16 @@ describe('normaliseIsbnInWikitext', () => {
         expect(result.booksourceUpdated).toBe(0);
         expect(result.code).toBe(input);
     });
+
+    it('保留参数和显示文本中的注释及书源锚点', () => {
+        const input = [
+            '{{ISBN|9787302511625<!--保留-->}}',
+            '[[Special:BookSources/9787302511625|9787302511625<!--保留-->]]',
+            '[[Special:BookSources/9787302511625#页_1|书名]]',
+            '[[Special:BookSources/9787302511625#页_2]]',
+        ].join('\n');
+        const expected = input.replaceAll('/9787302511625', '/978-7-302-51162-5');
+        expect(normaliseIsbnInWikitext(input).code).toBe(expected);
+        expect(normaliseIsbnInWikitext(expected).changed).toBe(false);
+    });
 });

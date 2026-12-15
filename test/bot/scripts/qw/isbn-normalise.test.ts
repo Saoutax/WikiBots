@@ -4,15 +4,19 @@ import { runtime } from '../../../helpers/bot';
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-05T00:00:00.000Z'));
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
 });
 
 it('查询最近 1 天主命名空间更改并规范化 ISBN 模板与书源链接', async () => {
+    runtime.timeData = undefined;
     const stub = runtime.stubs.qw;
 
     stub.post.mockImplementation((params: { list?: string; prop?: string }) => {
@@ -84,8 +88,11 @@ it('查询最近 1 天主命名空间更改并规范化 ISBN 模板与书源链�
             rcnamespace: 0,
             rctype: 'edit|new',
             rctoponly: true,
+            rcstart: '2026-01-05T00:00:00.000Z',
+            rcend: '2026-01-04T00:00:00.000Z',
         }),
     );
+    expect(result.updates).toEqual([['isbnNormaliseQW', '2026-01-05T00:00:00.000Z']]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
     expect(stub.postWithToken).toHaveBeenCalledWith(
         'csrf',
@@ -109,7 +116,7 @@ it('查询最近 1 天主命名空间更改并规范化 ISBN 模板与书源链�
     );
 });
 
-it('最近 1 天无更改时不查询页面内容也不编辑', async () => {
+it('延迟运行从上次水位继续，空窗口也更新水位', async () => {
     const stub = runtime.stubs.qw;
 
     stub.post.mockResolvedValue({
@@ -125,5 +132,39 @@ it('最近 1 天无更改时不查询页面内容也不编辑', async () => {
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(1);
+    expect(stub.post).toHaveBeenCalledWith(
+        expect.objectContaining({
+            rcstart: '2026-01-05T00:00:00.000Z',
+            rcend: '2026-01-01T00:00:00.000Z',
+        }),
+    );
+    expect(result.updates).toEqual([['isbnNormaliseQW', '2026-01-05T00:00:00.000Z']]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
+});
+
+it('等待全部编辑结束后汇总失败，不推进水位', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const stub = runtime.stubs.qw;
+    const titles = [{ title: 'A' }, { title: 'B' }];
+    stub.post
+        .mockResolvedValueOnce({ data: { query: { recentchanges: titles } } })
+        .mockResolvedValueOnce({
+            data: {
+                query: {
+                    pages: titles.map(({ title }) => ({
+                        title,
+                        revisions: [{ content: '{{ISBN|9787302511625}}', revid: 100 }],
+                    })),
+                },
+            },
+        });
+    stub.postWithToken
+        .mockRejectedValueOnce(new Error('editconflict'))
+        .mockResolvedValueOnce({ data: { edit: { result: 'Failure' } } });
+    await import('@/bot/qw/isbn-normalise');
+    const result = await runtime.drain();
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]).toBeInstanceOf(AggregateError);
+    expect(result.errors[0]).toHaveProperty('errors.length', 2);
+    expect(result.updates).toEqual([]);
 });
