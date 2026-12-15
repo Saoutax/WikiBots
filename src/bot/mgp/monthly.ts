@@ -1,5 +1,7 @@
+import type { ApiEditResponse } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
 import { zhapi as api } from '@/api';
+import { createRateLimiter } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -27,22 +29,37 @@ const bot = new BotInstance(api);
             ...new Set(links.map(item => item.name).filter(name => name.startsWith('User_talk:'))),
         ];
 
-        const monthly =
-            '{{subst:User:SaoMikoto/Bot/config/monthly}}<span style="display:none">~~~~</span>';
+        if (!target?.trim()) {
+            throw new Error('Missing monthly target.');
+        }
+        const limiter = createRateLimiter(),
+            monthly =
+                '{{subst:User:SaoMikoto/Bot/config/monthly}}<span style="display:none">~~~~</span>';
 
         console.log(`Target monthly: ${target}, subscribers: ${targets.length}.`);
         console.log('Start delivery.');
         for (const title of targets) {
             const user = title.match(/User_talk:([^/\]]+)(?:\/[^\]]*)?/)?.[1],
                 text = `<span style="display:none">${user ? `{{@|${user}}}` : ''}${pretext}</span>${monthly}`;
-            await bot.edit({
-                title,
-                section: 'new',
-                sectiontitle,
-                text,
-                tags: 'Bot',
-                summary,
-            });
+            // 追加章节可能已写入但未收到响应，不自动重试。
+            await limiter.run(() =>
+                api.postWithToken<ApiEditResponse>(
+                    'csrf',
+                    {
+                        action: 'edit',
+                        title,
+                        section: 'new',
+                        sectiontitle,
+                        text,
+                        tags: 'Bot',
+                        summary,
+                        bot: true,
+                        minor: true,
+                        watchlist: 'nochange',
+                    },
+                    { retry: 0, noCache: true },
+                ),
+            );
             console.log(`Done: ${title}`);
         }
         console.log('Delivery successful.');
