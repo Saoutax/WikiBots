@@ -168,3 +168,39 @@ it('等待全部编辑结束后汇总失败，不推进水位', async () => {
     expect(result.errors[0]).toHaveProperty('errors.length', 2);
     expect(result.updates).toEqual([]);
 });
+
+const revisions = (content: string, revid: number) => ({
+    data: { query: { pages: [{ title: 'A', revisions: [{ content, revid }] }] } },
+});
+
+it('遇到编辑冲突时仅重试一次，基于最新版本重新计算', async () => {
+    const stub = runtime.stubs.qw;
+    stub.post
+        .mockResolvedValueOnce({ data: { query: { recentchanges: [{ title: 'A' }] } } })
+        .mockResolvedValueOnce(revisions('{{ISBN|9787302511625}}', 100))
+        .mockResolvedValueOnce(revisions('新内容 {{ISBN|9787302511625}}', 101));
+    stub.postWithToken
+        .mockResolvedValueOnce({
+            data: { errors: [{ code: 'editconflict', text: 'Edit conflict' }] },
+        })
+        .mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
+
+    await import('@/bot/qw/isbn-normalise');
+    const result = await runtime.drain();
+
+    expect(result.errors).toEqual([]);
+    expect(result.updates).toHaveLength(1);
+    expect(stub.post).toHaveBeenCalledTimes(3);
+    expect(stub.postWithToken).toHaveBeenCalledTimes(2);
+    expect(stub.postWithToken).toHaveBeenNthCalledWith(
+        2,
+        'csrf',
+        expect.objectContaining({
+            title: 'A',
+            text: '新内容 {{ISBN|978-7-302-51162-5}}',
+            baserevid: 101,
+            nocreate: true,
+        }),
+        { retry: 10, noCache: true },
+    );
+});
