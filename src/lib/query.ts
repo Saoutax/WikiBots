@@ -209,8 +209,16 @@ class QueryOps extends BaseApi {
     ): Promise<string[]> => {
         const result: Set<string> = new Set(),
             visited: Set<string> = new Set(),
-            cmtype = type.join('|'),
-            cmnamespace = formatNamespace(namespace);
+            // 递归时额外拉取子分类，仅用于下钻，不混入结果。
+            cmtype =
+                recursive && !type.includes('subcat')
+                    ? [...type, 'subcat'].join('|')
+                    : type.join('|'),
+            cmnamespace = formatNamespace(
+                recursive && namespace.length && !namespace.includes(14)
+                    ? [...namespace, 14]
+                    : namespace,
+            );
 
         const categoryArray = Array.isArray(categories) ? categories : [categories];
 
