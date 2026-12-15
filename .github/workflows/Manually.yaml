@@ -38,6 +38,7 @@ jobs:
 
   # 说明: 向订阅用户发送萌娘百科月报
   monthly:
+    concurrency: mgp-monthly-delivery
     if: |
       github.event.inputs.task == 'monthly'
     runs-on: ubuntu-latest
