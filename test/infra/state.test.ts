@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
+import { ZodError } from 'zod';
+import { delay } from '@/infra/delay';
 import { getTimeData, updateTimeData } from '@/infra/state';
 
 const mocks = vi.hoisted(() => {
@@ -11,6 +13,9 @@ const mocks = vi.hoisted(() => {
     return { getContent, createOrUpdateFileContents, MockOctokit };
 });
 
+vi.mock('@/infra/delay', () => ({
+    delay: vi.fn<typeof delay>().mockImplementation(() => Promise.resolve()),
+}));
 vi.mock('octokit', () => ({ Octokit: mocks.MockOctokit }));
 
 const encode = (text: string) => Buffer.from(text, 'utf-8').toString('base64');
@@ -78,3 +83,70 @@ describe('updateTimeData', () => {
 afterEach(() => {
     vi.restoreAllMocks();
 });
+
+describe('并发更新游标', () => {
+    const conflict = Object.assign(new Error('Conflict'), { status: 409 });
+    const next = '2026-01-01T00:00:00Z';
+
+    it('写入冲突后重新合并其他任务的更新', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        mocks.getContent.mockClear().mockResolvedValueOnce({
+            data: { type: 'file', content: encode(''), sha: 'old' },
+        });
+        stubTimeYaml('other: 2026-01-02T00:00:00Z', 'new');
+        mocks.createOrUpdateFileContents
+            .mockClear()
+            .mockRejectedValueOnce(conflict)
+            .mockResolvedValue({});
+        await updateTimeData('task', next);
+        expect(mocks.createOrUpdateFileContents).toHaveBeenCalledTimes(2);
+        const args = mocks.createOrUpdateFileContents.mock.lastCall?.[0] as WriteArgs;
+        expect(args.sha).toBe('new');
+        expect(parse(Buffer.from(args.content, 'base64').toString())).toEqual({
+            other: '2026-01-02T00:00:00Z',
+            task: next,
+        });
+    });
+
+    it('冲突后同任务已推进，不回退游标', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        mocks.getContent.mockResolvedValueOnce({
+            data: { type: 'file', content: encode(''), sha: 'old' },
+        });
+        stubTimeYaml('task: 2025-12-31T19:01:00-05:00', 'new');
+        mocks.createOrUpdateFileContents.mockClear().mockRejectedValueOnce(conflict);
+        await updateTimeData('task', next);
+        expect(mocks.createOrUpdateFileContents).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        [403, 1],
+        [409, 3],
+    ])('状态码 %i 最多写入 %i 次', async (status, count) => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        vi.mocked(delay).mockClear();
+        stubTimeYaml('');
+        const error = Object.assign(new Error('Write failed'), { status });
+        mocks.createOrUpdateFileContents.mockClear().mockRejectedValue(error);
+        await expect(updateTimeData('task', next)).rejects.toBe(error);
+        expect(mocks.createOrUpdateFileContents).toHaveBeenCalledTimes(count);
+        expect(delay).toHaveBeenCalledTimes(count - 1);
+        for (const [index, [ms]] of vi.mocked(delay).mock.calls.entries()) {
+            expect(ms).toBeGreaterThanOrEqual(100 * (index + 1));
+            expect(ms).toBeLessThan(100 * (index + 2));
+        }
+    });
+});
+
+it.each(['2026-02-30T00:00:00Z', '2026-02-29', '2026-04-31 00:00'])(
+    '拒绝溢出日期 %s，不读取或写入无效游标',
+    async invalid => {
+        mocks.createOrUpdateFileContents.mockClear();
+        stubTimeYaml(`task: '${invalid}'`);
+        await expect(getTimeData('task')).rejects.toThrow(ZodError);
+        await expect(updateTimeData('task', '2026-01-01T00:00:00Z')).rejects.toThrow(ZodError);
+        stubTimeYaml('');
+        await expect(updateTimeData('task', invalid)).rejects.toThrow(ZodError);
+        expect(mocks.createOrUpdateFileContents).not.toHaveBeenCalled();
+    },
+);
