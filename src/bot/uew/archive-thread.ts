@@ -1,3 +1,8 @@
+import type {
+    ApiEditResponse,
+    ApiProtectResponse,
+    ApiQueryResponseWithResult,
+} from 'types-mediawiki-response';
 import { uewapi as api } from '@/api';
 import { dayjs } from '@/infra';
 import { BotInstance } from '@/lib';
@@ -8,7 +13,9 @@ const bot = new BotInstance(api);
 
 (async () => {
     await run({ api, site: 'uew' }, async () => {
-        if (dayjs.tz().date() === 1) {
+        const now = dayjs.tz();
+        const cutoff = now.startOf('month');
+        if (now.date() <= 2) {
             const { content, revid } = await bot.getContent('地球联合百科讨论:会议大厅');
 
             const currentThread = parseThread(content);
@@ -18,9 +25,8 @@ const bot = new BotInstance(api);
             let archive = '';
             let archivedCount = 0;
             const remainingSections = sections.filter(section => {
-                const today = dayjs.tz().startOf('day'),
-                    lastComment = dayjs(section.timestamp);
-                if (today.diff(lastComment, 'day') >= 5) {
+                const lastComment = dayjs(section.timestamp);
+                if (cutoff.diff(lastComment, 'day') >= 5) {
                     archive += `${section.thread}\n`;
                     archivedCount++;
                     console.log(`Need archive: ${section.title}`);
@@ -36,28 +42,40 @@ const bot = new BotInstance(api);
 
             if (archive !== '') {
                 const hallTitle = '地球联合百科讨论:会议大厅',
-                    archiveTitle = `地球联合百科讨论:会议大厅/存档/${dayjs().tz().subtract(1, 'month').format('YYYY年MM月')}`;
+                    archiveTitle = `地球联合百科讨论:会议大厅/存档/${cutoff.subtract(1, 'month').format('YYYY年MM月')}`;
 
-                // 先写存档页再更新会议大厅：第二步失败只会留下可清理的重复存档，
-                // 反过来则讨论串已从大厅移除却未写入存档
-                await bot.edit({
-                    title: archiveTitle,
-                    text: archive,
-                    summary: '存档过期讨论串',
-                    tags: 'Bot',
-                });
-                console.log(`Done: ${archiveTitle}`);
+                // 只允许新建。若上次写入后中断，核实存档与待移除内容一致才续跑。
+                if (await bot.checkExist(archiveTitle)) {
+                    const saved = await bot.getContent(archiveTitle);
+                    if (saved.content.trimEnd() !== archive.trimEnd()) {
+                        throw new Error(
+                            `存档内容不一致：${archiveTitle}。请人工核对并保留新增回复，将旧存档移至备份页后于月初重试。`,
+                        );
+                    }
+                } else {
+                    // 次日只续跑已创建且内容匹配的存档，不能开启新一轮归档。
+                    if (now.date() !== 1) {
+                        return;
+                    }
+                    const { data } = await api.postWithToken<ApiEditResponse>('csrf', {
+                        action: 'edit',
+                        title: archiveTitle,
+                        text: archive,
+                        createonly: true,
+                        summary: '存档过期讨论串',
+                        tags: 'Bot',
+                        bot: true,
+                        minor: true,
+                        watchlist: 'nochange',
+                    });
+                    if (data.edit?.result !== 'Success') {
+                        throw new Error(`存档创建失败：${archiveTitle}`);
+                    }
+                }
 
-                await bot.edit({
-                    title: hallTitle,
-                    text: newDiscussion,
-                    baserevid: revid,
-                    summary: '存档过期讨论串',
-                    tags: 'Bot',
-                });
-                console.log(`Done: ${hallTitle}`);
-
-                await api.postWithToken('csrf', {
+                const {
+                    data: { protect },
+                } = await api.postWithToken<ApiProtectResponse>('csrf', {
                     action: 'protect',
                     title: archiveTitle,
                     protections: 'edit=sysop|move=sysop',
@@ -65,6 +83,43 @@ const bot = new BotInstance(api);
                     tags: 'Bot',
                     bot: true,
                 });
+
+                if (
+                    protect?.title !== archiveTitle ||
+                    !protect.protections?.some(entry => entry.edit === 'sysop') ||
+                    !protect.protections.some(entry => entry.move === 'sysop')
+                ) {
+                    throw new Error(`未确认存档保护：${archiveTitle}`);
+                }
+                // 保护本身可产生空修订，故重新核对实际内容而非比较修订号。
+                const { data: verified } = await api.post<ApiQueryResponseWithResult>(
+                    {
+                        action: 'query',
+                        prop: 'revisions',
+                        rvprop: 'content|ids',
+                        titles: archiveTitle,
+                    },
+                    { cache: 'no-store' },
+                );
+                const page = verified.query.pages?.[0];
+                if (
+                    page?.title !== archiveTitle ||
+                    page.revisions?.[0]?.content?.trimEnd() !== archive.trimEnd()
+                ) {
+                    throw new Error(`保护后存档内容校验失败：${archiveTitle}`);
+                }
+
+                const { data } = await bot.edit({
+                    title: hallTitle,
+                    text: newDiscussion,
+                    baserevid: revid,
+                    nocreate: true,
+                    summary: '存档过期讨论串',
+                    tags: 'Bot',
+                });
+                if (data.edit?.result !== 'Success') {
+                    throw new Error('会议大厅更新失败');
+                }
                 console.log(`Archived ${archivedCount} thread(s) to ${archiveTitle}.`);
                 console.log('Protect success.');
             } else {
