@@ -117,10 +117,10 @@ class InvisibleCharacter extends BaseApi {
             );
         }
         if (failed.length > 0) {
-            console.error(`Failed to edit ${failed.length} page(s): ${failed.join(', ')}`);
+            throw new Error(`Failed to edit ${failed.length} page(s): ${failed.join(', ')}`);
         }
 
-        // 个别页面失败也推进游标，避免整条任务因单页失败而永久卡在旧窗口
+        // 全部完成后再推进；重跑时重新读取最新版本，已清理的页面不会重复编辑。
         await updateTimeData(name, rcstart);
     };
 }
