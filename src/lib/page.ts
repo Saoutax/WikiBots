@@ -20,7 +20,11 @@ class PageOps extends BaseApi {
             prop: 'info',
             titles: title,
         });
-        return !pages[0]?.missing;
+        const page = pages[0];
+        if (!page || 'invalid' in page) {
+            throw new Error(`Cannot determine whether page exists: ${title}`);
+        }
+        return !page.missing;
     };
 
     /**
