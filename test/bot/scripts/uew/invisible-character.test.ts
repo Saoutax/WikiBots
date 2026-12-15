@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
 const pages = (first: string) => ({
@@ -17,7 +17,14 @@ beforeEach(() => {
     runtime.reset();
 });
 
+afterEach(() => {
+    vi.useRealTimers();
+});
+
 it('部分失败时通知运行器并保留窗口，下次只重试仍需清理的页面', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-02T00:00:00.000Z'));
+    const previous = runtime.timeData;
     const { post, postWithToken } = runtime.stubs.uew;
     const changes = {
         data: {
@@ -39,12 +46,19 @@ it('部分失败时通知运行器并保留窗口，下次只重试仍需清理�
 
     vi.resetModules();
     runtime.reset();
+    const retryStart = '2026-01-03T00:00:00.000Z';
+    vi.setSystemTime(new Date(retryStart));
     post.mockResolvedValueOnce(changes).mockResolvedValueOnce(pages('aa'));
     postWithToken.mockResolvedValueOnce({});
     await import('@/bot/uew/invisible-character');
     const second = await runtime.drain();
     expect(second.errors).toEqual([]);
-    expect(second.updates).toEqual([['invisibleCharacterUEW', expect.any(String)]]);
+    expect(post.mock.calls[0]?.[0]).toMatchObject({
+        list: 'recentchanges',
+        rcstart: retryStart,
+        rcend: previous,
+    });
+    expect(second.updates).toEqual([['invisibleCharacterUEW', retryStart]]);
     expect(postWithToken).toHaveBeenCalledExactlyOnceWith(
         'csrf',
         expect.objectContaining({ title: 'B', text: 'bb', baserevid: 2 }),
