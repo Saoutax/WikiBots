@@ -8,7 +8,7 @@ import {
     deriveTalkPage,
     extractChineseDate,
     findTemplates,
-    getLatestTimestamp,
+    getLatestSignature,
     normalizeHeadingSpacing,
     sameTitle,
 } from '@/wikitext';
@@ -262,9 +262,9 @@ const deriveDate = (
         }
     }
 
-    const timestamp = getLatestTimestamp(archiveTop.toString()) ?? getLatestTimestamp(text);
+    const signature = getLatestSignature(archiveTop.toString()) ?? getLatestSignature(text);
 
-    return (timestamp ?? dayjs().tz()).format('YYYY-MM-DD');
+    return signature?.localDate ?? dayjs().tz().format('YYYY-MM-DD');
 };
 
 /**

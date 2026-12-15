@@ -127,7 +127,7 @@ const MOVED_UNSIGNED_THREAD = `== 无签名章节 ==
 
 `;
 const MOVED_RECENT_THREAD = `== 未满三日章节 ==
-{{移动至|Talk:条目丁|sign=[[User:丁|丁]]（[[User talk:丁|留言]]） 2026年3月9日 (一) 12:00 (CST)}}
+{{移动至|Talk:条目丁|sign=[[User:丁|丁]]（[[User talk:丁|留言]]） 2026年3月7日 (六) 09:31 (UTC+05:30)}}
 
 `;
 const MOVED_WITH_TEXT_THREAD = `== 仍有正文章节 ==
