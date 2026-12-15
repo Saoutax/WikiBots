@@ -2,8 +2,15 @@ name: 'QW daily'
 
 on:
   schedule:
-    # - cron: '15 */3 * * *' # Every 3 hours (08:15 11:15 14:15 17:20 ... CST)
-    - cron: '10 16 * * *' # 00:10 CST Everyday
+    - cron: '53 16 * * *' # 00:53 Asia/Shanghai: archiveTEA
+    - cron: '24 17 * * *' # 01:24 Asia/Shanghai: archiveRFRD
+    - cron: '48 17 * * *' # 01:48 Asia/Shanghai: archiveRFES
+    - cron: '25 18 * * *' # 02:25 Asia/Shanghai: archiveRFR
+    - cron: '50 18 * * *' # 02:50 Asia/Shanghai: archiveCV
+    - cron: '17 19 * * *' # 03:17 Asia/Shanghai: archiveNotability
+    - cron: '49 19 * * *' # 03:49 Asia/Shanghai: archiveFileCSD
+    - cron: '17 20 * * *' # 04:17 Asia/Shanghai: archiveFAC
+    - cron: '49 20 * * *' # 04:49 Asia/Shanghai: lintFix
   workflow_dispatch:
     inputs:
       task:
@@ -82,7 +89,7 @@ jobs:
   # 说明: 存档茶馆中 7 天无回复的讨论串
   archiveTEA:
     if: |
-      github.event.schedule == '10 16 * * *' ||
+      github.event.schedule == '53 16 * * *' ||
       github.event.inputs.task == 'archiveTEA'
     runs-on: ubuntu-latest
     steps:
@@ -96,7 +103,7 @@ jobs:
   # 说明: 存档版本删除提报中已处理的提报
   archiveRFRD:
     if: |
-      github.event.schedule == '10 16 * * *' ||
+      github.event.schedule == '24 17 * * *' ||
       github.event.inputs.task == 'archiveRFRD'
     runs-on: ubuntu-latest
     steps:
@@ -110,7 +117,7 @@ jobs:
   # 说明: 存档条目署名申请中已处理的申请
   archiveRFES:
     if: |
-      github.event.schedule == '10 16 * * *' ||
+      github.event.schedule == '48 17 * * *' ||
       github.event.inputs.task == 'archiveRFES'
     runs-on: ubuntu-latest
     steps:
@@ -124,7 +131,7 @@ jobs:
   # 说明: 存档各权限申请板块中已处理的申请
   archiveRFR:
     if: |
-      github.event.schedule == '10 16 * * *' ||
+      github.event.schedule == '25 18 * * *' ||
       github.event.inputs.task == 'archiveRFR'
     runs-on: ubuntu-latest
     steps:
@@ -138,7 +145,7 @@ jobs:
   # 说明: 存档侵权提报中已处理的提报
   archiveCV:
     if: |
-      github.event.schedule == '10 16 * * *' ||
+      github.event.schedule == '50 18 * * *' ||
       github.event.inputs.task == 'archiveCV'
     runs-on: ubuntu-latest
     steps:
@@ -152,7 +159,7 @@ jobs:
   # 说明: 存档关注度提报中已处理的提报
   archiveNotability:
     if: |
-      github.event.schedule == '10 16 * * *' ||
+      github.event.schedule == '17 19 * * *' ||
       github.event.inputs.task == 'archiveNotability'
     runs-on: ubuntu-latest
     steps:
@@ -166,7 +173,7 @@ jobs:
   # 说明: 存档文件快速删除提报中已处理的提报
   archiveFileCSD:
     if: |
-      github.event.schedule == '10 16 * * *' ||
+      github.event.schedule == '49 19 * * *' ||
       github.event.inputs.task == 'archiveFileCSD'
     runs-on: ubuntu-latest
     steps:
@@ -180,7 +187,7 @@ jobs:
   # 说明: 存档内容评选中已结束的评选
   archiveFAC:
     if: |
-      github.event.schedule == '10 16 * * *' ||
+      github.event.schedule == '17 20 * * *' ||
       github.event.inputs.task == 'archiveFAC'
     runs-on: ubuntu-latest
     steps:
@@ -194,7 +201,7 @@ jobs:
   # 说明: 自动修复最近 1 天主命名空间页面的 Lint 问题
   lintFix:
     if: |
-      github.event.schedule == '10 16 * * *' ||
+      github.event.schedule == '49 20 * * *' ||
       github.event.inputs.task == 'lintFix'
     runs-on: ubuntu-latest
     steps:
