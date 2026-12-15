@@ -24,8 +24,7 @@ const configSchema = z.object({
                 configSchema,
             );
 
-            // 仅处理明确配置的分类，避免自动扩大删除范围。
-            const files = await cmbot.queryCategory(categories, false, ['file']),
+            const files = await cmbot.queryCategory(categories, true, ['file']),
                 unlink = await cmbot.queryCategory('Category:非链入使用的文件', false, ['file']);
 
             const { isFalse } = booleanFilter(await cmbot.checkGlobalUsage(files)),
