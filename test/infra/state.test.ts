@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
+import { ZodError } from 'zod';
+import { delay } from '@/infra/delay';
 import { getTimeData, updateTimeData } from '@/infra/state';
 
 const mocks = vi.hoisted(() => {
@@ -11,6 +13,7 @@ const mocks = vi.hoisted(() => {
     return { getContent, createOrUpdateFileContents, MockOctokit };
 });
 
+vi.mock('@/infra/delay', () => ({ delay: vi.fn<typeof delay>().mockResolvedValue(undefined) }));
 vi.mock('octokit', () => ({ Octokit: mocks.MockOctokit }));
 
 const encode = (text: string) => Buffer.from(text, 'utf-8').toString('base64');
@@ -119,10 +122,29 @@ describe('并发更新游标', () => {
         [409, 3],
     ])('状态码 %i 最多写入 %i 次', async (status, count) => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        vi.mocked(delay).mockClear();
         stubTimeYaml('');
         const error = Object.assign(new Error('Write failed'), { status });
         mocks.createOrUpdateFileContents.mockClear().mockRejectedValue(error);
         await expect(updateTimeData('task', next)).rejects.toBe(error);
         expect(mocks.createOrUpdateFileContents).toHaveBeenCalledTimes(count);
+        expect(delay).toHaveBeenCalledTimes(count - 1);
+        for (const [index, [ms]] of vi.mocked(delay).mock.calls.entries()) {
+            expect(ms).toBeGreaterThanOrEqual(100 * (index + 1));
+            expect(ms).toBeLessThan(100 * (index + 2));
+        }
     });
 });
+
+it.each(['2026-02-30T00:00:00Z', '2026-02-29', '2026-04-31 00:00'])(
+    '拒绝溢出日期 %s，不读取或写入无效游标',
+    async invalid => {
+        mocks.createOrUpdateFileContents.mockClear();
+        stubTimeYaml(`task: '${invalid}'`);
+        await expect(getTimeData('task')).rejects.toThrow(ZodError);
+        await expect(updateTimeData('task', '2026-01-01T00:00:00Z')).rejects.toThrow(ZodError);
+        stubTimeYaml('');
+        await expect(updateTimeData('task', invalid)).rejects.toThrow(ZodError);
+        expect(mocks.createOrUpdateFileContents).not.toHaveBeenCalled();
+    },
+);

@@ -1,7 +1,15 @@
 import { parse, stringify } from 'yaml';
 import { z } from 'zod';
+import { delay } from './delay';
 import { readGHFile, writeGHFile } from './github';
 import { dayjs } from './time';
+
+// 兼容历史日期与分钟精度记录；先校验日历日期，避免溢出日期被自动顺延。
+const timestamp = z.union([
+    z.iso.datetime({ offset: true }),
+    z.iso.date(),
+    z.string().refine(value => dayjs.utc(value, 'YYYY-MM-DD HH:mm', true).isValid()),
+]);
 
 const timeRecordSchema = z.record(z.string(), z.string());
 
@@ -25,7 +33,8 @@ const parseTimeRecord = (content: string): Record<string, string> => {
 const getTimeData = async (name: string): Promise<string | undefined> => {
     const { content } = await readGHFile('data/time.yaml'),
         record = parseTimeRecord(content);
-    return record[name];
+    const value = record[name];
+    return value === undefined ? undefined : timestamp.parse(value);
 };
 
 /**
@@ -35,7 +44,7 @@ const getTimeData = async (name: string): Promise<string | undefined> => {
  * @param time 时间戳
  */
 const updateTimeData = async (name: string, time: string): Promise<void> => {
-    const next = dayjs(time);
+    const next = dayjs(timestamp.parse(time));
     if (!next.isValid()) {
         throw new Error(`Invalid timestamp for ${name}: ${time}`);
     }
@@ -46,7 +55,7 @@ const updateTimeData = async (name: string, time: string): Promise<void> => {
             record = parseTimeRecord(content),
             previous = record[name];
         if (previous !== undefined) {
-            const current = dayjs(previous);
+            const current = dayjs(timestamp.parse(previous));
             if (!current.isValid()) {
                 throw new Error(`Invalid stored timestamp for ${name}: ${previous}`);
             }
@@ -70,6 +79,7 @@ const updateTimeData = async (name: string, time: string): Promise<void> => {
             ) {
                 throw error;
             }
+            await delay(100 * attempt + Math.floor(Math.random() * 100));
         }
     }
 };
