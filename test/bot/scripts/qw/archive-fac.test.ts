@@ -219,7 +219,7 @@ it('存档页已存在时追加，支持繁体存檔至与无链接的重选类�
     const thread = `== 条目戊 ==
 {{存檔至|Talk:条目戊}}
 {{Archive top|status=-|result=落选。}}
-{{article2|条目戊}}，分类：，提名类型：'''特色条目重选'''，提名人：Example 2026年10月5日 (一) 12:00 (CST)
+{{article2|条目戊}}，分类：，提名类型：'''特色条目重选'''，提名人：Example 2026年10月5日 (一) 00:15 (JST)
 {{Archive bottom}}`;
 
     const stub = setup({

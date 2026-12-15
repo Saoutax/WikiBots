@@ -91,7 +91,7 @@ const main = async (targets: string[]) => {
             { title, thread, content, timestamp },
         ] of discussionThread.sections.entries()) {
             if (target === MESSAGE_TARGET) {
-                if (timestamp && currentTime.diff(timestamp, 'day') >= INACTIVE_DAYS) {
+                if (timestamp && currentTime.utc().diff(timestamp, 'day') >= INACTIVE_DAYS) {
                     archive += thread;
                     removeIndices.push(i);
                     console.log(`[${target}] Archive inactive thread: ${title}`);
@@ -101,7 +101,7 @@ const main = async (targets: string[]) => {
             const movedTemplates = getMovedTemplates(content);
             if (movedTemplates) {
                 const movedTime = getLatestTimestamp(getMovedSign(movedTemplates));
-                if (!movedTime || currentTime.diff(movedTime, 'day') >= MOVED_DAYS) {
+                if (!movedTime || currentTime.utc().diff(movedTime, 'day') >= MOVED_DAYS) {
                     archive += thread;
                     removeIndices.push(i);
                     console.log(`[${target}] Archive moved thread: ${title}`);

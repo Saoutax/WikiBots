@@ -43,8 +43,10 @@ const getParsedThread = async () => {
         async () => {
             const { thread: discussionThread, revid } = await getParsedThread();
 
-            const currentTime = dayjs().tz().format('YYYYMMDD'),
-                currentYear = dayjs().tz().format('YYYY年');
+            const today = dayjs().tz(),
+                midnight = today.startOf('day').utc(),
+                currentTime = today.format('YYYYMMDD'),
+                currentYear = today.format('YYYY年');
 
             console.log(
                 `Checking Vocawiki:讨论版 (${discussionThread.sections.length} threads)...`,
@@ -83,7 +85,8 @@ const getParsedThread = async () => {
                 } else if (
                     !shouldArchive &&
                     !mar &&
-                    dayjs(currentTime).diff(dayjs(section.timestamp), 'day') >= 10
+                    section.timestamp &&
+                    midnight.diff(section.timestamp, 'day') >= 10
                 ) {
                     shouldArchive = true;
                 }

@@ -140,7 +140,7 @@ it('周一移除 Saved 讨论串，归档到期与超期的讨论串', async () 
 
 it('没有需要归档的讨论串时存档页追加空串，讨论页仍被编辑', async () => {
     useNow('2026-01-05T04:00:00.000Z');
-    const content = '== 仅新近回复 ==\n内容 2026年1月4日 12:00 (CST)\n';
+    const content = '== 仅新近回复 ==\n内容 2025年12月26日 00:01 (CST)\n';
     mockDiscussion(content, 43);
 
     await import('@/bot/vjp/archive-thread');

@@ -113,7 +113,7 @@ const parseDateSections = (content: string): DateSection[] => {
                     }
 
                     const timestamp = getLatestTimestamp(entry.text);
-                    if (!timestamp || dayjs(currentTime).diff(timestamp, 'day') < MAR_DAYS) {
+                    if (!timestamp || currentTime.utc().diff(timestamp, 'day') < MAR_DAYS) {
                         console.log(
                             `Skip ${entry.title}: latest comment is less than ${MAR_DAYS} days old.`,
                         );
