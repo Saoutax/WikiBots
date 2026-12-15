@@ -1,5 +1,7 @@
 export { extractChineseDate } from './extract-chinese-date';
 export { getLatestTimestamp } from './get-latest-timestamp';
+export { normaliseIsbnInWikitext } from './isbn';
+export type { IsbnNormaliseResult } from './isbn';
 export { normalizeHeadingSpacing } from './normalize-heading-spacing';
 export { parseThread, parsedToString } from './parse-thread';
 export { findTemplates, normalizeTemplateName } from './template';
