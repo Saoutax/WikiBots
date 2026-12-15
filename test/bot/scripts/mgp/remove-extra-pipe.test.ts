@@ -80,7 +80,7 @@ it('没有可修正的链接时不编辑，但仍更新时间记录', async () =
                                 revisions: [
                                     {
                                         content:
-                                            '[[Bar]] [[Baz|Qux]] [[Foo#frag|Foo]] <nowiki>[[Foo|Foo]]</nowiki>',
+                                            '[[Bar]] [[Baz|Qux]] [[Foo#frag|Foo]] <nowiki>[[Foo|Foo]]</nowiki> <poem>[[Foo|Foo]]</poem>',
                                         revid: 9,
                                     },
                                 ],
