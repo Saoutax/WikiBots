@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
@@ -8,6 +9,15 @@ const runMonthly = async () => {
 
 const stub = runtime.stubs.zh;
 const setup = (inbox: Map<string, string>, target: string) => {
+    stub.postWithToken.mockImplementation(
+        (_, body: { title: string; text: string; section?: string }) => {
+            if (body.title.startsWith('User_talk:')) {
+                expect(body.section).toBe('new');
+                inbox.set(body.title, (inbox.get(body.title) ?? '') + body.text);
+            }
+            return Promise.resolve({});
+        },
+    );
     stub.post.mockImplementation(({ titles }: { titles: string }) => {
         const content = new Map([
             [
@@ -38,7 +48,7 @@ it('已写入但响应超时后，重跑仅补发未收到的订户，同一标�
     const inbox = new Map([['User_talk:A', '已有讨论']]);
     setup(inbox, '月报/1');
     stub.postWithToken.mockImplementationOnce((_, body: { title: string; text: string }) => {
-        inbox.set(body.title, body.text);
+        inbox.set(body.title, (inbox.get(body.title) ?? '') + body.text);
         return Promise.reject(new Error('timeout'));
     });
     expect((await runMonthly()).errors).toHaveLength(1);
@@ -46,6 +56,7 @@ it('已写入但响应超时后，重跑仅补发未收到的订户，同一标�
         'csrf',
         expect.objectContaining({
             title: 'User_talk:A',
+            section: 'new',
             baserevid: 42,
             nocreate: true,
         }),
@@ -72,4 +83,21 @@ it('已写入但响应超时后，重跑仅补发未收到的订户，同一标�
     setup(inbox, '月报/2');
     expect((await runMonthly()).errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(3);
+    const marker = `<!-- WikiBots:monthly:${createHash('sha256').update('月报/2').digest('hex')} -->`;
+    for (const title of ['User_talk:A', 'User_talk:B']) {
+        expect(inbox.get(title)).toContain(marker);
+    }
+
+    vi.resetModules();
+    runtime.reset();
+    setup(inbox, '月报/2');
+    expect((await runMonthly()).errors).toEqual([]);
+    expect(stub.postWithToken).toHaveBeenCalledTimes(1);
+    expect(stub.postWithToken).toHaveBeenCalledWith(
+        'csrf',
+        expect.objectContaining({
+            title: '萌娘百科:萌娘百科月报',
+        }),
+        expect.anything(),
+    );
 });
