@@ -68,6 +68,21 @@ describe('QueryOps', () => {
         expect(result.sort()).toEqual(['Page1', 'Page2']);
     });
 
+    it('递归时保留子分类入口，但只返回指定命名空间内的文件', async () => {
+        const { api, post } = createApiStub();
+        post.mockResolvedValueOnce({
+            data: { query: { categorymembers: [{ ns: 14, title: 'Category:B' }] } },
+        }).mockResolvedValueOnce({
+            data: { query: { categorymembers: [{ ns: 6, title: 'File:X' }] } },
+        });
+        expect(await new QueryOps(api).queryCategory('Category:A', true, ['file'], [6])).toEqual([
+            'File:X',
+        ]);
+        for (const [params] of post.mock.calls) {
+            expect(params).toMatchObject({ cmtype: 'file|subcat', cmnamespace: '6|14' });
+        }
+    });
+
     it('cmcontinue 分页时合并多页结果', async () => {
         const { api, post } = createApiStub();
         post.mockResolvedValueOnce({
