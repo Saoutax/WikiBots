@@ -1,36 +1,36 @@
 name: 'Elaina daily'
 
 on:
-    schedule:
-        - cron: '10 16 * * *' # 00:10 CST Everyday
-    workflow_dispatch:
-        inputs:
-            task:
-                description: '选择任务'
-                type: choice
-                required: true
-                options:
-                    - cleanSandbox
+  schedule:
+    - cron: '10 16 * * *' # 00:10 CST Everyday
+  workflow_dispatch:
+    inputs:
+      task:
+        description: '选择任务'
+        type: choice
+        required: true
+        options:
+          - cleanSandbox
 
 env:
-    API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
-    MH_BOT: ${{ secrets.MH_BOT }}
-    FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
-    FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-    FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
-    FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
+  API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+  MH_BOT: ${{ secrets.MH_BOT }}
+  FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+  FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+  FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+  FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
 
 jobs:
-    # 说明: 清理沙盒
-    cleanSandbox:
-        if: |
-            github.event.schedule == '10 16 * * *' ||
-            github.event.inputs.task == 'cleanSandbox'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx src/bot/elaina/clean-sandbox.ts
+  # 说明: 清理沙盒
+  cleanSandbox:
+    if: |
+      github.event.schedule == '10 16 * * *' ||
+      github.event.inputs.task == 'cleanSandbox'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/elaina/clean-sandbox.ts

@@ -50,7 +50,7 @@ interface StubOptions {
 }
 
 const configureStub = ({ content, archiveExists = false }: StubOptions) => {
-    const stub = runtime.stubs['qw'];
+    const stub = runtime.stubs.qw;
 
     stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {

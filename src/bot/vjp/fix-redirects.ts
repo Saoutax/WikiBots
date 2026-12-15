@@ -43,7 +43,7 @@ const normalize = (title: string) => Parser.normalizeTitle(title).title;
                     const pages = await bot.queryCategory(from, false, ['file', 'page', 'subcat']),
                         pageContent = await bot.batchQuery(pages),
                         names = new Set(variantConverter(from).map(normalize)),
-                        edits: { title: string; text: string; revid: number }[] = [];
+                        edits: Array<{ title: string; text: string; revid: number }> = [];
 
                     console.log(`[[${from}]] → [[${to}]]：${pages.length} 个页面`);
 

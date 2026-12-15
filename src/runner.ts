@@ -33,10 +33,10 @@ const run = async (
             await new Login(api).login({ site, account });
         }
         await task();
-    } catch (err) {
+    } catch (error) {
         ok = false;
         console.error(`Failed to run task on ${list.map(({ site }) => site).join(', ')}:`);
-        console.error(err);
+        console.error(error);
         process.exitCode = 1;
     } finally {
         try {

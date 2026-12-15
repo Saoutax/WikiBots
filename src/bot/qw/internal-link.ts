@@ -27,7 +27,7 @@ const bot = new BotInstance(api);
             const group = (data?.query?.embeddedin ?? []).map(page => page.title),
                 pageContent = await bot.batchQuery(group, 500);
 
-            const edits: { title: string; text: string; revid: number }[] = [];
+            const edits: Array<{ title: string; text: string; revid: number }> = [];
             for (const [title, { content, revid }] of Object.entries(pageContent)) {
                 const root = Parser.parse(content),
                     templates = root.querySelectorAll<Parser.TranscludeToken>(

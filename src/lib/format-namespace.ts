@@ -7,8 +7,7 @@
  * formatNamespace([0, 2, 4]); // '0|2|4'
  * formatNamespace([]); // '*'
  */
-const formatNamespace = (namespace: number[]): string => {
-    return namespace.length === 0 ? '*' : namespace.join('|');
-};
+const formatNamespace = (namespace: number[]): string =>
+    namespace.length === 0 ? '*' : namespace.join('|');
 
 export { formatNamespace };

@@ -8,7 +8,7 @@ interface WriteStub {
 }
 
 /** 取出 postWithToken 每次调用的请求体（忽略第一个 token 参数） */
-const writeBodies = (stub: WriteStub): Record<string, unknown>[] =>
+const writeBodies = (stub: WriteStub): Array<Record<string, unknown>> =>
     stub.postWithToken.mock.calls.map(call => call[1] as Record<string, unknown>);
 
 const useNow = (iso: string): void => {
@@ -16,7 +16,7 @@ const useNow = (iso: string): void => {
 };
 
 const mockHall = (content: string, revid: number): void => {
-    const stub = runtime.stubs['uew'];
+    const stub = runtime.stubs.uew;
 
     stub.post.mockResolvedValue({
         data: {
@@ -64,7 +64,7 @@ it('每月 1 日归档过期讨论串并保护存档页', async () => {
 
     await import('@/bot/uew/archive-thread');
     const result = await runtime.drain();
-    const stub = runtime.stubs['uew'];
+    const stub = runtime.stubs.uew;
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(1);
@@ -84,7 +84,7 @@ it('每月 1 日归档过期讨论串并保护存档页', async () => {
         summary: '存档过期讨论串',
         tags: 'Bot',
     });
-    expect(archiveEdit?.['baserevid']).toBeUndefined();
+    expect(archiveEdit?.baserevid).toBeUndefined();
     // 存档页修改后的完整内容
     expect(editedPage(archiveEdit!)).toBe(ARCHIVE_PAGE_AFTER);
     expect(hallEdit).toMatchObject({
@@ -112,7 +112,7 @@ it('非每月 1 日时不发起任何请求', async () => {
 
     await import('@/bot/uew/archive-thread');
     const result = await runtime.drain();
-    const stub = runtime.stubs['uew'];
+    const stub = runtime.stubs.uew;
 
     expect(result.errors).toEqual([]);
     expect(stub.post).not.toHaveBeenCalled();
@@ -126,7 +126,7 @@ it('每月 1 日但没有到期讨论串时不编辑', async () => {
 
     await import('@/bot/uew/archive-thread');
     const result = await runtime.drain();
-    const stub = runtime.stubs['uew'];
+    const stub = runtime.stubs.uew;
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(1);

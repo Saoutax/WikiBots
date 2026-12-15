@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import data from '@/config/status_data.json';
 import { statusList } from '@/tasks/status-list';
 

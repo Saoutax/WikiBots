@@ -1,5 +1,5 @@
 import { CronExpressionParser } from 'cron-parser';
-import { isMap, isNode, isScalar, parseDocument, type Pair } from 'yaml';
+import { isMap, isNode, isScalar, type Pair, parseDocument } from 'yaml';
 import { z } from 'zod';
 
 /**
@@ -339,7 +339,9 @@ const parseWorkflow = ({ fileName, raw }: WorkflowFile): ParsedWorkflow => {
     const schedule = (doc.on?.schedule ?? [])
         .map(entry => entry.cron)
         .filter((cron): cron is string => typeof cron === 'string' && cron.trim() !== '');
-    const name = doc.name?.trim() || fileName.replace(/\.ya?ml$/i, '');
+    const trimmedName = doc.name?.trim();
+    const name =
+        trimmedName && trimmedName.length > 0 ? trimmedName : fileName.replace(/\.ya?ml$/i, '');
 
     const jobPairs = new Map<string, { pair: Pair; leadingComment: string | null | undefined }>();
     const jobsNode = yamlDoc.get('jobs', true);
@@ -381,7 +383,7 @@ const parseWorkflow = ({ fileName, raw }: WorkflowFile): ParsedWorkflow => {
 };
 
 const escapeCell = (text: string) =>
-    text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+    text.replaceAll('\\', '\\\\').replaceAll('|', '\\|').replaceAll(/\r?\n/g, ' ');
 
 const renderReadme = (badges: Badge[], tasks: JobTask[]): string => {
     const blocks: string[] = [];

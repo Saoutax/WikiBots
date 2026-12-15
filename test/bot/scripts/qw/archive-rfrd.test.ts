@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { editedPage, runtime, type ApiStub } from '../../../helpers/bot';
+import { type ApiStub, editedPage, runtime } from '../../../helpers/bot';
 
 const TARGET = 'Qiuwen_talk:版本删除提报';
 const ARCHIVE_TITLE = 'Qiuwen_talk:版本删除提报/存档/2026年';
@@ -64,7 +64,7 @@ const routeQueries = (stub: ApiStub, content: string, archiveExists: boolean) =>
 };
 
 const getEdit = (index: number): EditBody => {
-    const call = runtime.stubs['qw'].postWithToken.mock.calls[index];
+    const call = runtime.stubs.qw.postWithToken.mock.calls[index];
     if (!call) {
         throw new Error(`Missing edit call #${index}`);
     }
@@ -85,7 +85,7 @@ afterEach(() => {
 it('归档已完成且到期的提报，保留未到期与非白名单状态的段落', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw'];
+    const stub = runtime.stubs.qw;
     const reqA = `{{Revdel|Page A|status=done}} ${SIG_OLD}`;
     const reqB = `{{Revdel|Page B|status=done}} ${SIG_RECENT}`;
     const reqC = `{{Revdel|Page C|status=on hold}} ${SIG_OLD}`;
@@ -124,7 +124,7 @@ it('归档已完成且到期的提报，保留未到期与非白名单状态的�
 it('没有到期提报时不编辑', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw'];
+    const stub = runtime.stubs.qw;
     const content = [
         PREFACE,
         `{{Revdel|Page A|status=done}} ${SIG_RECENT}`,
@@ -149,7 +149,7 @@ it('没有到期提报时不编辑', async () => {
 it('存档页已存在时追加内容而不是重建', async () => {
     vi.useFakeTimers({ now: NOW });
 
-    const stub = runtime.stubs['qw'];
+    const stub = runtime.stubs.qw;
     const reqA = `{{Revdel|Page A|status=done}} ${SIG_OLD}`;
     const content = `${PREFACE}\n${reqA}`;
 

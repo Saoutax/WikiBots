@@ -75,10 +75,8 @@ describe('feishu', () => {
     it('短日志仅获取 token 并发送互动卡片', async () => {
         const fetchMock = vi
             .fn<typeof fetch>()
-            .mockResolvedValueOnce(
-                new Response(JSON.stringify({ code: 0, tenant_access_token: 't-token-1' })),
-            )
-            .mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: {} })));
+            .mockResolvedValueOnce(Response.json({ code: 0, tenant_access_token: 't-token-1' }))
+            .mockResolvedValueOnce(Response.json({ code: 0, data: {} }));
         vi.stubGlobal('fetch', fetchMock);
 
         await notifyRun({
@@ -115,14 +113,10 @@ describe('feishu', () => {
     it('超长日志会额外上传 .log 文件并发送文件消息', async () => {
         const fetchMock = vi
             .fn<typeof fetch>()
-            .mockResolvedValueOnce(
-                new Response(JSON.stringify({ code: 0, tenant_access_token: 't-token-2' })),
-            )
-            .mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: {} })))
-            .mockResolvedValueOnce(
-                new Response(JSON.stringify({ code: 0, data: { file_key: 'file_v2_abc' } })),
-            )
-            .mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: {} })));
+            .mockResolvedValueOnce(Response.json({ code: 0, tenant_access_token: 't-token-2' }))
+            .mockResolvedValueOnce(Response.json({ code: 0, data: {} }))
+            .mockResolvedValueOnce(Response.json({ code: 0, data: { file_key: 'file_v2_abc' } }))
+            .mockResolvedValueOnce(Response.json({ code: 0, data: {} }));
         vi.stubGlobal('fetch', fetchMock);
 
         const longLog = Array.from({ length: 120 }, (_, i) => `log line ${i + 1}`).join('\n');
@@ -170,14 +164,10 @@ describe('feishu', () => {
     it('SERVER=true 时标题使用 hostname 与脚本名，为 false 时保持原逻辑', async () => {
         const fetchMock = vi
             .fn<typeof fetch>()
-            .mockResolvedValueOnce(
-                new Response(JSON.stringify({ code: 0, tenant_access_token: 't-token-s1' })),
-            )
-            .mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: {} })))
-            .mockResolvedValueOnce(
-                new Response(JSON.stringify({ code: 0, tenant_access_token: 't-token-s2' })),
-            )
-            .mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: {} })));
+            .mockResolvedValueOnce(Response.json({ code: 0, tenant_access_token: 't-token-s1' }))
+            .mockResolvedValueOnce(Response.json({ code: 0, data: {} }))
+            .mockResolvedValueOnce(Response.json({ code: 0, tenant_access_token: 't-token-s2' }))
+            .mockResolvedValueOnce(Response.json({ code: 0, data: {} }));
         vi.stubGlobal('fetch', fetchMock);
 
         await notifyRun({

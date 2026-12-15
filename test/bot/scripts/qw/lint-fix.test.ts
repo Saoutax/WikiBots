@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 it('查询最近 1 天主命名空间更改并应用 lint 与 hygiene/redundant-link-pipe 规则修复后写回', async () => {
-    const stub = runtime.stubs['qw'];
+    const stub = runtime.stubs.qw;
 
     stub.post.mockImplementation((params: { list?: string; prop?: string }) => {
         if (params.list === 'recentchanges') {
@@ -98,7 +98,7 @@ it('查询最近 1 天主命名空间更改并应用 lint 与 hygiene/redundant-
 });
 
 it('最近 1 天无更改时不查询页面内容也不编辑', async () => {
-    const stub = runtime.stubs['qw'];
+    const stub = runtime.stubs.qw;
 
     stub.post.mockImplementation((params: { list?: string }) => {
         if (params.list === 'recentchanges') {

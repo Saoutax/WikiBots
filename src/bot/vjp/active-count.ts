@@ -32,7 +32,7 @@ const getRecentChanges = async (
                     continue;
                 }
                 const time = dayjs(timestamp);
-                const userData = users.get(user) || { count: 0, latest: time };
+                const userData = users.get(user) ?? { count: 0, latest: time };
                 userData.count++;
                 if (time.isAfter(userData.latest)) {
                     userData.latest = time;

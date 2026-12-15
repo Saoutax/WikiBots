@@ -1,9 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import config from '@/api/config';
 import { Login } from '@/api/login';
 import { createApiStub } from '../helpers/api';
 
-const zhBot = config.zh.accounts['bot'];
+const zhBot = config.zh.accounts.bot;
 
 describe('Login', () => {
     it('合法账号按配置调用 api.login 并输出站点名', async () => {

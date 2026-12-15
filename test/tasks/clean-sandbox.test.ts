@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CleanSandbox } from '@/tasks/clean-sandbox';
-import { createApiStub, type ApiStub } from '../helpers/api';
+import { type ApiStub, createApiStub } from '../helpers/api';
 
 const NOW = new Date('2026-01-01T00:00:00.000Z'),
     TITLE = 'User:Example/沙盒',

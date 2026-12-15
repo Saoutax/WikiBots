@@ -57,10 +57,8 @@ const grouping = (obj: Record<string, string[]>) => {
             }
         }
 
-        if (!result[groupLabel]) {
-            result[groupLabel] = {};
-        }
-        result[groupLabel]![originalKey] = obj[originalKey]!;
+        const group = (result[groupLabel] ??= {});
+        group[originalKey] = obj[originalKey]!;
     }
 
     return result;
@@ -68,8 +66,8 @@ const grouping = (obj: Record<string, string[]>) => {
 
 const generateReport = (
     obj: Record<string, Record<string, string[]>>,
-): { title: string; text: string }[] => {
-    const reports: { title: string; text: string }[] = [];
+): Array<{ title: string; text: string }> => {
+    const reports: Array<{ title: string; text: string }> = [];
 
     for (const [page, entries] of Object.entries(obj)) {
         let text = '* 本页面是由[[U:机娘亚衣琴|机器人]]生成的疑似链入消歧义页面的条目报告。\n';

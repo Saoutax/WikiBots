@@ -4,7 +4,7 @@ import { PageOps } from './page';
 import { QueryOps } from './query';
 
 class BotInstance {
-    #api: MediaWikiApi;
+    readonly #api: MediaWikiApi;
 
     #query?: QueryOps;
     #page?: PageOps;
