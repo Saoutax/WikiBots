@@ -78,3 +78,51 @@ describe('updateTimeData', () => {
 afterEach(() => {
     vi.restoreAllMocks();
 });
+
+describe('并发更新游标', () => {
+    const conflict = Object.assign(new Error('Conflict'), { status: 409 });
+    const next = '2026-01-01T00:00:00Z';
+
+    it('写入冲突后重新合并其他任务的更新', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        mocks.getContent.mockClear().mockResolvedValueOnce({
+            data: { type: 'file', content: encode(''), sha: 'old' },
+        });
+        stubTimeYaml('other: 2026-01-02T00:00:00Z', 'new');
+        mocks.createOrUpdateFileContents
+            .mockClear()
+            .mockRejectedValueOnce(conflict)
+            .mockResolvedValue({});
+        await updateTimeData('task', next);
+        expect(mocks.createOrUpdateFileContents).toHaveBeenCalledTimes(2);
+        const args = mocks.createOrUpdateFileContents.mock.lastCall?.[0] as WriteArgs;
+        expect(args.sha).toBe('new');
+        expect(parse(Buffer.from(args.content, 'base64').toString())).toEqual({
+            other: '2026-01-02T00:00:00Z',
+            task: next,
+        });
+    });
+
+    it('冲突后同任务已推进，不回退游标', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        mocks.getContent.mockResolvedValueOnce({
+            data: { type: 'file', content: encode(''), sha: 'old' },
+        });
+        stubTimeYaml('task: 2025-12-31T19:01:00-05:00', 'new');
+        mocks.createOrUpdateFileContents.mockClear().mockRejectedValueOnce(conflict);
+        await updateTimeData('task', next);
+        expect(mocks.createOrUpdateFileContents).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        [403, 1],
+        [409, 3],
+    ])('状态码 %i 最多写入 %i 次', async (status, count) => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        stubTimeYaml('');
+        const error = Object.assign(new Error('Write failed'), { status });
+        mocks.createOrUpdateFileContents.mockClear().mockRejectedValue(error);
+        await expect(updateTimeData('task', next)).rejects.toBe(error);
+        expect(mocks.createOrUpdateFileContents).toHaveBeenCalledTimes(count);
+    });
+});
