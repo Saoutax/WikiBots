@@ -24,7 +24,7 @@ interface FeishuNotifierOptions {
 
 interface NotifyRunParams {
     ok: boolean;
-    sites: SiteAccount['site'][];
+    sites: Array<SiteAccount['site']>;
     durationMs: number;
     log: string;
     env?: NodeJS.ProcessEnv;
@@ -50,8 +50,8 @@ const VALID_RECEIVE_ID_TYPES = new Set<ReceiveIdType>([
  */
 const redact = (text: string, env: NodeJS.ProcessEnv = process.env): string => {
     let masked = text
-        .replace(/(Bearer\s+)[A-Za-z0-9._-]{8,}/g, '$1[REDACTED]')
-        .replace(/\b(?:sk-|ghp_|ghs_)[A-Za-z0-9._-]{6,}/g, '[REDACTED]');
+        .replaceAll(/(Bearer\s+)[A-Za-z0-9._-]{8,}/g, '$1[REDACTED]')
+        .replaceAll(/\b(?:sk-|ghp_|ghs_)[A-Za-z0-9._-]{6,}/g, '[REDACTED]');
 
     const secrets = Object.entries(env)
         .filter(
@@ -102,10 +102,10 @@ const readFeishuConfig = (env: NodeJS.ProcessEnv = process.env): FeishuConfig | 
  * 飞书开放平台消息与文件推送客户端
  */
 class FeishuNotifier {
-    #config: FeishuConfig;
-    #timeoutMs: number;
-    #maxRetries: number;
-    #retryDelayMs: number;
+    readonly #config: FeishuConfig;
+    readonly #timeoutMs: number;
+    readonly #maxRetries: number;
+    readonly #retryDelayMs: number;
 
     constructor({
         config,
@@ -272,7 +272,7 @@ const buildRunCard = ({
     const safeTail = tail.replaceAll('```', "'''");
     const statusLabel = ok ? '成功' : '失败';
 
-    const elements: Record<string, unknown>[] = [
+    const elements: Array<Record<string, unknown>> = [
         {
             tag: 'div',
             fields: [
@@ -357,7 +357,7 @@ const resolveScriptName = (scriptPath = process.argv[1]): string | undefined => 
 };
 
 const resolveRunTitle = (
-    sites: SiteAccount['site'][],
+    sites: Array<SiteAccount['site']>,
     env: NodeJS.ProcessEnv,
     scriptPath?: string,
 ): string => {
@@ -366,9 +366,13 @@ const resolveRunTitle = (
         return `${hostname()}/${script}`;
     }
 
-    const workflow = env.GITHUB_WORKFLOW?.trim();
-    const job = env.GITHUB_JOB?.trim();
-    return workflow && job ? `${workflow}/${job}` : workflow || job || `local/${sites.join(',')}`;
+    const nonEmptyTrimmed = (value?: string): string | undefined => {
+        const trimmed = value?.trim();
+        return trimmed && trimmed.length > 0 ? trimmed : undefined;
+    };
+    const workflow = nonEmptyTrimmed(env.GITHUB_WORKFLOW);
+    const job = nonEmptyTrimmed(env.GITHUB_JOB);
+    return workflow && job ? `${workflow}/${job}` : (workflow ?? job ?? `local/${sites.join(',')}`);
 };
 
 /**
@@ -390,7 +394,9 @@ const notifyRun = async ({
 
     const title = resolveRunTitle(sites, env, scriptPath);
 
-    const serverUrl = env.GITHUB_SERVER_URL?.trim() || 'https://github.com';
+    const trimmedServerUrl = env.GITHUB_SERVER_URL?.trim();
+    const serverUrl =
+        trimmedServerUrl && trimmedServerUrl.length > 0 ? trimmedServerUrl : 'https://github.com';
     const repo = env.GITHUB_REPOSITORY?.trim();
     const runId = env.GITHUB_RUN_ID?.trim();
     const runUrl = repo && runId ? `${serverUrl}/${repo}/actions/runs/${runId}` : undefined;

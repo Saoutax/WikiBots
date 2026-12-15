@@ -99,7 +99,7 @@ interface StubOptions {
 }
 
 const setup = ({ mainContent, pages = {}, archiveExists = false }: StubOptions) => {
-    const stub = runtime.stubs['qw'];
+    const stub = runtime.stubs.qw;
 
     stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         const title = params.titles;
@@ -188,25 +188,25 @@ it('存档已结案讨论串，移除提名模板并补写 Article history', asy
     expect(stub.postWithToken).toHaveBeenCalledTimes(4);
 
     const pageA = stub.postWithToken.mock.calls[0]![1];
-    expect(pageA['title']).toBe('Talk:条目甲');
-    expect(pageA['text']).toBe(`${PAGE_A_AFTER}\n\n${BLOCK_A}\n`);
-    expect(pageA['baserevid']).toBe(PAGE_A_REVID);
-    expect(pageA['summary']).toBe(SUMMARY);
+    expect(pageA.title).toBe('Talk:条目甲');
+    expect(pageA.text).toBe(`${PAGE_A_AFTER}\n\n${BLOCK_A}\n`);
+    expect(pageA.baserevid).toBe(PAGE_A_REVID);
+    expect(pageA.summary).toBe(SUMMARY);
 
     const pageB = stub.postWithToken.mock.calls[1]![1];
-    expect(pageB['title']).toBe('File_talk:图片乙.jpg');
-    expect(pageB['text']).toBe(`${PAGE_B_AFTER}\n\n${BLOCK_B}\n`);
-    expect(pageB['baserevid']).toBeUndefined();
+    expect(pageB.title).toBe('File_talk:图片乙.jpg');
+    expect(pageB.text).toBe(`${PAGE_B_AFTER}\n\n${BLOCK_B}\n`);
+    expect(pageB.baserevid).toBeUndefined();
 
     const archive = stub.postWithToken.mock.calls[2]![1];
-    expect(archive['title']).toBe(ARCHIVE_TITLE);
-    expect(archive['text']).toBe(`{{talkarchive}}\n\n${ARCHIVE}`);
-    expect(archive['appendtext']).toBeUndefined();
+    expect(archive.title).toBe(ARCHIVE_TITLE);
+    expect(archive.text).toBe(`{{talkarchive}}\n\n${ARCHIVE}`);
+    expect(archive.appendtext).toBeUndefined();
 
     const discussion = stub.postWithToken.mock.calls[3]![1];
-    expect(discussion['title']).toBe(TARGET);
-    expect(discussion['text']).toBe(DISCUSSION);
-    expect(discussion['baserevid']).toBe(MAIN_REVID);
+    expect(discussion.title).toBe(TARGET);
+    expect(discussion.text).toBe(DISCUSSION);
+    expect(discussion.baserevid).toBe(MAIN_REVID);
 
     expect(console.log).toHaveBeenCalledWith('Archive 条目甲: Talk:条目甲.');
     expect(console.log).toHaveBeenCalledWith('Archive 条目丙: no target page.');
@@ -234,21 +234,21 @@ it('存档页已存在时追加，支持繁体存檔至与无链接的重选类�
     expect(stub.postWithToken).toHaveBeenCalledTimes(3);
 
     const page = stub.postWithToken.mock.calls[0]![1];
-    expect(page['title']).toBe('Talk:条目戊');
-    expect(page['text']).toContain('|action1=FAR');
-    expect(page['text']).toContain('|action1result=fail');
-    expect(page['text']).toContain('|action1date=2026-10-05');
-    expect(page['text']).toContain('|action1link=Special:固定链接/201#条目戊');
-    expect(page['text']).toContain('== 条目戊 ==');
+    expect(page.title).toBe('Talk:条目戊');
+    expect(page.text).toContain('|action1=FAR');
+    expect(page.text).toContain('|action1result=fail');
+    expect(page.text).toContain('|action1date=2026-10-05');
+    expect(page.text).toContain('|action1link=Special:固定链接/201#条目戊');
+    expect(page.text).toContain('== 条目戊 ==');
 
     const archive = stub.postWithToken.mock.calls[1]![1];
-    expect(archive['title']).toBe(ARCHIVE_TITLE);
-    expect(archive['appendtext']).toBe(`\n\n${thread}`);
-    expect(archive['text']).toBeUndefined();
+    expect(archive.title).toBe(ARCHIVE_TITLE);
+    expect(archive.appendtext).toBe(`\n\n${thread}`);
+    expect(archive.text).toBeUndefined();
 
     const discussion = stub.postWithToken.mock.calls[2]![1];
-    expect(discussion['title']).toBe(TARGET);
-    expect(discussion['text']).toBe(`${HEADER}\n`);
+    expect(discussion.title).toBe(TARGET);
+    expect(discussion.text).toBe(`${HEADER}\n`);
 });
 
 it('没有已结案讨论串时不产生编辑', async () => {
@@ -277,10 +277,10 @@ it('空存档至与无法判定的类型只写当月存档页', async () => {
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
 
     const archive = stub.postWithToken.mock.calls[0]![1];
-    expect(archive['text']).toBe(`{{talkarchive}}\n\n${thread}`);
+    expect(archive.text).toBe(`{{talkarchive}}\n\n${thread}`);
 
     const discussion = stub.postWithToken.mock.calls[1]![1];
-    expect(discussion['text']).toBe(`${HEADER}\n`);
+    expect(discussion.text).toBe(`${HEADER}\n`);
 });
 
 it('目标页已包含讨论串正文时不重复写入', async () => {
@@ -295,7 +295,7 @@ it('目标页已包含讨论串正文时不重复写入', async () => {
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
-    expect(stub.postWithToken.mock.calls[0]![1]['title']).toBe(ARCHIVE_TITLE);
+    expect(stub.postWithToken.mock.calls[0]![1].title).toBe(ARCHIVE_TITLE);
     expect(console.log).toHaveBeenCalledWith('Skip Talk:条目甲: 条目甲 already archived.');
 });
 
@@ -321,11 +321,11 @@ it('同一目标页的两条讨论串合并写入并依次续号', async () => {
     expect(stub.postWithToken).toHaveBeenCalledTimes(3);
 
     const page = stub.postWithToken.mock.calls[0]![1];
-    expect(page['title']).toBe('Talk:条目己');
-    expect(page['text']).toContain('|action1=GA');
-    expect(page['text']).toContain('|action2=FAC');
-    expect(page['text']).toContain('== 条目己 ==');
-    expect(page['text']).toContain('== 条目庚 ==');
+    expect(page.title).toBe('Talk:条目己');
+    expect(page.text).toContain('|action1=GA');
+    expect(page.text).toContain('|action2=FAC');
+    expect(page.text).toContain('== 条目己 ==');
+    expect(page.text).toContain('== 条目庚 ==');
 });
 
 it('status 缺失时按 result 文本判定结果', async () => {
@@ -343,9 +343,9 @@ it('status 缺失时按 result 文本判定结果', async () => {
     expect(result.errors).toEqual([]);
 
     const page = stub.postWithToken.mock.calls[0]![1];
-    expect(page['title']).toBe('Talk:条目辛');
-    expect(page['text']).toContain('|action1=FAC');
-    expect(page['text']).toContain('|action1result=fail');
+    expect(page.title).toBe('Talk:条目辛');
+    expect(page.text).toContain('|action1=FAC');
+    expect(page.text).toContain('|action1result=fail');
 });
 
 it('无法判定评选类型时仍存档讨论串但不写 Article history', async () => {
@@ -362,11 +362,11 @@ it('无法判定评选类型时仍存档讨论串但不写 Article history', asy
     expect(result.errors).toEqual([]);
 
     const page = stub.postWithToken.mock.calls[0]![1];
-    expect(page['title']).toBe('Talk:无类型');
-    expect(page['text']).toBe(
+    expect(page.title).toBe('Talk:无类型');
+    expect(page.text).toBe(
         '== 无类型 ==\n{{移动自|Qiuwen talk:内容评选}}\n{{Archive top|status=+|result=当选。}}\n{{Archive bottom}}\n',
     );
-    expect(page['text']).not.toContain('Article history');
+    expect(page.text).not.toContain('Article history');
     expect(console.log).toHaveBeenCalledWith(
         'Skip Article history for 无类型: unknown type or result.',
     );
@@ -390,7 +390,7 @@ it('已登记相同评选链接时不再新增 action 参数', async () => {
     expect(result.errors).toEqual([]);
 
     const pageEdit = stub.postWithToken.mock.calls[0]![1];
-    expect(pageEdit['title']).toBe('Talk:条目甲');
-    expect(pageEdit['text']).toBe(`${page}\n\n${BLOCK_A}\n`);
-    expect(pageEdit['text']).not.toContain('action2');
+    expect(pageEdit.title).toBe('Talk:条目甲');
+    expect(pageEdit.text).toBe(`${page}\n\n${BLOCK_A}\n`);
+    expect(pageEdit.text).not.toContain('action2');
 });

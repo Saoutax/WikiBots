@@ -4,7 +4,7 @@ import { createApiStub } from '../helpers/api';
 
 interface MWPage {
     title: string;
-    globalusage: { wiki: string; title: string }[];
+    globalusage: Array<{ wiki: string; title: string }>;
 }
 
 describe('QueryOps', () => {

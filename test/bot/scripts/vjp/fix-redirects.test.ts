@@ -17,14 +17,14 @@ interface PostParams {
 
 interface FixturePage {
     title: string;
-    revisions: { content: string; revid: number }[];
+    revisions: Array<{ content: string; revid: number }>;
 }
 
 interface StubOptions {
     /** 分类重定向列表中的子分类 */
     categories?: string[];
     /** prop=redirects 返回的重定向映射 */
-    redirects?: { from: string; to: string }[];
+    redirects?: Array<{ from: string; to: string }>;
     /** from 分类下需要检查正文的页面 */
     pages?: FixturePage[];
 }
@@ -34,7 +34,7 @@ const configureStub = ({
     redirects = [{ from: OLD_CATEGORY, to: NEW_CATEGORY }],
     pages = [],
 }: StubOptions = {}) => {
-    const stub = runtime.stubs['vjp'];
+    const stub = runtime.stubs.vjp;
 
     stub.post.mockImplementation((params: PostParams) => {
         if (params.list === 'categorymembers') {

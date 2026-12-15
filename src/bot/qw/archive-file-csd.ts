@@ -7,7 +7,7 @@ const TARGET = 'Qiuwen_talk:存废讨论/文件快速删除提报';
 
 const getReportedTitle = (
     _firstLine: string,
-    links: { title: string; ns: number }[],
+    links: Array<{ title: string; ns: number }>,
 ): string | undefined => links.find(({ ns }) => ns === 6)?.title;
 
 (async () => {

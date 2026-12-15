@@ -72,7 +72,7 @@ class QueryOps extends BaseApi {
                     const {
                         query: { pages = [] },
                         continue: cont,
-                    } = await this.queryData<{ pages?: QueryPage<'globalusage'>[] }>({
+                    } = await this.queryData<{ pages?: Array<QueryPage<'globalusage'>> }>({
                         action: 'query',
                         prop: 'globalusage',
                         titles: group,
@@ -161,7 +161,7 @@ class QueryOps extends BaseApi {
                     const {
                         query: { pages = [] },
                         continue: cont,
-                    } = await this.queryData<{ pages?: QueryPage<'linkshere'>[] }>({
+                    } = await this.queryData<{ pages?: Array<QueryPage<'linkshere'>> }>({
                         action: 'query',
                         prop: 'linkshere',
                         titles: group,
@@ -204,7 +204,7 @@ class QueryOps extends BaseApi {
     queryCategory = async (
         categories: string | string[],
         recursive = false,
-        type: ('page' | 'subcat' | 'file')[] = ['page', 'subcat', 'file'],
+        type: Array<'page' | 'subcat' | 'file'> = ['page', 'subcat', 'file'],
         namespace: number[] = [],
     ): Promise<string[]> => {
         const result: Set<string> = new Set(),
@@ -221,7 +221,7 @@ class QueryOps extends BaseApi {
         return [...result];
     };
 
-    #queryCategory = async (
+    readonly #queryCategory = async (
         category: string,
         visited: Set<string>,
         results: Set<string>,

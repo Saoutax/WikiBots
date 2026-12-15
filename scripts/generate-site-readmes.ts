@@ -1,11 +1,14 @@
-import { access, readFile, readdir, writeFile } from 'node:fs/promises';
+import { access, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { format, type FormatConfig } from 'oxfmt';
+import oxfmtConfig from '../oxfmt.config';
 import { buildSiteReadmes, type WorkflowFile } from './lib/readmes';
 
 const WORKFLOW_DIR = resolve(process.cwd(), '.github/workflows');
-const OXFMT_CONFIG_PATH = resolve(process.cwd(), '.oxfmtrc.json');
+
+const { ignorePatterns: _ignorePatterns, overrides: _overrides, ...formatConfig } = oxfmtConfig;
+const README_FORMAT_CONFIG: FormatConfig = formatConfig;
 
 const isWorkflowFile = (fileName: string) => /\.ya?ml$/i.test(fileName);
 
@@ -35,11 +38,8 @@ const readExisting = async (path: string) => {
     }
 };
 
-const readOxfmtConfig = async (): Promise<FormatConfig> =>
-    JSON.parse(await readFile(OXFMT_CONFIG_PATH, 'utf-8')) as FormatConfig;
-
 (async () => {
-    const [files, oxfmtConfig] = await Promise.all([readWorkflowFiles(), readOxfmtConfig()]);
+    const files = await readWorkflowFiles();
     const { readmes, warnings, scripts } = buildSiteReadmes(files);
 
     warnings.forEach(warning => console.warn(warning));
@@ -54,7 +54,7 @@ const readOxfmtConfig = async (): Promise<FormatConfig> =>
 
     let changed = 0;
     for (const { path, content } of readmes) {
-        const formatted = await format(path, content, oxfmtConfig);
+        const formatted = await format(path, content, README_FORMAT_CONFIG);
         if (formatted.errors.length > 0) {
             throw new Error(
                 `格式化失败：${path}\n${formatted.errors.map(error => error.message).join('\n')}`,

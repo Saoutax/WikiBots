@@ -42,7 +42,9 @@ const getLastDayEditCount = async () => {
 
         const editCount = await getLastDayEditCount(),
             title = 'Template:站点数据.json',
-            statistics = await bot.getJson<{ dataset: { source: (string | number)[][] } }>(title);
+            statistics = await bot.getJson<{ dataset: { source: Array<Array<string | number>> } }>(
+                title,
+            );
 
         statistics.dataset.source.push([
             dayjs().tz().subtract(1, 'day').format('YYYY-MM-DD'),

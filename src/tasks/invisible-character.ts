@@ -1,4 +1,4 @@
-import { createRateLimiter, getTimeData, updateTimeData, dayjs } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
 import { BaseApi, BotInstance, collectRecentChanges } from '@/lib';
 import { bump, formatCounts, stripInvisible } from '@/wikitext';
 
@@ -64,7 +64,7 @@ class InvisibleCharacter extends BaseApi {
         }
 
         const content = await bot.batchQuery([...pages]),
-            result: { title: string; text: string; revid: number; summary: string }[] = [],
+            result: Array<{ title: string; text: string; revid: number; summary: string }> = [],
             kept = new Map<string, number>();
 
         for (const [title, { content: text, revid }] of Object.entries(content)) {

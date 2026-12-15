@@ -66,12 +66,12 @@ const tidier = createTidier({
             }
 
             const pageContent = await bot.batchQuery(titles, 500);
-            const edits: {
+            const edits: Array<{
                 title: string;
                 text: string;
                 revid: number;
                 appliedRules: readonly string[];
-            }[] = [];
+            }> = [];
 
             for (const title of titles) {
                 const page = pageContent[title];

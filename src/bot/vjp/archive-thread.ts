@@ -1,4 +1,3 @@
-import { cloneDeep } from 'es-toolkit/object';
 import Parser from 'wikiparser-node';
 import { vjpapi as api } from '@/api';
 import { dayjs } from '@/infra';
@@ -53,7 +52,10 @@ const getParsedThread = async () => {
             let archive = '';
             let archivedCount = 0,
                 removedCount = 0;
-            const discussion = cloneDeep(discussionThread);
+            const discussion = {
+                ...discussionThread,
+                sections: discussionThread.sections.map(section => ({ ...section })),
+            };
             discussion.sections = discussion.sections.filter(section => {
                 const parsedSection = Parser.parse(section.thread);
                 const saved = parsedSection.querySelector('template#Template:Saved');
@@ -69,7 +71,10 @@ const getParsedThread = async () => {
                 if (!shouldArchive && mar) {
                     const longerType = ['s', 'suspended', 'n', 'noreply'],
                         defaultOffset = longerType.includes(mar.getValue().status!) ? 10 : 3,
-                        offset = Number(mar.getValue()['archive-offset'] || defaultOffset);
+                        rawOffset = mar.getValue()['archive-offset'],
+                        offset = Number(
+                            rawOffset && rawOffset.length > 0 ? rawOffset : defaultOffset,
+                        );
                     const archiveTime = dayjs(mar.getValue().time, 'YYYYMMDD')
                         .tz()
                         .add(offset, 'day')

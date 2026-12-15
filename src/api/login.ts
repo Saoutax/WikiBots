@@ -12,9 +12,9 @@ const SITE_NAMES: Record<SiteAccount['site'], string> = {
 };
 
 class Login {
-    constructor(private api: MediaWikiApi) {}
+    constructor(private readonly api: MediaWikiApi) {}
 
-    login({ site, account }: SiteAccount) {
+    login({ site, account }: SiteAccount): ReturnType<MediaWikiApi['login']> {
         const sitename = SITE_NAMES[site],
             siteConfig = config[site];
 

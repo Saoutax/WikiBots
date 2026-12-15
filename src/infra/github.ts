@@ -24,9 +24,9 @@ const readGHFile = async (path: string): Promise<{ content: string; sha: string 
 
         const content = Buffer.from(data.content, 'base64').toString('utf-8');
         return { content, sha: data.sha };
-    } catch (err) {
-        console.error(err);
-        throw err;
+    } catch (error) {
+        console.error(error);
+        throw error;
     }
 };
 
@@ -54,9 +54,9 @@ const writeGHFile = async (
             ...(sha !== undefined && { sha }),
         });
         console.log('Update success.');
-    } catch (err) {
-        console.error(err);
-        throw err;
+    } catch (error) {
+        console.error(error);
+        throw error;
     }
 };
 

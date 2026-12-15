@@ -1,30 +1,30 @@
 name: 'Repository'
 
 on:
-    schedule:
-        - cron: '00 18 * * *' # 02:00 CST Everyday
-    workflow_dispatch:
-        inputs:
-            task:
-                description: 'Choose task'
-                type: choice
-                required: true
-                options:
-                    - removeOutdateRecord
+  schedule:
+    - cron: '00 18 * * *' # 02:00 CST Everyday
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'Choose task'
+        type: choice
+        required: true
+        options:
+          - removeOutdateRecord
 
 env:
-    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
-    removeOutdateRecord:
-        if: |
-            github.event.schedule == '00 18 * * *' ||
-            github.event.inputs.task == 'removeOutdateRecord'
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v7
-            - name: Setup Bot
-              uses: ./.github/actions/setup-bot
-            - name: Run Script
-              run: npx tsx scripts/remove-outdate-record.ts
+  removeOutdateRecord:
+    if: |
+      github.event.schedule == '00 18 * * *' ||
+      github.event.inputs.task == 'removeOutdateRecord'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx scripts/remove-outdate-record.ts

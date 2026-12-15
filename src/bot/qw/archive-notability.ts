@@ -11,7 +11,7 @@ const findSourcesTemplates = new Set(['template:findsources', 'template:find sou
 
 const getReportedTitle = (
     firstLine: string,
-    links: { title: string; ns: number }[],
+    links: Array<{ title: string; ns: number }>,
 ): string | undefined => {
     const fromTemplate = Parser.parse(firstLine)
         .querySelectorAll<Parser.TranscludeToken>('template')
