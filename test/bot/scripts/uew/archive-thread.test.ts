@@ -18,7 +18,7 @@ const useNow = (iso: string): void => {
 const mockHall = (content: string, revid: number): void => {
     const stub = runtime.stubs.uew;
 
-    stub.post.mockResolvedValue({
+    stub.post.mockResolvedValueOnce({
         data: {
             query: {
                 pages: [
@@ -30,7 +30,8 @@ const mockHall = (content: string, revid: number): void => {
             },
         },
     });
-    stub.postWithToken.mockResolvedValue({ data: { result: 'Success' } });
+    stub.post.mockResolvedValue({ data: { query: { pages: [{ missing: true }] } } });
+    stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 };
 
 beforeEach(() => {
@@ -56,7 +57,7 @@ it('每月 1 日归档过期讨论串并保护存档页', async () => {
         '',
     ].join('\n');
     const archiveTitle = '地球联合百科讨论:会议大厅/存档/2025年12月';
-    /** 存档页修改后完整内容（本脚本每次都以 text 覆盖写入，不追加） */
+    /** 存档页修改后完整内容 */
     const ARCHIVE_PAGE_AFTER = '== 旧讨论 ==\n内容 2025年12月20日 12:00 (CST)\n\n\n';
     /** 会议大厅修改后完整内容 */
     const HALL_AFTER = '== 新讨论 ==\n内容 2026年1月1日 08:00 (CST)\n';
@@ -67,7 +68,7 @@ it('每月 1 日归档过期讨论串并保护存档页', async () => {
     const stub = runtime.stubs.uew;
 
     expect(result.errors).toEqual([]);
-    expect(stub.post).toHaveBeenCalledTimes(1);
+    expect(stub.post).toHaveBeenCalledTimes(2);
     expect(stub.post).toHaveBeenCalledWith({
         action: 'query',
         prop: 'revisions',
@@ -76,11 +77,12 @@ it('每月 1 日归档过期讨论串并保护存档页', async () => {
     });
     expect(stub.postWithToken).toHaveBeenCalledTimes(3);
 
-    const [archiveEdit, hallEdit, protectCall] = writeBodies(stub);
+    const [archiveEdit, protectCall, hallEdit] = writeBodies(stub);
     expect(archiveEdit).toMatchObject({
         action: 'edit',
         title: archiveTitle,
         text: ARCHIVE_PAGE_AFTER,
+        createonly: true,
         summary: '存档过期讨论串',
         tags: 'Bot',
     });
@@ -131,4 +133,42 @@ it('每月 1 日但没有到期讨论串时不编辑', async () => {
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(1);
     expect(stub.postWithToken).not.toHaveBeenCalled();
+});
+
+const oldThread = '== 旧讨论 ==\n内容 2025年12月20日 12:00 (CST)\n';
+
+const existingArchive = (content: string) => {
+    useNow('2026-01-01T04:00:00.000Z');
+    mockHall(oldThread, 7);
+    runtime.stubs.uew.post.mockResolvedValue({
+        data: { query: { pages: [{ revisions: [{ content, revid: 8 }] }] } },
+    });
+};
+
+it('已有不同内容的月存档时停止，不覆盖存档或移除讨论', async () => {
+    existingArchive('另一个讨论');
+    await import('@/bot/uew/archive-thread');
+    expect((await runtime.drain()).errors).toHaveLength(1);
+    expect(runtime.stubs.uew.postWithToken).not.toHaveBeenCalled();
+});
+
+it('存档已写入且内容一致时可重试，先保护再移除讨论', async () => {
+    existingArchive(oldThread.trimEnd());
+    await import('@/bot/uew/archive-thread');
+    expect((await runtime.drain()).errors).toEqual([]);
+    expect(writeBodies(runtime.stubs.uew)).toMatchObject([
+        { action: 'protect' },
+        { action: 'edit', title: '地球联合百科讨论:会议大厅', baserevid: 7, nocreate: true },
+    ]);
+});
+
+it('创建返回失败时不移除讨论', async () => {
+    useNow('2026-01-01T04:00:00.000Z');
+    mockHall(oldThread, 7);
+    runtime.stubs.uew.postWithToken.mockResolvedValueOnce({
+        data: { edit: { result: 'Failure' } },
+    });
+    await import('@/bot/uew/archive-thread');
+    expect((await runtime.drain()).errors).toHaveLength(1);
+    expect(runtime.stubs.uew.postWithToken).toHaveBeenCalledTimes(1);
 });
