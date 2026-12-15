@@ -15,6 +15,7 @@ on:
           - internalLink-exist
           - nullEdit
           - lintFix
+          - isbnNormalise
           - archiveTEA
           - archiveRFRD
           - archiveRFES
@@ -204,3 +205,17 @@ jobs:
         uses: ./.github/actions/setup-bot
       - name: Run Script
         run: npx tsx src/bot/qw/lint-fix.ts
+
+  # 说明: 规范化最近 1 天主命名空间页面的 ISBN 模板与书源链接
+  isbnNormalise:
+    if: |
+      github.event.schedule == '10 16 * * *' ||
+      github.event.inputs.task == 'isbnNormalise'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        run: npx tsx src/bot/qw/isbn-normalise.ts
