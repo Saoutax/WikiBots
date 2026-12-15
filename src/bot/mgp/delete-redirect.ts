@@ -18,7 +18,9 @@ const inUsedRedirectSchema = z.record(z.string(), z.array(z.string()));
 const cmbot = new BotInstance(cmapi);
 
 const getRecentMoves = async (lestart: string, leend: string | undefined): Promise<string[]> => {
-    try {
+    const files = new Set<string>();
+    let cursor: ApiQueryResponseWithResult['continue'];
+    do {
         const { data } = await cmapi.post<ApiQueryResponseWithResult>({
             action: 'query',
             list: 'logevents',
@@ -27,19 +29,47 @@ const getRecentMoves = async (lestart: string, leend: string | undefined): Promi
             lelimit: 500,
             lestart,
             leend,
+            ...cursor,
         });
-
-        const files = data?.query?.logevents ?? [];
-        return files.map(e => e.title).filter((title): title is string => Boolean(title));
-    } catch (error) {
-        console.error('获取移动日志出错:', error);
-        return [];
-    }
+        if (!Array.isArray(data.query?.logevents)) {
+            throw new Error('移动日志响应不完整');
+        }
+        for (const event of data.query.logevents) {
+            if (event.title) {
+                files.add(event.title);
+            }
+        }
+        if (
+            data.continue &&
+            (!data.continue.lecontinue || data.continue.lecontinue === cursor?.lecontinue)
+        ) {
+            throw new Error('移动日志续查游标异常');
+        }
+        cursor = data.continue;
+    } while (cursor);
+    return [...files];
 };
 
 const deleteRedirect = async (titles: string[]): Promise<void> => {
     const limiter = createRateLimiter();
     await limiter.map(titles, async title => {
+        // 历史记录中的标题可能已被重新上传；在限速队列出队后核实当前页面。
+        const { data } = await cmapi.post<ApiQueryResponseWithResult>({
+            action: 'query',
+            prop: 'info|globalusage',
+            titles: title,
+            gulimit: 1,
+        });
+        const page = data.query.pages?.[0];
+        if (page?.title !== title || page.ns !== 6) {
+            throw new Error(`无法确认文件页面：${title}`);
+        }
+        if (!page.redirect || page.missing) {
+            return;
+        }
+        if (page.globalusage?.length !== 0 || data.continue) {
+            throw new Error(`无法确认重定向仍未被使用：${title}`);
+        }
         await cmapi.postWithToken<ApiDeleteResponse>('csrf', {
             action: 'delete',
             title,
@@ -72,7 +102,6 @@ const processRecord = async (lestart: string, inUsed: string[]): Promise<void> =
 
         if (notInUsed.length > 0) {
             await deleteRedirect(notInUsed);
-            console.log(`删除记录中的 ${notInUsed.length} 个新无使用重定向`);
         }
 
         if (stillInUsed.length > 0) {
