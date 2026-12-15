@@ -1,5 +1,5 @@
 export { extractChineseDate } from './extract-chinese-date';
-export { getLatestTimestamp } from './get-latest-timestamp';
+export { getLatestSignature, getLatestTimestamp } from './get-latest-timestamp';
 export { normaliseIsbnInWikitext } from './isbn';
 export type { IsbnNormaliseResult } from './isbn';
 export { normalizeHeadingSpacing } from './normalize-heading-spacing';

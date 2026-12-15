@@ -23,10 +23,12 @@ const collectRecentChanges = async <T = ApiRecentChange>(
             rccontinue,
         });
         const list = data?.query?.recentchanges;
-        if (!list?.length) {
-            break;
+        if (!Array.isArray(list)) {
+            throw new Error('Invalid recentchanges response');
         }
-        collect(list);
+        if (list.length) {
+            collect(list);
+        }
         rccontinue = data.continue?.rccontinue;
     } while (rccontinue);
 };

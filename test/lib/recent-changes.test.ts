@@ -33,6 +33,27 @@ describe('collectRecentChanges', () => {
         expect(paramsAt(stub, 1).rccontinue).toBe('20260101000000|42');
     });
 
+    it('空页带游标时继续请求，不提交空批次', async () => {
+        const stub = createApiStub();
+        stub.post
+            .mockResolvedValueOnce({
+                data: { query: { recentchanges: [] }, continue: { rccontinue: 'next' } },
+            })
+            .mockResolvedValueOnce({ data: { query: { recentchanges: [{ title: 'B' }] } } });
+        const collect = vi.fn<(list: Change[]) => void>();
+        await collectRecentChanges<Change>(stub.api, {}, collect);
+        expect(paramsAt(stub, 1).rccontinue).toBe('next');
+        expect(collect).toHaveBeenCalledExactlyOnceWith([{ title: 'B' }]);
+    });
+
+    it('缺失查询结果时不能视为已完成', async () => {
+        const stub = createApiStub();
+        stub.post.mockResolvedValue({ data: {} });
+        await expect(collectRecentChanges(stub.api, {}, vi.fn())).rejects.toThrow(
+            'Invalid recentchanges',
+        );
+    });
+
     it('首页为空列表时提前终止且不调用 collect', async () => {
         const stub = createApiStub();
         stub.post.mockResolvedValue({ data: { query: { recentchanges: [] } } });

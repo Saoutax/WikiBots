@@ -29,12 +29,18 @@ describe('PageOps', () => {
         expect(await check('Foo')).toBe(true);
     });
 
-    it('pages 为空数组时返回 true', async () => {
+    it('响应中没有页面时拒绝推断存在性', async () => {
         const { api, post } = createApiStub();
         post.mockResolvedValue({ data: { query: { pages: [] } } });
 
         const { checkExist: check } = new PageOps(api);
 
-        expect(await check('Foo')).toBe(true);
+        await expect(check('Foo')).rejects.toThrow('Foo');
+    });
+
+    it('无效标题不作为可编辑的页面处理', async () => {
+        const { api, post } = createApiStub();
+        post.mockResolvedValue({ data: { query: { pages: [{ invalid: true }] } } });
+        await expect(new PageOps(api).checkExist('[')).rejects.toThrow('Cannot determine');
     });
 });

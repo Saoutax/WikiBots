@@ -155,7 +155,7 @@ const archiveList = async (
         }
 
         const timestamp = getLatestTimestamp(entry.text);
-        if (!timestamp || dayjs(currentTime).diff(timestamp, 'day') < days) {
+        if (!timestamp || currentTime.utc().diff(timestamp, 'day') < days) {
             console.log(`Skip ${reported}: latest comment is less than ${days} days old.`);
             continue;
         }

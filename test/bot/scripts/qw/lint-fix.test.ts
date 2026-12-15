@@ -45,7 +45,12 @@ it('查询最近 1 天主命名空间更改并应用 lint 与 hygiene/redundant-
                             {
                                 title: 'Page B',
                                 // 触发 hygiene/redundant-link-pipe，同时保留 style（行尾空格）不被修改
-                                revisions: [{ content: '[[Foo|Foo]]   \n', revid: 11 }],
+                                revisions: [
+                                    {
+                                        content: '[[Foo|Foo]] <poem>[[Foo|Foo]]</poem>   \n',
+                                        revid: 11,
+                                    },
+                                ],
                             },
                             {
                                 title: 'Page C',
@@ -89,7 +94,7 @@ it('查询最近 1 天主命名空间更改并应用 lint 与 hygiene/redundant-
         'csrf',
         expect.objectContaining({
             title: 'Page B',
-            text: '[[Foo]]   \n',
+            text: '[[Foo]] <poem>[[Foo|Foo]]</poem>   \n',
             baserevid: 11,
             summary: expect.stringContaining('hygiene/redundant-link-pipe'),
         }),
