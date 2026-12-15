@@ -50,33 +50,52 @@ const getRecentMoves = async (lestart: string, leend: string | undefined): Promi
     return [...files];
 };
 
+// 兼容 formatversion=1 的空字符串标记；不把任意真值视为有效标记。
+const marked = (value: unknown) => value === true || value === '';
+
 const deleteRedirect = async (titles: string[]): Promise<void> => {
     const limiter = createRateLimiter();
     await limiter.map(titles, async title => {
         // 历史记录中的标题可能已被重新上传；在限速队列出队后核实当前页面。
-        const { data } = await cmapi.post<ApiQueryResponseWithResult>({
-            action: 'query',
-            prop: 'info|globalusage',
-            titles: title,
-            gulimit: 1,
-        });
+        const { data } = await cmapi.post<ApiQueryResponseWithResult>(
+            {
+                action: 'query',
+                prop: 'info|globalusage',
+                titles: title,
+                gulimit: 1,
+            },
+            { cache: 'no-store' },
+        );
         const page = data.query.pages?.[0];
         if (page?.title !== title || page.ns !== 6) {
             throw new Error(`无法确认文件页面：${title}`);
         }
-        if (!page.redirect || page.missing) {
+        if (!marked(page.redirect) || Object.hasOwn(page, 'missing')) {
             return;
         }
-        if (page.globalusage?.length !== 0 || data.continue) {
+        // 不把属性缺失或模块警告当作可删除的依据。
+        if (
+            !Array.isArray(page.globalusage) ||
+            page.globalusage.length !== 0 ||
+            data.continue ||
+            data.warnings
+        ) {
             throw new Error(`无法确认重定向仍未被使用：${title}`);
         }
-        await cmapi.postWithToken<ApiDeleteResponse>('csrf', {
-            action: 'delete',
-            title,
-            reason: '自动删除文件移动残留重定向',
-            tags: 'Bot',
-            bot: true,
-        });
+        const { data: result } = await cmapi.postWithToken<ApiDeleteResponse>(
+            'csrf',
+            {
+                action: 'delete',
+                title,
+                reason: '自动删除文件移动残留重定向',
+                tags: 'Bot',
+                bot: true,
+            },
+            { retry: 0, noCache: true },
+        );
+        if (result.delete?.title !== title) {
+            throw new Error(`未确认删除结果：${title}`);
+        }
         console.log(`Deleted redirect: ${title}`);
     });
 };

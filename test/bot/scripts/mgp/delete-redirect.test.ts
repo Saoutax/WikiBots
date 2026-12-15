@@ -40,7 +40,8 @@ it('历史记录中的文件不再是重定向时移除记录而不删除文件'
 });
 
 it('收齐所有移动日志再去重，仅删除复核后仍未使用的重定向', async () => {
-    const file = { title: 'File:B', ns: 6, redirect: true, globalusage: [] };
+    stub.postWithToken.mockResolvedValue({ data: { delete: { title: 'File:B' } } });
+    const file = { title: 'File:B', ns: 6, redirect: '', globalusage: [] };
     stub.post
         .mockResolvedValueOnce({ data: { query: logs('File:A'), continue: cursor } })
         .mockResolvedValueOnce({ data: { query: logs('File:A', 'File:B') } })
@@ -50,6 +51,15 @@ it('收齐所有移动日志再去重，仅删除复核后仍未使用的重定�
     await import('@/bot/mgp/delete-redirect');
     const result = await runtime.drain();
     expect(result.errors).toEqual([]);
+    expect(stub.post.mock.calls[0]?.[0]).toStrictEqual({
+        action: 'query',
+        list: 'logevents',
+        letype: 'move',
+        lenamespace: 6,
+        lelimit: 500,
+        lestart: result.updates[0]?.[1],
+        leend: runtime.timeData,
+    });
     expect(stub.post.mock.calls[1]?.[0]).toEqual({ ...stub.post.mock.calls[0]?.[0], ...cursor });
     expect(stub.post.mock.calls[2]?.[0]).toMatchObject({ titles: 'File:A|File:B' });
     expect(stub.post.mock.calls[4]?.[0]).toMatchObject({
@@ -59,6 +69,7 @@ it('收齐所有移动日志再去重，仅删除复核后仍未使用的重定�
     expect(stub.postWithToken).toHaveBeenCalledExactlyOnceWith(
         'csrf',
         expect.objectContaining({ action: 'delete', title: 'File:B' }),
+        { retry: 0, noCache: true },
     );
     expect(result.updates).toHaveLength(1);
 });
@@ -75,3 +86,21 @@ it('续查失败时不处理部分结果，也不推进水位线', async () => {
     expect(stub.postWithToken).not.toHaveBeenCalled();
     expect(github.writeGHFile).not.toHaveBeenCalled();
 });
+
+it.each([{}, { globalusage: [{ wiki: 'zh' }] }])(
+    '最后复核使用情况不明确或已有使用时不删除：%j',
+    async extra => {
+        const file = { title: 'File:A', ns: 6, redirect: true };
+        github.readGHFile.mockResolvedValue({ content: '{"old":["File:A"]}', sha: 'base' });
+        stub.post
+            .mockResolvedValueOnce({ data: { query: logs() } })
+            .mockResolvedValueOnce(pages({ ...file, globalusage: [] }))
+            .mockResolvedValueOnce(pages({ ...file, ...extra }));
+        await import('@/bot/mgp/delete-redirect');
+        const result = await runtime.drain();
+        expect(result.errors).toHaveLength(1);
+        expect(result.updates).toEqual([]);
+        expect(stub.postWithToken).not.toHaveBeenCalled();
+        expect(github.writeGHFile).not.toHaveBeenCalled();
+    },
+);
