@@ -1,5 +1,5 @@
 export { extractChineseDate } from './extract-chinese-date';
-export { getLatestTimestamp } from './get-latest-timestamp';
+export { getLatestSignature, getLatestTimestamp } from './get-latest-timestamp';
 export { normalizeHeadingSpacing } from './normalize-heading-spacing';
 export { parseThread, parsedToString } from './parse-thread';
 export { findTemplates, normalizeTemplateName } from './template';

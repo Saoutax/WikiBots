@@ -53,7 +53,7 @@ const main = async (targets: string[]) => {
                     if (
                         status &&
                         statusList.includes(status) &&
-                        dayjs(currentTime).diff(getLatestTimestamp(section), 'day') >= 3
+                        currentTime.utc().diff(getLatestTimestamp(section), 'day') >= 3
                     ) {
                         archiveArr.push(section);
                         return false;

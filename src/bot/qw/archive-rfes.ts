@@ -59,7 +59,7 @@ const parseSignatureRequests = (text: string): ParsedResult => {
                 if (
                     status &&
                     statusList.includes(status) &&
-                    dayjs(currentTime).diff(getLatestTimestamp(request), 'day') >= 3
+                    currentTime.utc().diff(getLatestTimestamp(request), 'day') >= 3
                 ) {
                     archiveArr.push(request);
                     return false;
