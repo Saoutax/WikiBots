@@ -13,7 +13,9 @@ const mocks = vi.hoisted(() => {
     return { getContent, createOrUpdateFileContents, MockOctokit };
 });
 
-vi.mock('@/infra/delay', () => ({ delay: vi.fn<typeof delay>().mockResolvedValue(undefined) }));
+vi.mock('@/infra/delay', () => ({
+    delay: vi.fn<typeof delay>().mockImplementation(() => Promise.resolve()),
+}));
 vi.mock('octokit', () => ({ Octokit: mocks.MockOctokit }));
 
 const encode = (text: string) => Buffer.from(text, 'utf-8').toString('base64');
