@@ -175,7 +175,7 @@ it('存档已结案讨论串，移除提名模板并补写 Article history', asy
         mainContent: CONTENT,
         pages: {
             'Talk:条目甲': {
-                content: `{{GAC}}\n{{Template:GA nominee|提名理由}}\n{{GAN}}\n${PAGE_A_BEFORE}`,
+                content: `{{GAC}}\n{{Template:GA nominee|提名理由}}\n{{GAN}}\n{{Template:Featured article candidates|条目甲}}\n{{FAC}}\n{{Talk header}}\n${PAGE_A_BEFORE}`,
                 revid: PAGE_A_REVID,
             },
         },
@@ -189,7 +189,7 @@ it('存档已结案讨论串，移除提名模板并补写 Article history', asy
 
     const pageA = stub.postWithToken.mock.calls[0]![1];
     expect(pageA.title).toBe('Talk:条目甲');
-    expect(pageA.text).toBe(`${PAGE_A_AFTER}\n\n${BLOCK_A}\n`);
+    expect(pageA.text).toBe(`{{Talk header}}\n${PAGE_A_AFTER}\n\n${BLOCK_A}\n`);
     expect(pageA.baserevid).toBe(PAGE_A_REVID);
     expect(pageA.summary).toBe(SUMMARY);
 
