@@ -38,6 +38,7 @@ on:
 
 env:
   API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   QW_BOT: ${{ secrets.QW_BOT }}
   FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
   FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
@@ -198,7 +199,7 @@ jobs:
       - name: Run Script
         run: npx tsx src/bot/qw/archive-fac.ts
 
-  # 说明: 自动修复最近 1 天主命名空间页面的 Lint 问题
+  # 说明: 扫描最近更改，自动修复主命名空间页面的 Lint 问题
   lintFix:
     if: |
       github.event.schedule == '49 20 * * *' ||
