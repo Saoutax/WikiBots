@@ -25,7 +25,7 @@ const mockDiscussion = (content: string, revid: number): void => {
             },
         },
     });
-    stub.postWithToken.mockResolvedValue({ data: { result: 'Success' } });
+    stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 };
 
 /** 存档页在本次运行前的完整内容（脚本只会向后追加） */

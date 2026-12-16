@@ -17,6 +17,7 @@ const expectedText = (user: string) =>
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
+    stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
     const pages = new Map([
         [
