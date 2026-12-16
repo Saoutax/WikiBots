@@ -505,7 +505,14 @@ const archiveToTalkPages = async (threads: ThreadInfo[]): Promise<void> => {
 
             if (blocks.length === 0) {
                 const root = Parser.parse(updated),
-                    nominees = findTemplates(root, 'GAC', 'GA_nominee', 'GAN');
+                    nominees = findTemplates(
+                        root,
+                        'GAC',
+                        'GA_nominee',
+                        'GAN',
+                        'Featured article candidates',
+                        'FAC',
+                    );
 
                 for (const template of nominees) {
                     template.remove(true);
