@@ -1,12 +1,12 @@
 import { createTidier } from 'wikitidy';
 import { qwapi as api } from '@/api';
-import { createRateLimiter, dayjs } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 
 const bot = new BotInstance(api);
 
-const getRecentPages = async (rcstart: string, rcend: string): Promise<string[]> => {
+const getRecentPages = async (rcstart: string, rcend: string | undefined): Promise<string[]> => {
     const titles = new Set<string>();
 
     await collectRecentChanges<{ title: string }>(
@@ -57,11 +57,12 @@ const tidier = createTidier({
         async () => {
             const now = dayjs().tz(),
                 rcstart = now.toISOString(),
-                rcend = now.subtract(1, 'day').toISOString();
+                rcend = await getTimeData('lintFixQW');
 
             const titles = await getRecentPages(rcstart, rcend);
             if (titles.length === 0) {
-                console.log(`Window ${rcend} ~ ${rcstart}: no recent changes.`);
+                console.log(`Window ${rcend ?? 'initial'} ~ ${rcstart}: no recent changes.`);
+                await updateTimeData('lintFixQW', rcstart);
                 return;
             }
 
@@ -95,7 +96,7 @@ const tidier = createTidier({
             }
 
             console.log(
-                `Window ${rcend} ~ ${rcstart}: queried ${titles.length} page(s), ${edits.length} page(s) to edit.`,
+                `Window ${rcend ?? 'initial'} ~ ${rcstart}: queried ${titles.length} page(s), ${edits.length} page(s) to edit.`,
             );
 
             const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
@@ -108,6 +109,8 @@ const tidier = createTidier({
                 });
                 console.log(`Done: ${title} [${appliedRules.join(', ')}]`);
             });
+
+            await updateTimeData('lintFixQW', rcstart);
         },
         true,
     );

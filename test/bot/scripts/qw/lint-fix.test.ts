@@ -12,7 +12,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-it('查询最近 1 天主命名空间更改并应用 lint 与 hygiene/redundant-link-pipe 规则修复后写回', async () => {
+it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redundant-link-pipe 规则修复后推进水位线', async () => {
     const stub = runtime.stubs.qw;
 
     stub.post.mockImplementation((params: { list?: string; prop?: string }) => {
@@ -77,6 +77,7 @@ it('查询最近 1 天主命名空间更改并应用 lint 与 hygiene/redundant-
             rcnamespace: 0,
             rctype: 'edit|new',
             rctoponly: true,
+            rcend: runtime.timeData,
         }),
     );
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -100,9 +101,10 @@ it('查询最近 1 天主命名空间更改并应用 lint 与 hygiene/redundant-
         }),
         { retry: 10, noCache: true },
     );
+    expect(result.updates).toEqual([['lintFixQW', expect.any(String)]]);
 });
 
-it('最近 1 天无更改时不查询页面内容也不编辑', async () => {
+it('窗口内无更改时不查询页面内容也不编辑，但仍推进水位线', async () => {
     const stub = runtime.stubs.qw;
 
     stub.post.mockImplementation((params: { list?: string }) => {
@@ -121,4 +123,43 @@ it('最近 1 天无更改时不查询页面内容也不编辑', async () => {
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(1);
     expect(stub.postWithToken).not.toHaveBeenCalled();
+    expect(result.updates).toEqual([['lintFixQW', expect.any(String)]]);
+});
+
+it('编辑失败时抛错中断且不推进水位线', async () => {
+    const stub = runtime.stubs.qw;
+
+    stub.post.mockImplementation((params: { list?: string; prop?: string }) => {
+        if (params.list === 'recentchanges') {
+            return Promise.resolve({
+                data: { query: { recentchanges: [{ title: 'Page A' }] } },
+            });
+        }
+
+        if (params.prop === 'revisions') {
+            return Promise.resolve({
+                data: {
+                    query: {
+                        pages: [
+                            {
+                                title: 'Page A',
+                                revisions: [
+                                    { content: '[https://example.com [[Foo]]]', revid: 10 },
+                                ],
+                            },
+                        ],
+                    },
+                },
+            });
+        }
+
+        return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
+    });
+    stub.postWithToken.mockRejectedValue(new Error('editconflict'));
+
+    await import('@/bot/qw/lint-fix');
+    const result = await runtime.drain();
+
+    expect(result.errors).toHaveLength(1);
+    expect(result.updates).toEqual([]);
 });
