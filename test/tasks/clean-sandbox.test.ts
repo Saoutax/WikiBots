@@ -29,7 +29,7 @@ describe('CleanSandbox', () => {
 
     it('touched 超过 180 分钟时提交编辑', async () => {
         const stub = createApiStub();
-        stub.postWithToken.mockResolvedValue({ data: { result: 'Success' } });
+        stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
         mockPages(stub, [
             {
                 title: TITLE,
@@ -77,7 +77,7 @@ describe('CleanSandbox', () => {
 
     it('touched 缺失时回退到 revisions[0].timestamp', async () => {
         const stub = createApiStub();
-        stub.postWithToken.mockResolvedValue({ data: { result: 'Success' } });
+        stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
         mockPages(stub, [
             {
                 title: TITLE,

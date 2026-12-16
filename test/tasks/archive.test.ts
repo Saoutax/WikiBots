@@ -15,7 +15,7 @@ const mockArchiveExists = (stub: ApiStub, exists: boolean): void => {
     stub.post.mockResolvedValue({
         data: { query: { pages: [exists ? { pageid: 1 } : { missing: true }] } },
     });
-    stub.postWithToken.mockResolvedValue({ data: { result: 'Success' } });
+    stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 };
 
 describe('archiveDiscussion', () => {
