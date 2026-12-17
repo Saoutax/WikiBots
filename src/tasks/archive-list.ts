@@ -116,7 +116,7 @@ const parseListEntries = (content: string): ListEntry[] => {
 const removeListEntries = (content: string, entries: ListEntry[]): string => {
     let result = content;
 
-    for (const { start, end } of [...entries].sort((a, b) => b.start - a.start)) {
+    for (const { start, end } of [...entries].toSorted((a, b) => b.start - a.start)) {
         result = result.slice(0, start) + result.slice(end);
     }
 

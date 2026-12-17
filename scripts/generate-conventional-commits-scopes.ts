@@ -50,7 +50,7 @@ const getScopes = async () => {
     };
 
     await walk(SRC, []);
-    return scopes.sort();
+    return scopes.toSorted();
 };
 
 interface ScopesContext {

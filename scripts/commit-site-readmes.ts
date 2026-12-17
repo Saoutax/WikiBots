@@ -22,7 +22,7 @@ const readLocalReadmes = async (): Promise<ReadmeFile[]> => {
 
     for (const entry of entries
         .filter(item => item.isDirectory())
-        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+        .toSorted((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
         const path = `src/bot/${entry.name}/README.md`;
         try {
             files.push({ path, content: await readFile(resolve(process.cwd(), path), 'utf-8') });

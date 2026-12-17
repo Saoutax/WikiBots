@@ -511,7 +511,7 @@ const hasTemplateComment = (css: string): boolean => {
  * @returns 同步后的样式页内容
  */
 const syncStylePageComment = (css: string, templates: string[]): string => {
-    const list = [...new Set(templates)].sort(),
+    const list = [...new Set(templates)].toSorted(),
         managed = MANAGED_COMMENT.exec(css);
 
     if (managed) {

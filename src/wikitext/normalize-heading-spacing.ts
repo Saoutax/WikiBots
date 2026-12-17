@@ -14,7 +14,7 @@ const normalizeHeadingSpacing = (text: string): string => {
 
     let result = text;
 
-    for (const start of headings.reverse()) {
+    for (const start of headings.toReversed()) {
         let newlines = 0;
         while (start - newlines > 0 && result[start - newlines - 1] === '\n') {
             newlines++;
