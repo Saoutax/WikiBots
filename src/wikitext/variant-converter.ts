@@ -1,9 +1,9 @@
-import OpenCC from 'opencc-js';
+import { Converter } from 'opencc-js';
 
-const fromTW = OpenCC.Converter({ from: 'tw', to: 'cn' }),
-    fromHK = OpenCC.Converter({ from: 'hk', to: 'cn' }),
-    toTW = OpenCC.Converter({ from: 'cn', to: 'tw' }),
-    toHK = OpenCC.Converter({ from: 'cn', to: 'hk' });
+const fromTW = Converter({ from: 'tw', to: 'cn' }),
+    fromHK = Converter({ from: 'hk', to: 'cn' }),
+    toTW = Converter({ from: 'cn', to: 'tw' }),
+    toHK = Converter({ from: 'cn', to: 'hk' });
 
 /**
  * 将输入文字（简体或繁体）转换为 CN / TW / HK 三种变体，以数组形式返回

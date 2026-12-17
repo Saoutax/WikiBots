@@ -200,10 +200,10 @@ const formatSchedule = (crons: string[]): string => {
     }
 
     return [...groups.keys()]
-        .sort((a, b) => weekdaySortValue(a) - weekdaySortValue(b))
+        .toSorted((a, b) => weekdaySortValue(a) - weekdaySortValue(b))
         .map(weekday => {
             const label = weekday === null ? '每天' : `每周${WEEKDAY_NAMES[weekday] ?? ''}`;
-            const list = [...(groups.get(weekday) ?? [])].sort((a, b) => a - b);
+            const list = [...(groups.get(weekday) ?? [])].toSorted((a, b) => a - b);
 
             return `${label} ${list.map(formatMinutes).join(', ')}`;
         })
@@ -217,7 +217,7 @@ const buildSortKey = (crons: string[]): JobTask['sortKey'] => {
         .map(({ weekday, minutes }): [number, number, number] =>
             weekday === null ? [0, 0, minutes] : [1, WEEKDAY_RANK[weekday] ?? 0, minutes],
         )
-        .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+        .toSorted((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
 
     const first = ranked[0];
     if (!first) {
@@ -458,7 +458,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
     const readmes: SiteReadme[] = [];
     const scripts = new Set<string>();
 
-    for (const site of [...sites.keys()].sort()) {
+    for (const site of [...sites.keys()].toSorted()) {
         const records = sites.get(site) ?? [];
         const tasks = records.map((record): JobTask => ({
             site,
@@ -477,7 +477,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
                 parsed =>
                     parsed.scheduled && records.some(record => record.workflow === parsed.fileName),
             )
-            .sort((a, b) => (a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0))
+            .toSorted((a, b) => (a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0))
             .map(parsed => ({ name: parsed.name, fileName: parsed.fileName }));
 
         readmes.push({
@@ -487,7 +487,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
         });
     }
 
-    return { readmes, warnings, scripts: [...scripts].sort() };
+    return { readmes, warnings, scripts: [...scripts].toSorted() };
 };
 
 export { buildSiteReadmes, formatSchedule };

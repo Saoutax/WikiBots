@@ -61,7 +61,7 @@ const redact = (text: string, env: NodeJS.ProcessEnv = process.env): string => {
                 value.length >= 6,
         )
         .map(([, value]) => value!)
-        .sort((a, b) => b.length - a.length);
+        .toSorted((a, b) => b.length - a.length);
 
     for (const secret of secrets) {
         masked = masked.replaceAll(secret, '[REDACTED]');
@@ -356,6 +356,11 @@ const resolveScriptName = (scriptPath = process.argv[1]): string | undefined => 
     return basename(scriptPath).replace(/\.[^.]+$/, '') || undefined;
 };
 
+const nonEmptyTrimmed = (value?: string): string | undefined => {
+    const trimmed = value?.trim();
+    return trimmed && trimmed.length > 0 ? trimmed : undefined;
+};
+
 const resolveRunTitle = (
     sites: Array<SiteAccount['site']>,
     env: NodeJS.ProcessEnv,
@@ -366,10 +371,6 @@ const resolveRunTitle = (
         return `${hostname()}/${script}`;
     }
 
-    const nonEmptyTrimmed = (value?: string): string | undefined => {
-        const trimmed = value?.trim();
-        return trimmed && trimmed.length > 0 ? trimmed : undefined;
-    };
     const workflow = nonEmptyTrimmed(env.GITHUB_WORKFLOW);
     const job = nonEmptyTrimmed(env.GITHUB_JOB);
     return workflow && job ? `${workflow}/${job}` : (workflow ?? job ?? `local/${sites.join(',')}`);

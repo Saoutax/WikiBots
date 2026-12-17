@@ -514,7 +514,7 @@ const parseClosedThreads = (content: string, revid: number, archiveTitle: string
 const removeThreads = (content: string, threads: ThreadInfo[]): string => {
     let discussion = content;
 
-    for (const { start, end } of [...threads].sort((a, b) => b.start - a.start)) {
+    for (const { start, end } of [...threads].toSorted((a, b) => b.start - a.start)) {
         discussion = discussion.slice(0, start) + discussion.slice(end);
     }
 
@@ -529,14 +529,15 @@ const removeThreads = (content: string, threads: ThreadInfo[]): string => {
  * @param threads - 已归档讨论串
  * @param archiveTitle - 当月存档页标题
  */
+const anchorKey = (title: string): string => title.trim().replaceAll(/[ _]+/gu, '_');
+
 const archiveToTalkPages = async (threads: ThreadInfo[], archiveTitle: string): Promise<void> => {
     // 存档采用追加写入；与旧章节或本批其他章节重名时不猜测编号。
     const existing = (await bot.checkExist(archiveTitle))
             ? (await bot.getContent(archiveTitle)).content
             : '',
         archive = [existing, ...threads.map(buildArchiveBlock)].join('\n\n'),
-        counts = new Map<string, number>(),
-        anchorKey = (title: string) => title.trim().replaceAll(/[ _]+/gu, '_');
+        counts = new Map<string, number>();
     for (const heading of Parser.parse(archive).querySelectorAll<Parser.HeadingToken>('heading')) {
         const key = anchorKey(heading.innerText);
         counts.set(key, (counts.get(key) ?? 0) + 1);

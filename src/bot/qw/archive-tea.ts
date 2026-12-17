@@ -125,7 +125,7 @@ const main = async (targets: string[]) => {
             }
         }
 
-        for (const i of removeIndices.reverse()) {
+        for (const i of removeIndices.toReversed()) {
             newDiscussion.sections.splice(i, 1);
         }
 

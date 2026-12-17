@@ -34,7 +34,7 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
         .filter(t => t.name.endsWith('Revdel'))
         .map(t => t.getAbsoluteIndex())
         .filter(idx => idx >= section.startIndex && idx < section.endIndex)
-        .sort((a, b) => a - b);
+        .toSorted((a, b) => a - b);
 
     const positions = [...revdelPositions, section.endIndex];
 

@@ -27,7 +27,9 @@ const readWorkflowFiles = async (): Promise<WorkflowFile[]> => {
         });
     }
 
-    return files.sort((a, b) => (a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0));
+    return files.toSorted((a, b) =>
+        a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0,
+    );
 };
 
 const readExisting = async (path: string) => {

@@ -59,6 +59,10 @@ export default defineConfig({
         'typescript/only-throw-error': 'error',
         'typescript/return-await': ['error', 'in-try-catch'],
         'typescript/require-await': 'error',
+        // 项目大量依赖对 API 响应、JSON 与 wikiparser-node Token 的有意类型断言/泛型返回值
+        'typescript/no-unsafe-type-assertion': 'off',
+        'typescript/no-unsafe-class-instance-assignment': 'off',
+        'typescript/no-unnecessary-type-parameters': 'off',
     },
     overrides: [
         ...(oxlintConfig.overrides ?? []),
@@ -123,6 +127,20 @@ export default defineConfig({
                 'no-restricted-imports': createRestrictedImports({
                     allowSubpaths: true,
                 }),
+            },
+        },
+        {
+            // 副作用导入（如 dotenv/config、类型扩展声明）是有意为之
+            files: ['src/api/config.ts', 'src/types/**/*.d.ts'],
+            rules: {
+                'import/no-unassigned-import': 'off',
+            },
+        },
+        {
+            // 测试中的 mock 辅助函数无需提升作用域
+            files: ['test/**/*.ts'],
+            rules: {
+                'unicorn/consistent-function-scoping': 'off',
             },
         },
         {

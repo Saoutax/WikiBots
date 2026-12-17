@@ -332,7 +332,7 @@ const syncStyleComments = async (
             continue;
         }
 
-        const templates = [...users].filter(title => !SANDBOX_SUBPAGE.test(title)).sort(),
+        const templates = [...users].filter(title => !SANDBOX_SUBPAGE.test(title)).toSorted(),
             next = syncStylePageComment(page.content, templates);
 
         if (next === page.content) {

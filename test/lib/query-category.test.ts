@@ -65,7 +65,7 @@ describe('QueryOps', () => {
             'Category:A',
             'Category:B',
         ]);
-        expect(result.sort()).toEqual(['Page1', 'Page2']);
+        expect(result.toSorted()).toEqual(['Page1', 'Page2']);
     });
 
     it('递归时保留子分类入口，但只返回指定命名空间内的文件', async () => {
