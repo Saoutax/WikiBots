@@ -11,6 +11,7 @@ on:
     - cron: '49 19 * * *' # 03:49 Asia/Shanghai: archiveFileCSD
     - cron: '17 20 * * *' # 04:17 Asia/Shanghai: archiveFAC
     - cron: '49 20 * * *' # 04:49 Asia/Shanghai: lintFix
+    - cron: '37 21 * * *' # 05:37 Asia/Shanghai: isbnNormalise
   workflow_dispatch:
     inputs:
       task:
@@ -214,14 +215,11 @@ jobs:
       - name: Run Script
         run: npx tsx src/bot/qw/lint-fix.ts
 
-  # 说明: 增量规范化主命名空间页面的 ISBN 模板与书源链接（与 lintFix 共用定时触发时段，定时运行时等待 lintFix 结束）
+  # 说明: 增量规范化主命名空间页面的 ISBN 模板与书源链接
   isbnNormalise:
-    needs: lintFix
     if: |
-      !cancelled() && (
-        github.event.schedule == '49 20 * * *' ||
-        github.event.inputs.task == 'isbnNormalise'
-      )
+      github.event.schedule == '37 21 * * *' ||
+      github.event.inputs.task == 'isbnNormalise'
     permissions:
       contents: write
     runs-on: ubuntu-latest
