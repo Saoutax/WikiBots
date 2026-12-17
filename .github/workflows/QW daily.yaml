@@ -22,6 +22,7 @@ on:
           - internalLink-exist
           - nullEdit
           - lintFix
+          - isbnNormalise
           - archiveTEA
           - archiveRFRD
           - archiveRFES
@@ -212,3 +213,24 @@ jobs:
         uses: ./.github/actions/setup-bot
       - name: Run Script
         run: npx tsx src/bot/qw/lint-fix.ts
+
+  # 说明: 增量规范化主命名空间页面的 ISBN 模板与书源链接（与 lintFix 共用定时触发时段，定时运行时等待 lintFix 结束）
+  isbnNormalise:
+    needs: lintFix
+    if: |
+      !cancelled() && (
+        github.event.schedule == '49 20 * * *' ||
+        github.event.inputs.task == 'isbnNormalise'
+      )
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Bot
+        uses: ./.github/actions/setup-bot
+      - name: Run Script
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx tsx src/bot/qw/isbn-normalise.ts
