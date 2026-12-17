@@ -1,5 +1,5 @@
 import type { ApiEditResponse } from 'types-mediawiki-response';
-import type { FexiosFinalContext, MwApiParams } from 'wiki-saikou';
+import { type FexiosFinalContext, MediaWikiApiError, type MwApiParams } from 'wiki-saikou';
 import { BaseApi } from './base';
 
 /** 编辑目标：标题与页面 ID 二选一 */
@@ -35,6 +35,23 @@ interface EditTarget {
 
 type EditParams = PageRef & EditTarget;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const asRecord = (value: unknown): Record<string, unknown> | undefined =>
+    isRecord(value) ? value : undefined;
+
+const safeCode = (value: unknown): string | undefined =>
+    typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/i.test(value) ? value : undefined;
+
+const getHost = (url: string | URL | undefined): string | undefined => {
+    try {
+        return url === undefined ? undefined : new URL(url).hostname;
+    } catch {
+        return undefined;
+    }
+};
+
 /**
  * 统一的页面编辑操作
  */
@@ -44,7 +61,7 @@ class EditOps extends BaseApi {
      * @param params - 编辑参数
      * @returns 编辑响应
      */
-    edit = ({
+    edit = async ({
         title,
         pageid,
         summary,
@@ -77,10 +94,53 @@ class EditOps extends BaseApi {
             ...(notminor ? { notminor: true } : { minor: minor ?? true }),
         };
 
-        return this.api.postWithToken<ApiEditResponse>('csrf', body, {
-            retry: 10,
-            noCache: true,
-        });
+        const fail = (reason: string, code?: string): never => {
+            const host = getHost(this.api.config?.baseURL);
+            const target = title ?? `pageid=${pageid}`;
+            const label = JSON.stringify(
+                target.slice(0, 300).replaceAll(/[\p{C}\p{Zl}\p{Zp}]/gu, '�'),
+            );
+            const message = `MediaWiki edit failed${host ? ` on ${host}` : ''} for ${label}: ${reason}`;
+            console.error(code ? `${message} (${code})` : message);
+            // 调用方可能会记录异常；只保留安全字段，不附带原响应或请求上下文。
+            throw code ? new MediaWikiApiError([{ code, text: message }]) : new Error(message);
+        };
+
+        let response: FexiosFinalContext<ApiEditResponse>;
+        try {
+            response = await this.api.postWithToken<ApiEditResponse>('csrf', body, {
+                retry: 10,
+                noCache: true,
+            });
+        } catch (error) {
+            if (MediaWikiApiError.is(error)) {
+                return fail('API rejected the edit', safeCode(error.code));
+            }
+            return fail('request failed before a successful edit was confirmed');
+        }
+
+        if (response?.response && !response.response.ok) {
+            return fail('HTTP request was unsuccessful');
+        }
+        const data = asRecord(response?.data);
+        if (!data) {
+            return fail('invalid edit response');
+        }
+        if (Object.hasOwn(data, 'error') || Object.hasOwn(data, 'errors')) {
+            const errors: readonly unknown[] = Array.isArray(data.errors) ? data.errors : [];
+            const code = [data.error, ...errors]
+                .map(error => safeCode(asRecord(error)?.code))
+                .find(value => value !== undefined);
+            return fail('API rejected the edit', code);
+        }
+        const edit = asRecord(data.edit);
+        if (!edit || typeof edit.result !== 'string') {
+            return fail('invalid edit response');
+        }
+        if (edit.result !== 'Success') {
+            return fail('API returned an unsuccessful edit result', safeCode(edit.code));
+        }
+        return response;
     };
 }
 
