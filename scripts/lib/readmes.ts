@@ -141,27 +141,27 @@ interface Badge {
  */
 const parseCron = (cron: string): CronTime[] => {
     if (cron.trim().split(/\s+/).length !== 5) {
-        throw new Error(`cron 需要 5 个字段：${cron}`);
+        throw new Error(`Cron expression must have 5 fields: ${cron}`);
     }
 
     const { fields } = CronExpressionParser.parse(cron);
     if (!fields.dayOfMonth.isWildcard || !fields.month.isWildcard) {
-        throw new Error(`不支持指定日期或月份的 cron：${cron}`);
+        throw new Error(`Specific day-of-month or month is not supported in cron: ${cron}`);
     }
     if (fields.minute.isWildcard || fields.minute.values.length !== 1) {
-        throw new Error(`分钟只支持单个整数：${cron}`);
+        throw new Error(`Minute field only supports a single integer: ${cron}`);
     }
     if (fields.hour.isWildcard) {
-        throw new Error(`小时不支持通配符：${cron}`);
+        throw new Error(`Hour field does not support wildcards: ${cron}`);
     }
     if (!fields.dayOfWeek.isWildcard && fields.dayOfWeek.values.length !== 1) {
-        throw new Error(`星期只支持单个整数或 *：${cron}`);
+        throw new Error(`Day-of-week field only supports a single integer or *: ${cron}`);
     }
 
     const minute = fields.minute.values[0]!;
     const rawWeekday = fields.dayOfWeek.values[0];
     if (!fields.dayOfWeek.isWildcard && typeof rawWeekday !== 'number') {
-        throw new Error(`星期只支持单个整数或 *：${cron}`);
+        throw new Error(`Day-of-week field only supports a single integer or *: ${cron}`);
     }
     const weekday = fields.dayOfWeek.isWildcard ? null : Number(rawWeekday) % 7;
 
@@ -285,10 +285,12 @@ const readDescription = (
 
     const unique = [...new Set(comments.flatMap(extractDescriptionLines))];
     if (unique.length === 0) {
-        throw new Error(`${fileName} → ${jobName}：缺少 "# 说明: " 注释`);
+        throw new Error(`${fileName} -> ${jobName}: missing "# 说明: " comment.`);
     }
     if (unique.length > 1) {
-        throw new Error(`${fileName} → ${jobName}：存在多条不同的 "# 说明: " 注释`);
+        throw new Error(
+            `${fileName} -> ${jobName}: multiple conflicting "# 说明: " comments found.`,
+        );
     }
 
     return unique[0]!;
@@ -317,13 +319,13 @@ const readScript = (definition: JobDefinition, fileName: string, jobName: string
         return undefined;
     }
     if (paths.length > 1) {
-        throw new Error(`${fileName} → ${jobName}：一个 job 运行了多个站点脚本`);
+        throw new Error(`${fileName} -> ${jobName}: job runs multiple site scripts.`);
     }
 
     const path = paths[0]!;
     const match = SCRIPT_PATH_PATTERN.exec(path);
     if (!match) {
-        throw new Error(`${fileName} → ${jobName}：无法解析脚本路径 ${path}`);
+        throw new Error(`${fileName} -> ${jobName}: unable to parse script path ${path}.`);
     }
 
     return { path, site: match[1]!, task: match[2]! };
@@ -332,7 +334,7 @@ const readScript = (definition: JobDefinition, fileName: string, jobName: string
 const parseWorkflow = ({ fileName, raw }: WorkflowFile): ParsedWorkflow => {
     const yamlDoc = parseDocument(raw);
     if (yamlDoc.errors.length > 0) {
-        throw new Error(`${fileName}：YAML 解析失败：${yamlDoc.errors[0]?.message ?? ''}`);
+        throw new Error(`${fileName}: YAML parse error: ${yamlDoc.errors[0]?.message ?? ''}`);
     }
 
     const doc = WorkflowDocSchema.parse(yamlDoc.toJS() ?? {});
@@ -366,7 +368,7 @@ const parseWorkflow = ({ fileName, raw }: WorkflowFile): ParsedWorkflow => {
 
         const jobEntry = jobPairs.get(jobName);
         if (!jobEntry) {
-            throw new Error(`${fileName} → ${jobName}：没有找到 job 定义`);
+            throw new Error(`${fileName} -> ${jobName}: job definition not found.`);
         }
 
         jobs.push({
@@ -424,7 +426,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
             for (const cron of record.crons) {
                 if (!parsed.schedule.includes(cron)) {
                     warnings.push(
-                        `${record.workflow} → ${record.task}：cron "${cron}" 未出现在 on.schedule 中`,
+                        `${record.workflow} -> ${record.task}: cron "${cron}" is not declared in on.schedule.`,
                     );
                 }
             }
@@ -437,7 +439,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
             }
             if (existing.description !== record.description) {
                 throw new Error(
-                    `${key}：${existing.workflow} 与 ${record.workflow} 的说明注释不一致`,
+                    `${key}: conflicting description comments between ${existing.workflow} and ${record.workflow}.`,
                 );
             }
             for (const cron of record.crons) {

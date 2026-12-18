@@ -1,6 +1,6 @@
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { archiveDiscussion } from '@/tasks';
@@ -330,7 +330,7 @@ const buildDestinationBlock = ({ title, body }: ThreadInfo, archiveTitle: string
 const resolveOldid = async (target: string, { subject, cutoff }: ActionInfo) => {
     const talk = subject && deriveTalkPage(subject);
     if (!subject || !talk || !sameTitle(talk, target) || !cutoff) {
-        console.log(`Skip oldid for ${target}: unconfirmed subject or closing time.`);
+        logger.info(`Skipped oldid for ${target}: unconfirmed subject or closing time.`);
         return undefined;
     }
     const { data } = await api.post<{
@@ -353,7 +353,7 @@ const resolveOldid = async (target: string, { subject, cutoff }: ActionInfo) => 
         throw new Error(`Failed to read revisions for ${subject}`);
     }
     if (page.missing || page.revisions?.length === 0) {
-        console.log(`Skip oldid for ${target}: no revision at closing time.`);
+        logger.info(`Skipped oldid for ${target}: no revision at closing time.`);
         return undefined;
     }
     const id = page.revisions?.[0]?.revid;
@@ -451,7 +451,7 @@ const parseClosedThreads = (content: string, revid: number, archiveTitle: string
         const title = heading.innerText.trim();
 
         if (title === CLAIM_HEADING) {
-            console.log(`Skip ${title}: claim section.`);
+            logger.info(`Skipped ${title}: claim section.`);
             continue;
         }
 
@@ -463,7 +463,7 @@ const parseClosedThreads = (content: string, revid: number, archiveTitle: string
             hasBottom = findTemplates(sectionRoot, 'archive bottom').length > 0;
 
         if (!archiveTop || !hasBottom) {
-            console.log(`Skip ${title}: not closed.`);
+            logger.info(`Skipped ${title}: not closed.`);
             continue;
         }
 
@@ -498,7 +498,7 @@ const parseClosedThreads = (content: string, revid: number, archiveTitle: string
             body: buildBody(text),
         });
 
-        console.log(`Archive ${title}: ${filtered.join(', ') || 'no target page'}.`);
+        logger.info(`Queued for archive: ${title} (${filtered.join(', ') || 'no target page'}).`);
     }
 
     return threads;
@@ -574,7 +574,7 @@ const archiveToTalkPages = async (threads: ThreadInfo[], archiveTitle: string): 
 
         for (const thread of group) {
             if (updated.includes(thread.body)) {
-                console.log(`Skip ${target}: ${thread.title} already archived.`);
+                logger.info(`Skipped ${target}: ${thread.title} already archived.`);
                 continue;
             }
 
@@ -599,7 +599,7 @@ const archiveToTalkPages = async (threads: ThreadInfo[], archiveTitle: string): 
             }
 
             if (!thread.action) {
-                console.log(`Skip Article history for ${thread.title}: unknown type or result.`);
+                logger.info(`Skipped Article history for ${thread.title}: unknown type or result.`);
             }
 
             updated = await updateArticleHistory(target, updated, thread.action);
@@ -624,7 +624,7 @@ const archiveToTalkPages = async (threads: ThreadInfo[], archiveTitle: string): 
             ...(revid !== undefined ? { baserevid: revid } : {}),
         });
 
-        console.log(`Write ${target}: ${blocks.length} threads.`);
+        logger.success(`Wrote ${pluralize(blocks.length, 'thread')} to ${target}.`);
     }
 };
 
@@ -638,7 +638,7 @@ const archiveToTalkPages = async (threads: ThreadInfo[], archiveTitle: string): 
                 threads = parseClosedThreads(content, revid, archiveTitle);
 
             if (threads.length === 0) {
-                console.log('No threads need to be archived.');
+                logger.info('No threads need to be archived.');
                 return;
             }
 
@@ -653,7 +653,7 @@ const archiveToTalkPages = async (threads: ThreadInfo[], archiveTitle: string): 
                 baserevid: revid,
             });
 
-            console.log(`Archived ${threads.length} threads.`);
+            logger.success(`Archived ${pluralize(threads.length, 'thread')}.`);
         },
         true,
     );

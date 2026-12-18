@@ -1,7 +1,7 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
 import { vjpapi as api } from '@/api';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance, splitAndJoin } from '@/lib';
 import { run } from '@/runner';
 import { variantConverter } from '@/wikitext';
@@ -22,7 +22,9 @@ const normalize = (title: string) => Parser.normalizeTitle(title).title;
             const original = await bot.queryCategory('Category:尚未清空的已重定向分类', false, [
                 'subcat',
             ]);
-            console.log(`Found ${original.length} unemptied redirected category(s).`);
+            logger.info(
+                `Found ${pluralize(original.length, 'non-empty redirected category', 'non-empty redirected categories')}.`,
+            );
             const limiter = createRateLimiter();
 
             for (const titles of splitAndJoin(original)) {
@@ -45,7 +47,9 @@ const normalize = (title: string) => Parser.normalizeTitle(title).title;
                         names = new Set(variantConverter(from).map(normalize)),
                         edits: Array<{ title: string; text: string; revid: number }> = [];
 
-                    console.log(`[[${from}]] → [[${to}]]：${pages.length} 个页面`);
+                    logger.info(
+                        `Category redirect [[${from}]] -> [[${to}]]: ${pluralize(pages.length, 'page')}.`,
+                    );
 
                     for (const [title, { content, revid }] of Object.entries(pageContent)) {
                         const root = Parser.parse(content),
@@ -60,7 +64,9 @@ const normalize = (title: string) => Parser.normalizeTitle(title).title;
                     }
 
                     if (pages.length > 0 && edits.length === 0) {
-                        console.log(`未找到需修复的分类链接（可能由模板引入）：[[${from}]]`);
+                        logger.warn(
+                            `No direct category links found to fix for [[${from}]] (likely transcluded via a template).`,
+                        );
                     }
 
                     await limiter.map(edits, async ({ title, text, revid }) => {
@@ -71,7 +77,7 @@ const normalize = (title: string) => Parser.normalizeTitle(title).title;
                             summary: `修复分类重定向：[[${from}]] → [[${to}]]`,
                             tags: 'Bot',
                         });
-                        console.log(`${title}: ${from} → ${to}`);
+                        logger.success(`Updated category redirect on ${title}: ${from} -> ${to}.`);
                     });
                 }
             }

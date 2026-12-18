@@ -1,5 +1,5 @@
 import { vjpapi as api } from '@/api';
-import { dayjs, type Dayjs } from '@/infra';
+import { dayjs, type Dayjs, logger, pluralize } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 
@@ -52,7 +52,9 @@ const getRecentChanges = async (
             end = now.subtract(30, 'day').toISOString();
 
         const users = await getRecentChanges(start, end);
-        console.log(`Collected ${users.size} active user(s) in last 30 days (${end} ~ ${start}).`);
+        logger.info(
+            `Collected ${pluralize(users.size, 'active user')} in the last 30 days (${end} ~ ${start}).`,
+        );
 
         let text = '* 本页面是由[[U:MisakaNetwork|机器人]]生成的活跃用户近30日内编辑统计。\n';
         text += '* 不包含机器人用户组与通过[[Special:ReplaceText|替换文本]]进行的编辑。\n';
@@ -72,6 +74,6 @@ const getRecentChanges = async (
             tags: 'Bot',
             nocreate: true,
         });
-        console.log('Updated: Vocawiki:活跃用户编辑报告.');
+        logger.success('Updated Vocawiki:活跃用户编辑报告.');
     });
 })();

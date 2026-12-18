@@ -1,6 +1,6 @@
 import { MediaWikiApiError, WikiSaikouError } from 'wiki-saikou';
 import { qwapi as api } from '@/api';
-import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 import { normaliseIsbnInWikitext } from '@/wikitext';
@@ -65,7 +65,7 @@ const saveEdit = async (edit: NonNullable<ReturnType<typeof prepareEdit>>) => {
             ? new MediaWikiApiError(errors)
             : new Error(`Edit failed: ${edit.title}`);
     }
-    console.log(`Done: ${edit.title} (${edit.summary})`);
+    logger.success(`Normalized ISBNs on ${edit.title} (${edit.summary}).`);
 };
 
 (async () => {
@@ -78,7 +78,7 @@ const saveEdit = async (edit: NonNullable<ReturnType<typeof prepareEdit>>) => {
 
             const titles = await getRecentPages(rcstart, rcend);
             if (titles.length === 0) {
-                console.log(`Window ${rcend} ~ ${rcstart}: no recent changes.`);
+                logger.info(`Window ${rcend} ~ ${rcstart}: no recent changes.`);
                 await updateTimeData(taskName, rcstart);
                 return;
             }
@@ -87,15 +87,15 @@ const saveEdit = async (edit: NonNullable<ReturnType<typeof prepareEdit>>) => {
             const edits = titles.flatMap(title => {
                 const page = pageContent[title];
                 if (!page) {
-                    console.warn(`Missing page: ${title}`);
+                    logger.warn(`Skipped missing page: ${title}.`);
                     return [];
                 }
                 const edit = prepareEdit(title, page);
                 return edit ? [edit] : [];
             });
 
-            console.log(
-                `Window ${rcend} ~ ${rcstart}: queried ${titles.length} page(s), ${edits.length} page(s) to edit.`,
+            logger.info(
+                `Window ${rcend} ~ ${rcstart}: queried ${pluralize(titles.length, 'page')}, found ${pluralize(edits.length, 'page')} to edit.`,
             );
 
             const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
@@ -120,13 +120,16 @@ const saveEdit = async (edit: NonNullable<ReturnType<typeof prepareEdit>>) => {
                             }
                         }
                     } catch (error) {
-                        console.error(`Failed: ${title}`, error);
+                        logger.error(`Failed to update ${title}:`, error);
                         failures.push(error);
                     }
                 }),
             );
             if (failures.length > 0) {
-                throw new AggregateError(failures, `${failures.length} ISBN edit(s) failed`);
+                throw new AggregateError(
+                    failures,
+                    `Failed ${pluralize(failures.length, 'ISBN edit')}.`,
+                );
             }
             await updateTimeData(taskName, rcstart);
         },

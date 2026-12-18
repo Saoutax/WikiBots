@@ -241,11 +241,13 @@ it('存档已结案讨论串，移除提名模板并补写 Article history', asy
     expect(discussion.text).toBe(DISCUSSION);
     expect(discussion.baserevid).toBe(MAIN_REVID);
 
-    expect(console.log).toHaveBeenCalledWith('Archive 条目甲: Talk:条目甲.');
-    expect(console.log).toHaveBeenCalledWith('Archive 条目丙: no target page.');
-    expect(console.log).toHaveBeenCalledWith('Skip 进行中: not closed.');
-    expect(console.log).toHaveBeenCalledWith('Skip 第一批特色条目认领: claim section.');
-    expect(console.log).toHaveBeenCalledWith('Archived 3 threads.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('Queued for archive: 条目甲 (Talk:条目甲).');
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        'Queued for archive: 条目丙 (no target page).',
+    );
+    expect(runtime.logger.info).toHaveBeenCalledWith('Skipped 进行中: not closed.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('Skipped 第一批特色条目认领: claim section.');
+    expect(runtime.logger.success).toHaveBeenCalledWith('Archived 3 threads.');
 });
 
 it('存档页已存在时追加，支持繁体存檔至与无链接的重选类型', async () => {
@@ -293,7 +295,7 @@ it('没有已结案讨论串时不产生编辑', async () => {
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
-    expect(console.log).toHaveBeenCalledWith('No threads need to be archived.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('No threads need to be archived.');
 });
 
 it('空存档至与无法判定的类型只写当月存档页', async () => {
@@ -330,7 +332,9 @@ it('目标页已包含讨论串正文时不重复写入', async () => {
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
     expect(stub.postWithToken.mock.calls[0]![1].title).toBe(ARCHIVE_TITLE);
-    expect(console.log).toHaveBeenCalledWith('Skip Talk:条目甲: 条目甲 already archived.');
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        'Skipped Talk:条目甲: 条目甲 already archived.',
+    );
 });
 
 it('同一目标页的两条讨论串合并写入并依次续号', async () => {
@@ -401,8 +405,8 @@ it('无法判定评选类型时仍存档讨论串但不写 Article history', asy
         `== 无类型 ==\n{{移动自|${ARCHIVE_TITLE}#无类型}}\n{{Archive top|status=+|result=当选。}}\n{{Archive bottom}}\n`,
     );
     expect(page.text).not.toContain('Article history');
-    expect(console.log).toHaveBeenCalledWith(
-        'Skip Article history for 无类型: unknown type or result.',
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        'Skipped Article history for 无类型: unknown type or result.',
     );
 });
 

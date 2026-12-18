@@ -1,7 +1,7 @@
 import type { ApiQueryResponseWithResult, InfoPage } from 'types-mediawiki-response';
 import type { MwApiParams } from 'wiki-saikou';
 import { zhapi as api } from '@/api';
-import { delay } from '@/infra';
+import { delay, logger, pluralize } from '@/infra';
 import { BotInstance, type PageContent, splitAndJoin } from '@/lib';
 import { run } from '@/runner';
 import {
@@ -34,6 +34,13 @@ const SUMMARIES = {
     remove: '移除{{[[T:TemplateStyles|TemplateStyles]]}}标记',
     comment: '更新模板样式表使用情况',
 } as const;
+
+const ACTION_LABELS: Record<Action, string> = {
+    add: 'added marker',
+    sync: 'synced marker',
+    remove: 'removed marker',
+    comment: 'updated style comment',
+};
 
 type Action = keyof typeof SUMMARIES;
 type PageInfo = InfoPage;
@@ -188,7 +195,7 @@ const createEditStats = (): EditStats => {
         edit: async (title, text, baserevid, action) => {
             if (DRY_RUN) {
                 stats.planned++;
-                console.log(`[dry-run] ${action} ${title}: ${text.split('\n')[0]}`);
+                logger.info(`[dry-run] Would ${action} ${title}: ${text.split('\n')[0]}`);
                 return;
             }
 
@@ -202,11 +209,11 @@ const createEditStats = (): EditStats => {
                 });
                 stats.edited++;
                 stats.counts[action] = (stats.counts[action] ?? 0) + 1;
-                console.log(`√ ${title}`);
+                logger.success(`Updated ${title} (${ACTION_LABELS[action]}).`);
             } catch (error) {
                 stats.failed.push(title);
-                console.error(
-                    `× ${title}: ${error instanceof Error ? error.message : String(error)}`,
+                logger.error(
+                    `Failed to update ${title}: ${error instanceof Error ? error.message : String(error)}`,
                 );
             }
 
@@ -378,17 +385,23 @@ const syncStyleComments = async (
             await syncStyleComments(pageContents, managedStylePages, stats);
 
             const detail = Object.entries(stats.counts)
-                .map(([action, count]) => `${SUMMARIES[action as Action]} ${count}`)
-                .join('，');
+                .map(([action, count]) => `${ACTION_LABELS[action as Action]}: ${count}`)
+                .join(', ');
 
-            console.log(
-                DRY_RUN
-                    ? `完成：候选 ${titles.length}，计划 ${stats.planned}，跳过 ${stats.skipped}，失败 ${stats.failed.length}。`
-                    : `完成：候选 ${titles.length}，编辑 ${stats.edited}（${detail || '无'}），跳过 ${stats.skipped}，失败 ${stats.failed.length}。`,
-            );
+            if (DRY_RUN) {
+                logger.info(
+                    `Dry run completed: ${titles.length} candidates, ${stats.planned} planned, ${stats.skipped} skipped, ${stats.failed.length} failed.`,
+                );
+            } else {
+                logger.success(
+                    `Completed: ${titles.length} candidates, ${stats.edited} edited (${detail || 'none'}), ${stats.skipped} skipped, ${stats.failed.length} failed.`,
+                );
+            }
 
             if (stats.failed.length > 0) {
-                throw new Error(`以下页面编辑失败：${stats.failed.join('、')}`);
+                throw new Error(
+                    `Failed to edit ${pluralize(stats.failed.length, 'page')}: ${stats.failed.join(', ')}.`,
+                );
             }
         },
         true,

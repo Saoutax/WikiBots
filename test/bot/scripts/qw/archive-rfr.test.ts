@@ -140,8 +140,10 @@ it('只编辑存在到期 h4 段的目标页，其余目标不编辑', async () 
     const editedTitles = stub.postWithToken.mock.calls.map(([, body]) => body.title);
     expect(editedTitles).toEqual([ARCHIVE_TITLE, EDITED_TARGET]);
 
-    expect(console.log).toHaveBeenCalledWith(`Successfully archived 1 threads in ${EDITED_TARGET}`);
-    expect(console.log).toHaveBeenCalledWith(`No threads need to be archived in ${TARGETS[1]!}`);
+    expect(runtime.logger.success).toHaveBeenCalledWith(`Archived 1 thread in ${EDITED_TARGET}.`);
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        `No threads need to be archived in ${TARGETS[1]!}.`,
+    );
 });
 
 it('某个目标页读取正文失败时记录日志并继续处理其他目标', async () => {
@@ -152,7 +154,7 @@ it('某个目标页读取正文失败时记录日志并继续处理其他目标'
 
     // 错误在脚本内部捕获，不会冒泡到 run()
     expect(result.errors).toEqual([]);
-    expect(console.log).toHaveBeenCalledWith(
+    expect(runtime.logger.error).toHaveBeenCalledWith(
         `Failed to archive ${FAILING_TARGET}: Error: network failure`,
     );
 
@@ -165,7 +167,7 @@ it('某个目标页读取正文失败时记录日志并继续处理其他目标'
     const editedTitles = stub.postWithToken.mock.calls.map(([, body]) => body.title);
     expect(editedTitles).toEqual([ARCHIVE_TITLE, EDITED_TARGET]);
     expect(editedTitles).not.toContain(FAILING_TARGET);
-    expect(console.log).toHaveBeenCalledWith(`Successfully archived 1 threads in ${EDITED_TARGET}`);
+    expect(runtime.logger.success).toHaveBeenCalledWith(`Archived 1 thread in ${EDITED_TARGET}.`);
 });
 
 it('存档页已存在时追加到期内容', async () => {

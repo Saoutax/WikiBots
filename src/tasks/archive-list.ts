@@ -1,6 +1,6 @@
 import type { MediaWikiApi } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { getLatestTimestamp } from '@/wikitext';
 import { archiveDiscussion } from './archive';
@@ -136,10 +136,10 @@ const archiveList = async (
     const bot = new BotInstance(api);
     const { content, revid } = await bot.getContent(target);
     const entries = parseListEntries(content);
-    console.log(`Checking ${target} (${entries.length} entries)...`);
+    logger.start(`Checking ${target} (${pluralize(entries.length, 'entry', 'entries')})...`);
 
     if (entries.length === 0) {
-        console.log('No entries found.');
+        logger.info('No entries found.');
         return;
     }
 
@@ -150,32 +150,34 @@ const archiveList = async (
         const firstLine = entry.text.split('\n')[0]!;
         const reported = getReportedTitle(firstLine, entry.links)?.trim();
         if (!reported) {
-            console.log(`Skip entry without target: ${firstLine}`);
+            logger.info(`Skipped entry without target: ${firstLine}.`);
             continue;
         }
 
         const timestamp = getLatestTimestamp(entry.text);
         if (!timestamp || currentTime.utc().diff(timestamp, 'day') < days) {
-            console.log(`Skip ${reported}: latest comment is less than ${days} days old.`);
+            logger.info(
+                `Skipped ${reported}: latest comment is less than ${pluralize(days, 'day')} old.`,
+            );
             continue;
         }
 
         try {
             if (await bot.checkExist(reported)) {
-                console.log(`Skip ${reported}: still exists.`);
+                logger.info(`Skipped ${reported}: target still exists.`);
                 continue;
             }
         } catch (error) {
-            console.log(`Skip ${reported}: failed to check: ${String(error)}`);
+            logger.warn(`Skipped ${reported}: failed to check existence (${String(error)}).`);
             continue;
         }
 
-        console.log(`Archive ${reported}: target no longer exists.`);
+        logger.info(`Queued for archive: ${reported} (target no longer exists).`);
         archiveEntries.push(entry);
     }
 
     if (archiveEntries.length === 0) {
-        console.log('No entries need to be archived.');
+        logger.info('No entries need to be archived.');
         return;
     }
 
@@ -193,7 +195,7 @@ const archiveList = async (
         summary: '[Bot] 存档讨论',
         baserevid: revid,
     });
-    console.log(`Archived ${archiveEntries.length} entries.`);
+    logger.success(`Archived ${pluralize(archiveEntries.length, 'entry', 'entries')}.`);
 };
 
 export { archiveList, parseListEntries, removeListEntries };

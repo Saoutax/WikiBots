@@ -98,7 +98,9 @@ describe('checkRemoteSync', () => {
         expect(formatRemoteSyncOutput(result)).toEqual({
             exitCode: 0,
             level: 'warn',
-            lines: ['[remote-sync] 跳过远程同步检查（连接超时），已放行本次提交。'],
+            lines: [
+                '[remote-sync] Skipped remote sync check (connection timed out); allowing commit.',
+            ],
         });
     });
 

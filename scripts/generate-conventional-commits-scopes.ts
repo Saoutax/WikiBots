@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { applyEdits, findNodeAtLocation, getNodeValue, modify, parseTree } from 'jsonc-parser';
 import { Octokit } from 'octokit';
+import { logger } from '@/infra';
 import { isSourceFile, resolvePrefix, scopesChanged } from './lib/scopes';
 
 const octokit = new Octokit({
@@ -107,11 +108,11 @@ const commitScopes = async (raw: string, newScopes: string[]) => {
     const scopes = await getScopes();
 
     if (!scopesChanged(oldScopes, scopes)) {
-        console.log('No changes in scopes, skipping commit.');
+        logger.info('No changes in scopes; skipping commit.');
         return;
     }
 
     await commitScopes(raw, scopes);
 
-    console.log('Updated conventionalCommits.scopes and committed.');
+    logger.success('Updated conventionalCommits.scopes and committed.');
 })();

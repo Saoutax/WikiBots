@@ -3,7 +3,7 @@ import pMap from 'p-map';
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
 import { cmapi, zhapi } from '@/api';
-import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 
@@ -132,7 +132,7 @@ const addTemplate = async (file: string, pageName: string): Promise<void> => {
         tags: 'Bot',
     });
 
-    console.log(`${file}已标记。`);
+    logger.success(`Marked file with non-linked usage template: ${file}.`);
 };
 
 (async () => {
@@ -149,19 +149,19 @@ const addTemplate = async (file: string, pageName: string): Promise<void> => {
             const pages = await getPages(rcstart, rcend);
             const fileList = await matchFiles(pages);
             const needMark = await notInCat([...fileList.keys()], '非链入使用的文件');
-            console.log(
-                `Window ${rcend ?? 'initial'} ~ ${rcstart}: ${pages.length} candidate page(s), ${fileList.size} matched file(s), ${needMark.length} to mark.`,
+            logger.info(
+                `Window ${rcend ?? 'initial'} ~ ${rcstart}: scanned ${pluralize(pages.length, 'candidate page')}, matched ${pluralize(fileList.size, 'file')}, ${needMark.length} to mark.`,
             );
             const limiter = createRateLimiter();
 
             await limiter.map(needMark, async file => {
                 await addTemplate(file, fileList.get(file)!);
             });
-            console.log(
-                needMark.length > 0
-                    ? `Completed: marked ${needMark.length} file(s).`
-                    : 'No files need to be marked.',
-            );
+            if (needMark.length > 0) {
+                logger.success(`Completed: marked ${pluralize(needMark.length, 'file')}.`);
+            } else {
+                logger.info('No files need to be marked.');
+            }
 
             await updateTimeData('markImg', rcstart);
         },

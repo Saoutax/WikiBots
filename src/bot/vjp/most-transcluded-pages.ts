@@ -1,4 +1,5 @@
 import { vjpapi as api } from '@/api';
+import { logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -73,8 +74,8 @@ const bot = new BotInstance(api);
             count++;
         }
         text += '|}\n\n[[Category:Vocawiki数据报告]]';
-        console.log(
-            `Queried ${results.length} most-transcluded page(s), ${count - 1} with >100 transclusions.`,
+        logger.info(
+            `Queried ${pluralize(results.length, 'most-transcluded page')}, ${count - 1} with more than 100 transclusions.`,
         );
 
         await bot.edit({
@@ -84,7 +85,6 @@ const bot = new BotInstance(api);
             notminor: true,
             tags: 'Bot',
         });
-        console.log('Updated: Vocawiki:高引用量页面保护数据 (pageid=63794).');
-        console.log('Done.');
+        logger.success('Updated Vocawiki:高引用量页面保护数据 (pageid=63794).');
     });
 })();

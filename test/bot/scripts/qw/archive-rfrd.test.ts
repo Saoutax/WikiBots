@@ -143,7 +143,9 @@ it('没有到期提报时不编辑', async () => {
     expect(stub.post).toHaveBeenCalledWith(
         expect.objectContaining({ prop: 'revisions', titles: TARGET }),
     );
-    expect(console.log).toHaveBeenCalledWith('No threads need to be archived.');
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        `No requests need to be archived in ${TARGET}.`,
+    );
 });
 
 it('存档页已存在时追加内容而不是重建', async () => {

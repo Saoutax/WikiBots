@@ -126,7 +126,7 @@ it('归档状态在白名单内且已满 3 天的申请段', async () => {
     expect(discussionCall[1].summary).toBe('[Bot] 存档讨论');
     expect(discussionCall[2]).toEqual({ retry: 10, noCache: true });
 
-    expect(console.log).toHaveBeenCalledWith('Successfully archived.');
+    expect(runtime.logger.success).toHaveBeenCalledWith(`Archived 1 request from ${TARGET}.`);
 });
 
 it('存档页已存在时追加到期内容而不是重建', async () => {
@@ -160,5 +160,7 @@ it('没有到期申请段时不编辑', async () => {
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
     expect(stub.post).toHaveBeenCalledTimes(1);
-    expect(console.log).toHaveBeenCalledWith('No threads need to be archived.');
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        `No requests need to be archived in ${TARGET}.`,
+    );
 });

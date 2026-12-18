@@ -4,7 +4,7 @@ import type {
     ApiQueryResponseWithResult,
 } from 'types-mediawiki-response';
 import { uewapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { parsedToString, parseThread } from '@/wikitext';
@@ -20,7 +20,9 @@ const bot = new BotInstance(api);
 
             const currentThread = parseThread(content);
             const { sections } = currentThread;
-            console.log(`Checking 地球联合百科讨论:会议大厅 (${sections.length} threads)...`);
+            logger.start(
+                `Checking 地球联合百科讨论:会议大厅 (${pluralize(sections.length, 'thread')})...`,
+            );
 
             let archive = '';
             let archivedCount = 0;
@@ -29,7 +31,7 @@ const bot = new BotInstance(api);
                 if (cutoff.diff(lastComment, 'day') >= 5) {
                     archive += `${section.thread}\n`;
                     archivedCount++;
-                    console.log(`Need archive: ${section.title}`);
+                    logger.info(`Queued thread for archive: ${section.title}.`);
                     return false;
                 }
                 return true;
@@ -49,7 +51,7 @@ const bot = new BotInstance(api);
                     const saved = await bot.getContent(archiveTitle);
                     if (saved.content.trimEnd() !== archive.trimEnd()) {
                         throw new Error(
-                            `存档内容不一致：${archiveTitle}。请人工核对并保留新增回复，将旧存档移至备份页后于月初重试。`,
+                            `Archive content mismatch for ${archiveTitle}. Please review manually, preserve any new replies, move the old archive to a backup page, and retry at the start of the month.`,
                         );
                     }
                 } else {
@@ -69,7 +71,7 @@ const bot = new BotInstance(api);
                         watchlist: 'nochange',
                     });
                     if (data.edit?.result !== 'Success') {
-                        throw new Error(`存档创建失败：${archiveTitle}`);
+                        throw new Error(`Failed to create archive page: ${archiveTitle}.`);
                     }
                 }
 
@@ -89,7 +91,9 @@ const bot = new BotInstance(api);
                     !protect.protections?.some(entry => entry.edit === 'sysop') ||
                     !protect.protections.some(entry => entry.move === 'sysop')
                 ) {
-                    throw new Error(`未确认存档保护：${archiveTitle}`);
+                    throw new Error(
+                        `Failed to confirm protection on archive page: ${archiveTitle}.`,
+                    );
                 }
                 // 保护本身可产生空修订，故重新核对实际内容而非比较修订号。
                 const { data: verified } = await api.post<ApiQueryResponseWithResult>(
@@ -106,7 +110,9 @@ const bot = new BotInstance(api);
                     page?.title !== archiveTitle ||
                     page.revisions?.[0]?.content?.trimEnd() !== archive.trimEnd()
                 ) {
-                    throw new Error(`保护后存档内容校验失败：${archiveTitle}`);
+                    throw new Error(
+                        `Archive content verification failed after protection: ${archiveTitle}.`,
+                    );
                 }
 
                 const { data } = await bot.edit({
@@ -118,15 +124,17 @@ const bot = new BotInstance(api);
                     tags: 'Bot',
                 });
                 if (data.edit?.result !== 'Success') {
-                    throw new Error('会议大厅更新失败');
+                    throw new Error('Failed to update 地球联合百科讨论:会议大厅.');
                 }
-                console.log(`Archived ${archivedCount} thread(s) to ${archiveTitle}.`);
-                console.log('Protect success.');
+                logger.success(
+                    `Archived ${pluralize(archivedCount, 'thread')} to ${archiveTitle}.`,
+                );
+                logger.success(`Protected archive page: ${archiveTitle}.`);
             } else {
-                console.log('No thread need archive.');
+                logger.info('No threads need to be archived.');
             }
         } else {
-            console.log('Not archive day, skipped.');
+            logger.info('Today is not an archive day; skipping.');
         }
     });
 })();

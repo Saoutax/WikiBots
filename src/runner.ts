@@ -1,6 +1,6 @@
 import type { MediaWikiApi } from 'wiki-saikou';
 import { Login, type SiteAccount } from '@/api';
-import { startLogCapture } from '@/infra';
+import { logger, startLogCapture } from '@/infra';
 import { notifyRun } from '@/notify';
 
 interface BotTarget {
@@ -26,7 +26,7 @@ const run = async (
     const startedAt = Date.now();
     let ok = true;
 
-    console.log(`Start time: ${new Date().toISOString()}`);
+    logger.start(`Task started at ${new Date().toISOString()}.`);
 
     try {
         for (const { api, site, account = 'bot' } of list) {
@@ -35,12 +35,11 @@ const run = async (
         await task();
     } catch (error) {
         ok = false;
-        console.error(`Failed to run task on ${list.map(({ site }) => site).join(', ')}:`);
-        console.error(error);
+        logger.error(`Failed to run task on ${list.map(({ site }) => site).join(', ')}:`, error);
         process.exitCode = 1;
     } finally {
         try {
-            console.log(`End time: ${new Date().toISOString()}`);
+            logger.info(`Task finished at ${new Date().toISOString()}.`);
             if (notify || !ok) {
                 await notifyRun({
                     ok,

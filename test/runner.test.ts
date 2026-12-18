@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import config from '@/api/config';
+import { logger } from '@/infra/logger';
 import { notifyRun } from '@/notify';
 import type * as NotifyModule from '@/notify';
 import { run } from '@/runner';
@@ -12,9 +13,12 @@ vi.mock('@/notify', async importOriginal => {
 
 describe('run', () => {
     let savedExitCode: typeof process.exitCode;
+    let savedReporters: typeof logger.options.reporters;
 
     beforeEach(() => {
         savedExitCode = process.exitCode;
+        savedReporters = [...logger.options.reporters];
+        logger.setReporters([]);
         vi.mocked(notifyRun).mockClear();
         vi.stubEnv('FEISHU_APP_ID', '');
         vi.stubGlobal('fetch', vi.fn<typeof fetch>());
@@ -22,6 +26,7 @@ describe('run', () => {
 
     afterEach(() => {
         process.exitCode = savedExitCode;
+        logger.setReporters(savedReporters);
         vi.restoreAllMocks();
         vi.unstubAllEnvs();
         vi.unstubAllGlobals();
@@ -54,10 +59,10 @@ describe('run', () => {
                 log: expect.any(String),
             });
             const log = vi.mocked(notifyRun).mock.calls[0]?.[0].log;
-            expect(log).toContain('Start time:');
+            expect(log).toContain('Task started at ');
             expect(log).toContain('login started');
             expect(log).toContain(`${phase} failed`);
-            expect(log).toContain('End time:');
+            expect(log).toContain('Task finished at ');
             expect(process.exitCode).toBe(1);
             expect(task).toHaveBeenCalledTimes(phase === 'login' ? 0 : 1);
             methods.forEach((method, index) => {
@@ -99,7 +104,8 @@ describe('run', () => {
 
     it('单个目标登录后执行 task 并输出起止时间', async () => {
         const stub = createApiStub();
-        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const start = vi.spyOn(logger, 'start');
+        const info = vi.spyOn(logger, 'info');
         const task = vi.fn<() => Promise<void>>().mockImplementation(() => Promise.resolve());
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
 
@@ -113,8 +119,8 @@ describe('run', () => {
         );
         expect(task).toHaveBeenCalledTimes(1);
         expect(process.exitCode).toBe(savedExitCode);
-        expect(log).toHaveBeenCalledWith(expect.stringMatching(/^Start time: /));
-        expect(log).toHaveBeenCalledWith(expect.stringMatching(/^End time: /));
+        expect(start).toHaveBeenCalledWith(expect.stringMatching(/^Task started at /));
+        expect(info).toHaveBeenCalledWith(expect.stringMatching(/^Task finished at /));
     });
 
     it('多个目标按顺序登录后再执行 task', async () => {
@@ -156,31 +162,32 @@ describe('run', () => {
 
     it('登录失败时设置 process.exitCode=1 且不执行 task', async () => {
         const stub = createApiStub();
-        vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const error = vi.spyOn(logger, 'error');
         const task = vi.fn<() => Promise<void>>();
-        stub.login.mockRejectedValue(new Error('login failed'));
+        const failure = new Error('login failed');
+        stub.login.mockRejectedValue(failure);
 
         await run({ api: stub.api, site: 'zh' }, task);
 
         expect(process.exitCode).toBe(1);
         expect(task).not.toHaveBeenCalled();
-        expect(error).toHaveBeenCalledWith('Failed to run task on zh:');
+        expect(error).toHaveBeenCalledWith('Failed to run task on zh:', failure);
     });
 
     it('task 抛错时设置 process.exitCode=1 且仍输出结束时间', async () => {
         const stub = createApiStub();
-        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const info = vi.spyOn(logger, 'info');
+        const error = vi.spyOn(logger, 'error');
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
-        const task = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('task failed'));
+        const failure = new Error('task failed');
+        const task = vi.fn<() => Promise<void>>().mockRejectedValue(failure);
 
         await run({ api: stub.api, site: 'zh' }, task);
 
         expect(process.exitCode).toBe(1);
         expect(task).toHaveBeenCalledTimes(1);
-        expect(error).toHaveBeenCalledTimes(2);
-        expect(log).toHaveBeenCalledWith(expect.stringMatching(/^End time: /));
+        expect(error).toHaveBeenCalledWith('Failed to run task on zh:', failure);
+        expect(info).toHaveBeenCalledWith(expect.stringMatching(/^Task finished at /));
     });
 
     it('默认不开启飞书通知时不会发起网络请求', async () => {
@@ -207,8 +214,7 @@ describe('run', () => {
 
     it.each([false, true])('任务失败=%s 时飞书请求失败不影响任务退出码', async failed => {
         const stub = createApiStub();
-        vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const warn = vi.spyOn(logger, 'warn');
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
         const task = vi.fn<() => Promise<void>>().mockImplementation(() => {
             if (failed) {
@@ -216,7 +222,6 @@ describe('run', () => {
             }
             return Promise.resolve();
         });
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         vi.stubEnv('FEISHU_APP_ID', 'cli_test');
         vi.stubEnv('FEISHU_APP_SECRET', 'secret_test');

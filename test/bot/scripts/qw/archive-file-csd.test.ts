@@ -185,5 +185,5 @@ it('没有需要存档的条目时不编辑', async () => {
     expect(stub.post).not.toHaveBeenCalledWith(
         expect.objectContaining({ prop: 'info', titles: 'File:Recent.png' }),
     );
-    expect(console.log).toHaveBeenCalledWith('No entries need to be archived.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('No entries need to be archived.');
 });

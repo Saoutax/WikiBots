@@ -1,5 +1,6 @@
 import type { ApiEditResponse } from 'types-mediawiki-response';
 import { type FexiosFinalContext, MediaWikiApiError, type MwApiParams } from 'wiki-saikou';
+import { logger } from '@/infra';
 import { BaseApi } from './base';
 
 /** 编辑目标：标题与页面 ID 二选一 */
@@ -101,7 +102,7 @@ class EditOps extends BaseApi {
                 target.slice(0, 300).replaceAll(/[\p{C}\p{Zl}\p{Zp}]/gu, '�'),
             );
             const message = `MediaWiki edit failed${host ? ` on ${host}` : ''} for ${label}: ${reason}`;
-            console.error(code ? `${message} (${code})` : message);
+            logger.error(code ? `${message} (${code})` : message);
             // 调用方可能会记录异常；只保留安全字段，不附带原响应或请求上下文。
             throw code ? new MediaWikiApiError([{ code, text: message }]) : new Error(message);
         };

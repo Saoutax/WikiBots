@@ -1,7 +1,7 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -45,7 +45,9 @@ const bot = new BotInstance(api);
                     edits.push({ title, text, revid });
                 }
             }
-            console.log(`Group: ${group.length} page(s) queried, ${edits.length} page(s) to edit.`);
+            logger.info(
+                `Batch summary: queried ${pluralize(group.length, 'page')}, ${pluralize(edits.length, 'page')} to edit.`,
+            );
 
             await limiter.map(edits, async ({ title, text, revid }) => {
                 await bot.edit({
@@ -55,11 +57,13 @@ const bot = new BotInstance(api);
                     summary: '[Bot] 移除已弃用模板',
                 });
                 totalEdited++;
-                console.log(`Done: ${title}`);
+                logger.success(`Updated internal links on ${title}.`);
             });
 
-            console.log('Start next group.');
+            if (eicontinue) {
+                logger.info('Proceeding to next batch...');
+            }
         } while (eicontinue);
-        console.log(`Completed: ${totalEdited} page(s) edited.`);
+        logger.success(`Completed: edited ${pluralize(totalEdited, 'page')}.`);
     });
 })();

@@ -42,7 +42,7 @@ it('部分失败时通知运行器并保留窗口，下次只重试仍需清理�
         .mockResolvedValueOnce({ data: { error: { code: 'editconflict' } } });
     await import('@/bot/uew/invisible-character');
     const first = await runtime.drain();
-    expect(first.errors).toEqual([new Error('Failed to edit 1 page(s): B')]);
+    expect(first.errors).toEqual([new Error('Failed to edit 1 page: B.')]);
     expect(first.updates).toEqual([]);
     expect(postWithToken).toHaveBeenCalledTimes(2);
 

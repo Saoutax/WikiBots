@@ -1,6 +1,6 @@
 import { createTidier } from 'wikitidy';
 import { zhapi as api } from '@/api';
-import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 
@@ -51,14 +51,14 @@ const getPages = async (rcstart: string, rcend: string | undefined): Promise<str
         for (const [title, { content, revid }] of Object.entries(pageContent)) {
             const result = tidier.tidy(content);
             if (result.warnings.length > 0) {
-                console.warn(`Warnings for ${title}:`, result.warnings);
+                logger.warn(`Tidier warnings for ${title}:`, result.warnings);
             }
             if (result.changed && result.code !== content) {
                 edits.push({ title, text: result.code, revid });
             }
         }
-        console.log(
-            `Window ${rcend ?? 'initial'} ~ ${rcstart}: scanned ${pages.length} page(s), ${edits.length} page(s) to fix.`,
+        logger.info(
+            `Window ${rcend ?? 'initial'} ~ ${rcstart}: scanned ${pluralize(pages.length, 'page')}, found ${pluralize(edits.length, 'page')} to fix.`,
         );
 
         const limiter = createRateLimiter();
@@ -70,13 +70,13 @@ const getPages = async (rcstart: string, rcend: string | undefined): Promise<str
                 summary: '移除多余管道符',
                 tags: 'Bot',
             });
-            console.log(`√ ${title}`);
+            logger.success(`Removed extra pipes on ${title}.`);
         });
-        console.log(
-            edits.length > 0
-                ? `Completed: fixed ${edits.length} page(s).`
-                : 'No pages need to be fixed.',
-        );
+        if (edits.length > 0) {
+            logger.success(`Completed: fixed ${pluralize(edits.length, 'page')}.`);
+        } else {
+            logger.info('No pages need extra pipe fixes.');
+        }
 
         await updateTimeData('removeExtraPipe', rcstart);
     });

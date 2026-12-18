@@ -1,7 +1,7 @@
 import type { ApiEditResponse } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
 import { zhapi as api } from '@/api';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -36,8 +36,10 @@ const bot = new BotInstance(api);
             monthly =
                 '{{subst:User:SaoMikoto/Bot/config/monthly}}<span style="display:none">~~~~</span>';
 
-        console.log(`Target monthly: ${target}, subscribers: ${targets.length}.`);
-        console.log('Start delivery.');
+        logger.info(
+            `Preparing delivery for ${target} to ${pluralize(targets.length, 'subscriber')}.`,
+        );
+        logger.start('Starting monthly newsletter delivery...');
         for (const title of targets) {
             const user = title.match(/User_talk:([^/\]]+)(?:\/[^\]]*)?/)?.[1],
                 text = `<span style="display:none">${user ? `{{@|${user}}}` : ''}${pretext}</span>${monthly}`;
@@ -60,11 +62,11 @@ const bot = new BotInstance(api);
                     { retry: 1, noCache: true },
                 ),
             );
-            console.log(`Done: ${title}`);
+            logger.success(`Delivered monthly newsletter to ${title}.`);
         }
-        console.log('Delivery successful.');
+        logger.success('Monthly newsletter delivery completed.');
 
-        console.log('Start editing the current monthly.');
+        logger.start('Updating current monthly issue page...');
         const mptarget = '萌娘百科:萌娘百科月报';
         const { content: mpContent, revid } = await bot.getContent(mptarget);
         const mproot = Parser.parse(mpContent);
@@ -78,6 +80,6 @@ const bot = new BotInstance(api);
             summary: '更新当期月报',
             tags: 'Bot',
         });
-        console.log(`Done: ${mptarget}`);
+        logger.success(`Updated monthly issue page: ${mptarget}.`);
     });
 })();
