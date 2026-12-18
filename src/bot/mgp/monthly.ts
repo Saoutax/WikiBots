@@ -57,7 +57,7 @@ const bot = new BotInstance(api);
                         minor: true,
                         watchlist: 'nochange',
                     },
-                    { retry: 0, noCache: true },
+                    { retry: 1, noCache: true },
                 ),
             );
             console.log(`Done: ${title}`);

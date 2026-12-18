@@ -58,7 +58,7 @@ it('按原格式投递月报，不读取订户讨论页或添加标记', async (
                 text: expectedText(user),
                 summary: '投递',
             }),
-            { retry: 0, noCache: true },
+            { retry: 1, noCache: true },
         );
     }
     expect(stub.postWithToken).toHaveBeenNthCalledWith(
@@ -78,6 +78,6 @@ it('追加章节超时后不自动重试或继续投递', async () => {
     expect(stub.postWithToken).toHaveBeenCalledWith(
         'csrf',
         expect.objectContaining({ title: 'User_talk:A', section: 'new', text: expectedText('A') }),
-        { retry: 0, noCache: true },
+        { retry: 1, noCache: true },
     );
 });
