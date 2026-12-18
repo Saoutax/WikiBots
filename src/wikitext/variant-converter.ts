@@ -1,9 +1,23 @@
 import { Converter } from 'opencc-js';
 
-const fromTW = Converter({ from: 'tw', to: 'cn' }),
-    fromHK = Converter({ from: 'hk', to: 'cn' }),
-    toTW = Converter({ from: 'cn', to: 'tw' }),
-    toHK = Converter({ from: 'cn', to: 'hk' });
+interface Converters {
+    fromTW: ReturnType<typeof Converter>;
+    fromHK: ReturnType<typeof Converter>;
+    toTW: ReturnType<typeof Converter>;
+    toHK: ReturnType<typeof Converter>;
+}
+
+let converters: Converters | undefined;
+
+const getConverters = (): Converters => {
+    converters ??= {
+        fromTW: Converter({ from: 'tw', to: 'cn' }),
+        fromHK: Converter({ from: 'hk', to: 'cn' }),
+        toTW: Converter({ from: 'cn', to: 'tw' }),
+        toHK: Converter({ from: 'cn', to: 'hk' }),
+    };
+    return converters;
+};
 
 /**
  * 将输入文字（简体或繁体）转换为 CN / TW / HK 三种变体，以数组形式返回
@@ -12,6 +26,7 @@ const fromTW = Converter({ from: 'tw', to: 'cn' }),
  * @returns [zh-cn, zh-tw, zh-hk]
  */
 const variantConverter = (input: string): string[] => {
+    const { fromTW, fromHK, toTW, toHK } = getConverters();
     const simplified = fromHK(fromTW(input));
 
     return [...new Set([simplified, toTW(simplified), toHK(simplified), input])];
