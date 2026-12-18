@@ -91,7 +91,7 @@ const deleteRedirect = async (titles: string[]): Promise<void> => {
                 tags: 'Bot',
                 bot: true,
             },
-            { retry: 0, noCache: true },
+            { retry: 1, noCache: true },
         );
         if (result.delete?.title !== title) {
             throw new Error(`未确认删除结果：${title}`);
