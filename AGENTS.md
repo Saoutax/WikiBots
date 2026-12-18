@@ -8,7 +8,7 @@
 
 ## 常用命令
 
-提交前必须通过与 `.husky/pre-commit` 及 CI 一致的检查：
+提交前必须通过与 `lefthook.yaml` 及 CI 一致的检查：
 
 ```bash
 pnpm fmt        # oxfmt 格式化（CI 使用 pnpm fmt:check）

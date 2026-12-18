@@ -17,6 +17,7 @@
     "fmt:check": "oxfmt --check",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
+    "prepare": "lefthook install",
     "readme": "tsx scripts/generate-site-readmes.ts",
     "test": "vitest run",
     "test:live": "tsx src/bot/tmp/test.ts",
@@ -47,7 +48,7 @@
   "devDependencies": {
     "@saoutax/config": "^0.1.0",
     "@types/node": "^26.6.12",
-    "husky": "^9.1.7",
+    "lefthook": "^2.3.3",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
