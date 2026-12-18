@@ -1,6 +1,6 @@
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { archiveDiscussion, statusList } from '@/tasks';
@@ -40,7 +40,9 @@ const main = async (targets: string[]) => {
             try {
                 const { content, revid } = await bot.getContent(target);
                 const parsed = parseRFRRequests(content);
-                console.log(`Checking ${target} (${parsed.sections.length} threads)...`);
+                logger.start(
+                    `Checking ${target} (${pluralize(parsed.sections.length, 'thread')})...`,
+                );
                 const archiveArr: string[] = [];
                 const currentTime = dayjs().tz();
 
@@ -70,12 +72,14 @@ const main = async (targets: string[]) => {
                         summary: '[Bot] 存档讨论',
                         baserevid: revid,
                     });
-                    console.log(`Successfully archived ${archiveArr.length} threads in ${target}`);
+                    logger.success(
+                        `Archived ${pluralize(archiveArr.length, 'thread')} in ${target}.`,
+                    );
                 } else {
-                    console.log(`No threads need to be archived in ${target}`);
+                    logger.info(`No threads need to be archived in ${target}.`);
                 }
             } catch (error) {
-                console.log(`Failed to archive ${target}: ${String(error)}`);
+                logger.error(`Failed to archive ${target}: ${String(error)}`);
             }
         }),
     );

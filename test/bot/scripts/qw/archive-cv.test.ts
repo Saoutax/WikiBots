@@ -145,12 +145,16 @@ it('归档整个到期日期区块并从讨论页删除该区块', async () => {
     expect(discussionCall[1].summary).toBe('[Bot] 存档讨论');
     expect(discussionCall[2]).toEqual({ retry: 10, noCache: true });
 
-    expect(console.log).toHaveBeenCalledWith('Archive Page A: Page A no longer exists.');
-    expect(console.log).toHaveBeenCalledWith('Archive Page B: Page B no longer exists.');
-    expect(console.log).toHaveBeenCalledWith(
-        'Skip Page C: latest comment is less than 3 days old.',
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        'Queued for archive: Page A (Page A no longer exists).',
     );
-    expect(console.log).toHaveBeenCalledWith('Archived 2 entries.');
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        'Queued for archive: Page B (Page B no longer exists).',
+    );
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        'Skipped Page C: latest comment is less than 3 days old.',
+    );
+    expect(runtime.logger.success).toHaveBeenCalledWith('Archived 2 entries.');
 });
 
 it('同一区块只有部分条目到期时，只归档到期条目并保留其余条目', async () => {
@@ -177,8 +181,8 @@ it('同一区块只有部分条目到期时，只归档到期条目并保留其�
     );
     expect(discussionCall[1].baserevid).toBe(REVID);
 
-    expect(console.log).toHaveBeenCalledWith('Skip Page B: Page B still exists.');
-    expect(console.log).toHaveBeenCalledWith('Archived 1 entries.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('Skipped Page B: Page B still exists.');
+    expect(runtime.logger.success).toHaveBeenCalledWith('Archived 1 entry.');
 });
 
 it('目标页面仍然存在时不归档', async () => {
@@ -189,9 +193,9 @@ it('目标页面仍然存在时不归档', async () => {
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
-    expect(console.log).toHaveBeenCalledWith('Skip Page A: Page A still exists.');
-    expect(console.log).toHaveBeenCalledWith('Skip Page B: Page B still exists.');
-    expect(console.log).toHaveBeenCalledWith('No entries need to be archived.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('Skipped Page A: Page A still exists.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('Skipped Page B: Page B still exists.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('No entries need to be archived.');
 });
 
 it('签名时间戳不足 3 天时不归档', async () => {
@@ -203,13 +207,13 @@ it('签名时间戳不足 3 天时不归档', async () => {
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
     expect(stub.post).toHaveBeenCalledTimes(1);
-    expect(console.log).toHaveBeenCalledWith(
-        'Skip Page A: latest comment is less than 3 days old.',
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        'Skipped Page A: latest comment is less than 3 days old.',
     );
-    expect(console.log).toHaveBeenCalledWith(
-        'Skip Page B: latest comment is less than 3 days old.',
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        'Skipped Page B: latest comment is less than 3 days old.',
     );
-    expect(console.log).toHaveBeenCalledWith('No entries need to be archived.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('No entries need to be archived.');
 });
 
 it('缺少 CopyvioEntry 模板时不归档', async () => {
@@ -221,8 +225,10 @@ it('缺少 CopyvioEntry 模板时不归档', async () => {
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
     expect(stub.post).toHaveBeenCalledTimes(1);
-    expect(console.log).toHaveBeenCalledWith('Skip Page A: CopyvioEntry template not found.');
-    expect(console.log).toHaveBeenCalledWith('No entries need to be archived.');
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        'Skipped Page A: CopyvioEntry template not found.',
+    );
+    expect(runtime.logger.info).toHaveBeenCalledWith('No entries need to be archived.');
 });
 
 it('没有日期区块时不归档', async () => {
@@ -234,7 +240,7 @@ it('没有日期区块时不归档', async () => {
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
     expect(stub.post).toHaveBeenCalledTimes(1);
-    expect(console.log).toHaveBeenCalledWith('No date sections found.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('No date sections found.');
 });
 
 it('存档页已存在时追加到期内容', async () => {

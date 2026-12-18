@@ -1,6 +1,6 @@
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { archiveDiscussion } from '@/tasks';
@@ -76,7 +76,9 @@ const main = async (targets: string[]) => {
     for (const target of targets) {
         const { content: pageContent, revid } = await bot.getContent(target);
         const discussionThread = parseThread(pageContent);
-        console.log(`Checking ${target} (${discussionThread.sections.length} threads)...`);
+        logger.start(
+            `Checking ${target} (${pluralize(discussionThread.sections.length, 'thread')})...`,
+        );
 
         let archive = '';
         const newDiscussion = {
@@ -94,7 +96,7 @@ const main = async (targets: string[]) => {
                 if (timestamp && currentTime.utc().diff(timestamp, 'day') >= INACTIVE_DAYS) {
                     archive += thread;
                     removeIndices.push(i);
-                    console.log(`[${target}] Archive inactive thread: ${title}`);
+                    logger.info(`[${target}] Queued inactive thread for archive: ${title}.`);
                 }
                 continue;
             }
@@ -104,7 +106,7 @@ const main = async (targets: string[]) => {
                 if (!movedTime || currentTime.utc().diff(movedTime, 'day') >= MOVED_DAYS) {
                     archive += thread;
                     removeIndices.push(i);
-                    console.log(`[${target}] Archive moved thread: ${title}`);
+                    logger.info(`[${target}] Queued moved thread for archive: ${title}.`);
                 }
                 continue;
             }
@@ -121,7 +123,7 @@ const main = async (targets: string[]) => {
             if (time && dayjs(currentTime).diff(time, 'day') >= day) {
                 archive += thread;
                 removeIndices.push(i);
-                console.log(`[${target}] Archive resolved thread: ${title}`);
+                logger.info(`[${target}] Queued resolved thread for archive: ${title}.`);
             }
         }
 
@@ -130,7 +132,7 @@ const main = async (targets: string[]) => {
         }
 
         if (!archive) {
-            console.log(`No threads need to be archived in ${target}.`);
+            logger.info(`No threads need to be archived in ${target}.`);
             continue;
         }
 
@@ -143,7 +145,9 @@ const main = async (targets: string[]) => {
             summary: '[Bot] 存档讨论',
             baserevid: revid,
         });
-        console.log(`Archived ${removeIndices.length} thread(s): ${target} → ${archiveTitle}`);
+        logger.success(
+            `Archived ${pluralize(removeIndices.length, 'thread')}: ${target} -> ${archiveTitle}.`,
+        );
     }
 };
 

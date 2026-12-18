@@ -127,8 +127,8 @@ it('分页查询 embeddedin，并把内部链接助手模板改写为内链', as
         'Page A',
         'Page B',
     ]);
-    expect(console.log).toHaveBeenCalledWith('Done: Page A');
-    expect(console.log).toHaveBeenCalledWith('Done: Page B');
+    expect(runtime.logger.success).toHaveBeenCalledWith('Updated internal links on Page A.');
+    expect(runtime.logger.success).toHaveBeenCalledWith('Updated internal links on Page B.');
 });
 
 it('页面没有内部链接助手模板时不编辑', async () => {
@@ -158,5 +158,5 @@ it('页面没有内部链接助手模板时不编辑', async () => {
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
-    expect(console.log).toHaveBeenCalledWith('Start next group.');
+    expect(runtime.logger.success).toHaveBeenCalledWith('Completed: edited 0 pages.');
 });

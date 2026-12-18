@@ -1,7 +1,7 @@
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
 import { names } from '@/config/Internal_link_helper.json';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -14,7 +14,7 @@ const bot = new BotInstance(api);
             false,
             ['page'],
         );
-        console.log(`Found ${pages.length} page(s) in category.`);
+        logger.info(`Found ${pluralize(pages.length, 'page')} in category.`);
 
         const pageContent = await bot.batchQuery(pages, 500, 3, 5000);
         const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
@@ -34,7 +34,7 @@ const bot = new BotInstance(api);
                     summary: '[Bot] 零编辑',
                 });
                 nullEdited++;
-                console.log(`NULLEDIT: ${title}`);
+                logger.info(`Null-edited page (no replacement needed): ${title}.`);
                 return;
             }
 
@@ -53,9 +53,9 @@ const bot = new BotInstance(api);
                     summary: '[Bot] 移除已弃用模板',
                 });
                 replaced++;
-                console.log(`REPLACED: ${title}`);
+                logger.success(`Replaced internal link helper templates on ${title}.`);
             }
         });
-        console.log(`Completed: ${replaced} replaced, ${nullEdited} null-edited.`);
+        logger.success(`Completed: ${replaced} replaced, ${nullEdited} null-edited.`);
     });
 })();

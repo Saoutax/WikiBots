@@ -1,4 +1,5 @@
 import { vjpapi as api } from '@/api';
+import { logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -18,7 +19,7 @@ const bot = new BotInstance(api);
             qppage: 'DoubleRedirects',
             qplimit: 'max',
         });
-        console.log(`Found ${results.length} double redirect(s).`);
+        logger.info(`Found ${pluralize(results.length, 'double redirect')}.`);
 
         for (const {
             title,
@@ -31,7 +32,7 @@ const bot = new BotInstance(api);
                 tags: 'Bot',
                 summary: '修复双重重定向',
             });
-            console.log(`Done: ${title} → ${c_title}`);
+            logger.success(`Fixed double redirect: ${title} -> ${c_title}.`);
         }
     });
 })();

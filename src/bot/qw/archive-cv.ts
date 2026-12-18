@@ -1,6 +1,6 @@
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { archiveDiscussion } from '@/tasks';
@@ -64,7 +64,7 @@ const parseDateSections = (content: string): DateSection[] => {
             sections.push(current);
         } else if (heading.level === 4) {
             if (!current) {
-                console.log(`Skip entry outside date section: ${heading.innerText}`);
+                logger.info(`Skipped entry outside date section: ${heading.innerText}.`);
                 continue;
             }
             current.entries.push({
@@ -87,7 +87,7 @@ const parseDateSections = (content: string): DateSection[] => {
             const sections = parseDateSections(content);
 
             if (sections.length === 0) {
-                console.log('No date sections found.');
+                logger.info('No date sections found.');
                 return;
             }
 
@@ -107,15 +107,15 @@ const parseDateSections = (content: string): DateSection[] => {
                     const page = template?.getValue('1')?.trim();
 
                     if (!page) {
-                        console.log(`Skip ${entry.title}: CopyvioEntry template not found.`);
+                        logger.info(`Skipped ${entry.title}: CopyvioEntry template not found.`);
                         remaining++;
                         continue;
                     }
 
                     const timestamp = getLatestTimestamp(entry.text);
                     if (!timestamp || currentTime.utc().diff(timestamp, 'day') < MAR_DAYS) {
-                        console.log(
-                            `Skip ${entry.title}: latest comment is less than ${MAR_DAYS} days old.`,
+                        logger.info(
+                            `Skipped ${entry.title}: latest comment is less than ${pluralize(MAR_DAYS, 'day')} old.`,
                         );
                         remaining++;
                         continue;
@@ -123,19 +123,19 @@ const parseDateSections = (content: string): DateSection[] => {
 
                     try {
                         if (await bot.checkExist(page)) {
-                            console.log(`Skip ${entry.title}: ${page} still exists.`);
+                            logger.info(`Skipped ${entry.title}: ${page} still exists.`);
                             remaining++;
                             continue;
                         }
                     } catch (error) {
-                        console.log(
-                            `Skip ${entry.title}: failed to check ${page}: ${String(error)}`,
+                        logger.warn(
+                            `Skipped ${entry.title}: failed to check ${page} (${String(error)}).`,
                         );
                         remaining++;
                         continue;
                     }
 
-                    console.log(`Archive ${entry.title}: ${page} no longer exists.`);
+                    logger.info(`Queued for archive: ${entry.title} (${page} no longer exists).`);
                     archivedEntries.push(entry);
                 }
 
@@ -159,7 +159,7 @@ const parseDateSections = (content: string): DateSection[] => {
             }
 
             if (archivedCount === 0) {
-                console.log('No entries need to be archived.');
+                logger.info('No entries need to be archived.');
                 return;
             }
 
@@ -181,7 +181,7 @@ const parseDateSections = (content: string): DateSection[] => {
                 summary: '[Bot] 存档讨论',
                 baserevid: revid,
             });
-            console.log(`Archived ${archivedCount} entries.`);
+            logger.success(`Archived ${pluralize(archivedCount, 'entry', 'entries')}.`);
         },
         true,
     );

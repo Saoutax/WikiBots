@@ -1,4 +1,5 @@
 import { GitPluginError } from 'simple-git';
+import { pluralize } from '@/infra';
 
 /** 远程同步检查所需的最小 Git 客户端接口（兼容 SimpleGit）。 */
 export interface RemoteSyncGitClient {
@@ -137,7 +138,7 @@ export const checkRemoteSync = async ({
     } catch (error) {
         return {
             status: 'fetch-failed',
-            message: getErrorMessage(error, 'git fetch 失败'),
+            message: getErrorMessage(error, 'git fetch failed'),
             timedOut: isTimeoutError(error),
         };
     }
@@ -171,35 +172,35 @@ export const formatRemoteSyncOutput = (result: RemoteSyncResult): FormattedOutpu
         case 'up-to-date':
             return { exitCode: 0, level: 'info', lines: [] };
         case 'fetch-failed': {
-            const detail = result.timedOut ? '连接超时' : result.message;
+            const detail = result.timedOut ? 'connection timed out' : result.message;
             return {
                 exitCode: 0,
                 level: 'warn',
-                lines: [`[remote-sync] 跳过远程同步检查（${detail}），已放行本次提交。`],
+                lines: [`[remote-sync] Skipped remote sync check (${detail}); allowing commit.`],
             };
         }
         case 'behind': {
             const lines = [
-                `[remote-sync] 远程分支 ${result.upstream} 领先本地 ${result.behindCount} 个提交，已阻止本次提交。`,
+                `[remote-sync] Remote branch ${result.upstream} is ahead by ${pluralize(result.behindCount, 'commit')}; commit blocked.`,
             ];
             if (result.commits.length > 0) {
-                lines.push('远程新提交：');
+                lines.push('New remote commits:');
                 for (const commit of result.commits) {
                     lines.push(`  - ${commit}`);
                 }
                 if (result.behindCount > result.commits.length) {
                     lines.push(
-                        `  ... 其余 ${result.behindCount - result.commits.length} 个提交未展开`,
+                        `  ... and ${result.behindCount - result.commits.length} more not shown`,
                     );
                 }
             }
             if (result.lockfileChanged) {
                 lines.push(
-                    `[remote-sync] 注意：远程新提交修改了 ${LOCKFILE_NAME}，rebase 后请确保依赖已同步（post-rewrite 钩子将自动执行 pnpm install --frozen-lockfile）。`,
+                    `[remote-sync] Note: remote commits modified ${LOCKFILE_NAME}. Ensure dependencies are synced after rebasing (the post-rewrite hook runs pnpm install --frozen-lockfile automatically).`,
                 );
             }
             lines.push(
-                '请先执行 `git pull --rebase` 同步后再提交；如需临时跳过可使用 `git commit --no-verify`。',
+                'Run `git pull --rebase` to sync before committing, or use `git commit --no-verify` to bypass temporarily.',
             );
             return { exitCode: 1, level: 'error', lines };
         }
@@ -281,7 +282,7 @@ export const syncLockfileIfNeeded = async (
         const detail = installRes.message?.trim();
         return {
             status: 'install-failed',
-            message: detail && detail.length > 0 ? detail : 'pnpm install 失败',
+            message: detail && detail.length > 0 ? detail : 'pnpm install failed',
         };
     }
 

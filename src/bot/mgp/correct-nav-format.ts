@@ -1,5 +1,5 @@
 import { zhapi as api } from '@/api';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance, type PageContent } from '@/lib';
 import { run } from '@/runner';
 
@@ -32,10 +32,10 @@ const collectFixes = (obj: Record<string, PageContent>): EditTask[] => {
         const navTemplates = await bot.getEmbedded('Template:Navbox', [10]),
             navModules = await bot.getLinked('Module:Nav', [10]),
             allTemplates = [...new Set([...navTemplates, ...(Object.values(navModules)[0] ?? [])])];
-        console.log(`共计 ${allTemplates.length} 个链入`);
+        logger.info(`Found ${pluralize(allTemplates.length, 'transcluding template')}.`);
 
         const tasks = collectFixes(await bot.batchQuery(allTemplates));
-        console.log(`共计 ${tasks.length} 个模板需要修正`);
+        logger.info(`Found ${pluralize(tasks.length, 'template')} requiring formatting fixes.`);
 
         const limiter = createRateLimiter();
         await limiter.map(tasks, async ({ title, text, revid }) => {
@@ -46,12 +46,12 @@ const collectFixes = (obj: Record<string, PageContent>): EditTask[] => {
                 summary: '自动修复格式排版',
                 tags: 'Bot',
             });
-            console.log(`√ ${title}`);
+            logger.success(`Fixed navbox formatting in ${title}.`);
         });
-        console.log(
-            tasks.length > 0
-                ? `Completed: fixed ${tasks.length} template(s).`
-                : 'No templates need formatting fixes.',
-        );
+        if (tasks.length > 0) {
+            logger.success(`Completed: fixed ${pluralize(tasks.length, 'template')}.`);
+        } else {
+            logger.info('No templates need formatting fixes.');
+        }
     });
 })();

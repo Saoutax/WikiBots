@@ -1,5 +1,6 @@
 import process from 'node:process';
 import { Octokit } from 'octokit';
+import { logger } from './logger';
 
 const octokit = new Octokit({
     auth: process.env.GITHUB_TOKEN,
@@ -25,7 +26,7 @@ const readGHFile = async (path: string): Promise<{ content: string; sha: string 
         const content = Buffer.from(data.content, 'base64').toString('utf-8');
         return { content, sha: data.sha };
     } catch (error) {
-        console.error(error);
+        logger.error(`Failed to read GitHub file "${path}":`, error);
         throw error;
     }
 };
@@ -53,9 +54,9 @@ const writeGHFile = async (
             content: Buffer.from(content, 'utf-8').toString('base64'),
             ...(sha !== undefined && { sha }),
         });
-        console.log('Update success.');
+        logger.success(`Updated GitHub file "${path}".`);
     } catch (error) {
-        console.error(error);
+        logger.error(`Failed to write GitHub file "${path}":`, error);
         throw error;
     }
 };

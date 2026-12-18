@@ -149,9 +149,15 @@ it('把含空格的旧分类名（含大小写变体）改为重定向目标，�
         'Page A',
         'Page B',
     ]);
-    expect(console.log).toHaveBeenCalledWith(`[[${OLD_CATEGORY}]] → [[${NEW_CATEGORY}]]：3 个页面`);
-    expect(console.log).toHaveBeenCalledWith(`Page A: ${OLD_CATEGORY} → ${NEW_CATEGORY}`);
-    expect(console.log).toHaveBeenCalledWith(`Page B: ${OLD_CATEGORY} → ${NEW_CATEGORY}`);
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        `Category redirect [[${OLD_CATEGORY}]] -> [[${NEW_CATEGORY}]]: 3 pages.`,
+    );
+    expect(runtime.logger.success).toHaveBeenCalledWith(
+        `Updated category redirect on Page A: ${OLD_CATEGORY} -> ${NEW_CATEGORY}.`,
+    );
+    expect(runtime.logger.success).toHaveBeenCalledWith(
+        `Updated category redirect on Page B: ${OLD_CATEGORY} -> ${NEW_CATEGORY}.`,
+    );
 });
 
 it('分类名不含空格时同样匹配，且简繁变体都能识别', async () => {
@@ -189,8 +195,8 @@ it('正文没有旧分类名时不编辑，并记录可能由模板引入的提�
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
-    expect(console.log).toHaveBeenCalledWith(
-        `未找到需修复的分类链接（可能由模板引入）：[[${OLD_CATEGORY}]]`,
+    expect(runtime.logger.warn).toHaveBeenCalledWith(
+        `No direct category links found to fix for [[${OLD_CATEGORY}]] (likely transcluded via a template).`,
     );
 });
 
@@ -202,9 +208,11 @@ it('分类本身已空时不编辑，也不提示', async () => {
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
-    expect(console.log).toHaveBeenCalledWith(`[[${OLD_CATEGORY}]] → [[${NEW_CATEGORY}]]：0 个页面`);
-    expect(console.log).not.toHaveBeenCalledWith(
-        `未找到需修复的分类链接（可能由模板引入）：[[${OLD_CATEGORY}]]`,
+    expect(runtime.logger.info).toHaveBeenCalledWith(
+        `Category redirect [[${OLD_CATEGORY}]] -> [[${NEW_CATEGORY}]]: 0 pages.`,
+    );
+    expect(runtime.logger.warn).not.toHaveBeenCalledWith(
+        `No direct category links found to fix for [[${OLD_CATEGORY}]] (likely transcluded via a template).`,
     );
 });
 

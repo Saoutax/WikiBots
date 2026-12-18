@@ -6,6 +6,11 @@ const DAYJS_PATH_RULE = {
     message: 'Import dayjs or Dayjs from @/infra instead.',
 };
 
+const CONSOLA_PATH_RULE = {
+    name: 'consola',
+    message: 'Import logger from @/infra instead.',
+};
+
 const INTERNAL_SUBPATHS_PATTERN = {
     group: ['@/api/*', '@/infra/*', '@/lib/*', '@/notify/*', '@/tasks/*', '@/wikitext/*'],
     message: 'Import from the module index (e.g. @/infra, @/lib) instead of internal subpaths.',
@@ -13,6 +18,7 @@ const INTERNAL_SUBPATHS_PATTERN = {
 
 interface RestrictedImportsOptions {
     allowDayjs?: boolean;
+    allowConsola?: boolean;
     allowSubpaths?: boolean;
     forbiddenLayers?: string[];
 }
@@ -26,8 +32,16 @@ const createRestrictedImports = (
         patterns?: Array<{ group: string[]; message?: string }>;
     },
 ] => {
-    const { allowDayjs = false, allowSubpaths = false, forbiddenLayers = [] } = options;
-    const paths = allowDayjs ? [] : [DAYJS_PATH_RULE];
+    const {
+        allowDayjs = false,
+        allowConsola = false,
+        allowSubpaths = false,
+        forbiddenLayers = [],
+    } = options;
+    const paths = [
+        ...(allowDayjs ? [] : [DAYJS_PATH_RULE]),
+        ...(allowConsola ? [] : [CONSOLA_PATH_RULE]),
+    ];
     const patterns = [
         ...(allowSubpaths ? [] : [INTERNAL_SUBPATHS_PATTERN]),
         ...(forbiddenLayers.length > 0 ? [{ group: forbiddenLayers }] : []),
@@ -86,6 +100,22 @@ export default defineConfig({
             rules: {
                 'no-restricted-imports': createRestrictedImports({
                     allowDayjs: true,
+                    forbiddenLayers: [
+                        '@/lib',
+                        '@/tasks',
+                        '@/notify',
+                        '@/runner',
+                        '@/bot',
+                        '@/bot/*',
+                    ],
+                }),
+            },
+        },
+        {
+            files: ['src/infra/logger.ts'],
+            rules: {
+                'no-restricted-imports': createRestrictedImports({
+                    allowConsola: true,
                     forbiddenLayers: [
                         '@/lib',
                         '@/tasks',

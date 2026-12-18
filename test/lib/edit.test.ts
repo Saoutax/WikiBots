@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MediaWikiApiError } from 'wiki-saikou';
+import { logger } from '@/infra/logger';
 import { EditOps } from '@/lib/edit';
 import { createApiStub } from '../helpers/api';
 
@@ -114,7 +115,7 @@ describe('EditOps', () => {
     ])('保留 editconflict 语义且不记录接口返回的文本', async data => {
         const { api, postWithToken } = createApiStub();
         postWithToken.mockResolvedValue({ data });
-        using log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        using log = vi.spyOn(logger, 'error').mockImplementation(() => {});
         const rejection = await new EditOps(api)
             .edit({ pageid: 17, summary: '摘要' })
             .catch((error: unknown) => error);
@@ -139,7 +140,7 @@ describe('EditOps', () => {
     ])('拒绝无效或不成功的响应：%j', async response => {
         const { api, postWithToken } = createApiStub();
         postWithToken.mockResolvedValue(response);
-        using log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        using log = vi.spyOn(logger, 'error').mockImplementation(() => {});
         await expect(new EditOps(api).edit({ title: 'Foo', summary: '摘要' })).rejects.toThrow(
             'MediaWiki edit failed',
         );
@@ -153,7 +154,7 @@ describe('EditOps', () => {
             value: { baseURL: 'https://user:secret@example.org/w/api.php?token=secret' },
         });
         postWithToken.mockRejectedValue(new Error('secret request payload'));
-        using log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        using log = vi.spyOn(logger, 'error').mockImplementation(() => {});
         const message =
             'MediaWiki edit failed on example.org for "Foo": request failed before a successful edit was confirmed';
 
@@ -167,7 +168,7 @@ describe('EditOps', () => {
         const { api, postWithToken } = createApiStub();
         const error = new MediaWikiApiError([{ code: 'editconflict', text: '<sensitive text>' }]);
         postWithToken.mockRejectedValue(error);
-        using log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        using log = vi.spyOn(logger, 'error').mockImplementation(() => {});
 
         await expect(
             new EditOps(api).edit({ title: 'Foo', summary: '摘要' }),

@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 import { simpleGit } from 'simple-git';
+import { logger } from '@/infra';
 import { parseLockfileSyncArgs, syncLockfileIfNeeded } from './lib/git-hooks';
 
 const installFrozen = () => {
-    console.log(
-        '[sync-lockfile] 检测到 pnpm-lock.yaml 更新，正在执行 pnpm install --frozen-lockfile...',
+    logger.start(
+        '[sync-lockfile] Detected pnpm-lock.yaml changes; running pnpm install --frozen-lockfile...',
     );
     const res = spawnSync('pnpm', ['install', '--frozen-lockfile'], {
         stdio: 'inherit',
@@ -21,7 +22,7 @@ const installFrozen = () => {
 (async () => {
     const trigger = parseLockfileSyncArgs(process.argv.slice(2));
     if (!trigger) {
-        console.warn('[sync-lockfile] 未知的钩子参数，已跳过。');
+        logger.warn('[sync-lockfile] Unknown hook arguments; skipped.');
         return;
     }
 
@@ -30,10 +31,10 @@ const installFrozen = () => {
         installFrozen,
     });
     if (result.status === 'synced') {
-        console.log('[sync-lockfile] 依赖已同步完成。');
+        logger.success('[sync-lockfile] Dependencies synced successfully.');
     } else if (result.status === 'install-failed') {
-        console.warn(
-            `[sync-lockfile] 自动同步依赖失败（${result.message}），请手动执行 \`pnpm install\`。`,
+        logger.warn(
+            `[sync-lockfile] Automatic dependency sync failed (${result.message}); please run \`pnpm install\` manually.`,
         );
     }
 })();

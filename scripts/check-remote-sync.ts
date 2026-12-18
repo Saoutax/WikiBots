@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { simpleGit } from 'simple-git';
+import { logger } from '@/infra';
 import { checkRemoteSync, formatRemoteSyncOutput } from './lib/git-hooks';
 
 const FETCH_TIMEOUT_MS = 10_000;
@@ -23,11 +24,11 @@ const FETCH_TIMEOUT_MS = 10_000;
     const output = formatRemoteSyncOutput(result);
     for (const line of output.lines) {
         if (output.level === 'error') {
-            console.error(line);
+            logger.error(line);
         } else if (output.level === 'warn') {
-            console.warn(line);
+            logger.warn(line);
         } else {
-            console.log(line);
+            logger.info(line);
         }
     }
 

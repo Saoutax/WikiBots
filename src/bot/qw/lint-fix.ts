@@ -1,7 +1,7 @@
 import { MediaWikiApiError } from 'wiki-saikou';
 import { createTidier } from 'wikitidy';
 import { qwapi as api } from '@/api';
-import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 
@@ -61,7 +61,7 @@ const tidier = createTidier({
 
             const titles = await getRecentPages(scanCutoff, rcend);
             if (titles.length === 0) {
-                console.log(`Window ${rcend ?? 'initial'} ~ ${scanCutoff}: no recent changes.`);
+                logger.info(`Window ${rcend ?? 'initial'} ~ ${scanCutoff}: no recent changes.`);
                 await updateTimeData('lintFixQW', scanCutoff);
                 return;
             }
@@ -77,13 +77,13 @@ const tidier = createTidier({
             for (const title of titles) {
                 const page = pageContent[title];
                 if (!page) {
-                    console.warn(`Missing page: ${title}`);
+                    logger.warn(`Skipped missing page: ${title}.`);
                     continue;
                 }
 
                 const result = tidier.tidy(page.content);
                 if (result.warnings.length > 0) {
-                    console.warn(`Warnings for ${title}:`, result.warnings);
+                    logger.warn(`Tidier warnings for ${title}:`, result.warnings);
                 }
                 if (result.changed && result.code !== page.content) {
                     edits.push({
@@ -95,8 +95,8 @@ const tidier = createTidier({
                 }
             }
 
-            console.log(
-                `Window ${rcend ?? 'initial'} ~ ${scanCutoff}: queried ${titles.length} page(s), ${edits.length} page(s) to edit.`,
+            logger.info(
+                `Window ${rcend ?? 'initial'} ~ ${scanCutoff}: queried ${pluralize(titles.length, 'page')}, found ${pluralize(edits.length, 'page')} to edit.`,
             );
 
             const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
@@ -113,10 +113,10 @@ const tidier = createTidier({
                         throw error;
                     }
 
-                    console.warn(`Skipped: ${title} (protectedpage).`);
+                    logger.warn(`Skipped protected page: ${title} (protectedpage).`);
                     return;
                 }
-                console.log(`Done: ${title} [${appliedRules.join(', ')}]`);
+                logger.success(`Applied lint fixes on ${title} [${appliedRules.join(', ')}].`);
             });
 
             // 仅推进至本轮查询上界，不跳过任务运行期间出现的新编辑。

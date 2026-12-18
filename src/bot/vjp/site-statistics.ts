@@ -1,6 +1,6 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { vjpapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 
@@ -55,8 +55,8 @@ const getLastDayEditCount = async () => {
             edits,
         ]);
         const statDate = statistics.dataset.source.at(-1)?.[0];
-        console.log(
-            `Site stats (${statDate}): users=${users}, activeusers=${activeusers}, dailyEdits=${editCount}, articles=${articles}, totalEdits=${edits}.`,
+        logger.info(
+            `Site statistics (${statDate}): users=${users}, activeUsers=${activeusers}, dailyEdits=${editCount}, articles=${articles}, totalEdits=${edits}.`,
         );
 
         const text = JSON.stringify(statistics, null, 4);
@@ -68,6 +68,6 @@ const getLastDayEditCount = async () => {
             tags: 'Bot',
             nocreate: true,
         });
-        console.log(`Updated: ${title}.`);
+        logger.success(`Updated statistics page: ${title}.`);
     });
 })();

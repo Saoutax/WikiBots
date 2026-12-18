@@ -1,5 +1,5 @@
 import { uewapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -17,6 +17,6 @@ const bot = new BotInstance(api);
             summary: '更新倒计时',
             tags: 'Bot',
         });
-        console.log(`Update success: Template:上映倒计时 -> ${diff} day(s).`);
+        logger.success(`Updated Template:上映倒计时 to ${pluralize(diff, 'day')}.`);
     });
 })();

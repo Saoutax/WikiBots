@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { ZodError } from 'zod';
 import { delay } from '@/infra/delay';
+import { logger } from '@/infra/logger';
 import { getTimeData, updateTimeData } from '@/infra/state';
 
 const mocks = vi.hoisted(() => {
@@ -57,7 +58,7 @@ describe('getTimeData', () => {
 
 describe('updateTimeData', () => {
     it('合并新记录、保留其他键并透传提交信息与 sha', async () => {
-        const consoleLog = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const logSuccess = vi.spyOn(logger, 'success').mockImplementation(() => undefined);
         stubTimeYaml("lastRun: '2024-01-01'\nother: 'x'\n", 'sha-9');
         mocks.createOrUpdateFileContents.mockResolvedValue({});
 
@@ -76,7 +77,7 @@ describe('updateTimeData', () => {
             other: 'x',
             newTask: '2024-02-02 10:00',
         });
-        expect(consoleLog).toHaveBeenCalledWith('Update success.');
+        expect(logSuccess).toHaveBeenCalledWith('Updated GitHub file "data/time.yaml".');
     });
 });
 
@@ -89,7 +90,8 @@ describe('并发更新游标', () => {
     const next = '2026-01-01T00:00:00Z';
 
     it('写入冲突后重新合并其他任务的更新', async () => {
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+        vi.spyOn(logger, 'success').mockImplementation(() => undefined);
         mocks.getContent.mockClear().mockResolvedValueOnce({
             data: { type: 'file', content: encode(''), sha: 'old' },
         });
@@ -109,7 +111,8 @@ describe('并发更新游标', () => {
     });
 
     it('冲突后同任务已推进，不回退游标', async () => {
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+        vi.spyOn(logger, 'success').mockImplementation(() => undefined);
         mocks.getContent.mockResolvedValueOnce({
             data: { type: 'file', content: encode(''), sha: 'old' },
         });
@@ -123,7 +126,8 @@ describe('并发更新游标', () => {
         [403, 1],
         [409, 3],
     ])('状态码 %i 最多写入 %i 次', async (status, count) => {
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+        vi.spyOn(logger, 'success').mockImplementation(() => undefined);
         vi.mocked(delay).mockClear();
         stubTimeYaml('');
         const error = Object.assign(new Error('Write failed'), { status });

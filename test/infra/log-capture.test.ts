@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startLogCapture, tailLog } from '@/infra/log-capture';
+import { logger } from '@/infra/logger';
 
 describe('startLogCapture', () => {
     afterEach(() => {
@@ -27,6 +28,31 @@ describe('startLogCapture', () => {
         capture.restore();
         console.log('after restore');
         expect(capture.text()).toBe('hello world\ninfo line\nwarn line\nerror line');
+    });
+
+    it('捕获 logger 输出并剥离 ANSI 颜色控制字符，restore 后卸载 reporter', () => {
+        const savedReporters = [...logger.options.reporters];
+        logger.setReporters([]);
+
+        try {
+            const capture = startLogCapture();
+            logger.info('\u001b[32mcolored info\u001b[0m');
+            logger.success('updated %s', 'Page A');
+            logger.warn('warning message');
+            logger.error('error message');
+
+            expect(capture.text()).toBe(
+                '[info] colored info\n[success] updated Page A\n[warn] warning message\n[error] error message',
+            );
+
+            capture.restore();
+            logger.info('after restore');
+            expect(capture.text()).toBe(
+                '[info] colored info\n[success] updated Page A\n[warn] warning message\n[error] error message',
+            );
+        } finally {
+            logger.setReporters(savedReporters);
+        }
     });
 
     it('超出 maxLines 或 maxBytes 时只保留尾部日志', () => {

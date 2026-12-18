@@ -165,7 +165,9 @@ it('跳过受保护页、继续编辑其余页面并推进到实际查询截止�
         expect.objectContaining({ title: 'Protected page', baserevid: 10 }),
         expect.objectContaining({ title: 'Editable page', baserevid: 11 }),
     ]);
-    expect(console.warn).toHaveBeenCalledWith('Skipped: Protected page (protectedpage).');
+    expect(runtime.logger.warn).toHaveBeenCalledWith(
+        'Skipped protected page: Protected page (protectedpage).',
+    );
     expect(result.updates).toEqual([['lintFixQW', expect.any(String)]]);
     expect(stub.post).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -218,6 +220,6 @@ it.each(['editconflict', 'permissiondenied', 'transport'])(
 
         expect(result.errors).toHaveLength(1);
         expect(result.updates).toEqual([]);
-        expect(console.warn).not.toHaveBeenCalled();
+        expect(runtime.logger.warn).not.toHaveBeenCalled();
     },
 );

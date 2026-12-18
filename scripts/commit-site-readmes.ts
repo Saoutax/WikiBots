@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { Octokit } from 'octokit';
+import { logger, pluralize } from '@/infra';
 import { commitReadmes, type ReadmeFile } from './lib/readme-commit';
 
 const OWNER = 'Saoutax';
@@ -39,10 +40,10 @@ const readLocalReadmes = async (): Promise<ReadmeFile[]> => {
         branch = process.env.GITHUB_REF_NAME;
 
     if (!token) {
-        throw new Error('缺少 GITHUB_TOKEN 环境变量');
+        throw new Error('Missing GITHUB_TOKEN environment variable.');
     }
     if (!branch) {
-        throw new Error('缺少 GITHUB_REF_NAME 环境变量');
+        throw new Error('Missing GITHUB_REF_NAME environment variable.');
     }
 
     const octokit = new Octokit({ auth: token });
@@ -88,7 +89,11 @@ const readLocalReadmes = async (): Promise<ReadmeFile[]> => {
     const committed = await commitReadmes(client, files, COMMIT_MESSAGE);
 
     for (const file of files) {
-        console.log(`${committed.includes(file.path) ? '提交' : '无变化'}：${file.path}`);
+        if (committed.includes(file.path)) {
+            logger.success(`Committed: ${file.path}.`);
+        } else {
+            logger.info(`Unchanged: ${file.path}.`);
+        }
     }
-    console.log(`完成，共提交 ${committed.length} 个文件。`);
+    logger.success(`Completed: committed ${pluralize(committed.length, 'file')}.`);
 })();

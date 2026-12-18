@@ -1,7 +1,7 @@
 import Parser from 'wikiparser-node';
 import { z } from 'zod';
 import { zhapi as api } from '@/api';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -30,8 +30,8 @@ const bot = new BotInstance(api);
         const [linkPages] = Object.values(await bot.getLinked(from, [0, 10])),
             modify = linkPages!.filter(item => !exclude.has(item)),
             pageContent = await bot.batchQuery(modify);
-        console.log(
-            `Config: [[${from}]] -> [[${to}]], ${linkPages?.length ?? 0} linked page(s), ${modify.length} after exclusions.`,
+        logger.info(
+            `Replacing links [[${from}]] -> [[${to}]]: ${pluralize(linkPages?.length ?? 0, 'linked page')}, ${modify.length} remaining after exclusions.`,
         );
 
         const edits: Array<{ title: string; text: string; revid: number }> = [];
@@ -55,13 +55,13 @@ const bot = new BotInstance(api);
             }
         }
 
-        console.log(`Total: ${edits.length}`);
+        logger.info(`Found ${pluralize(edits.length, 'page')} requiring link updates.`);
 
         const summary = `替换链接：[[${from}]] → [[${to}]]${extendsummary ? `：${extendsummary}` : ''}`;
         const limiter = createRateLimiter();
         await limiter.map(edits, async ({ title, text, revid }) => {
             await bot.edit({ title, text, baserevid: revid, summary, tags: 'Bot' });
-            console.log(`Done: ${title}`);
+            logger.success(`Updated links on ${title}.`);
         });
     });
 })();

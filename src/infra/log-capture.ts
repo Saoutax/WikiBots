@@ -1,4 +1,5 @@
-import { format } from 'node:util';
+import { format, stripVTControlCharacters } from 'node:util';
+import { type ConsolaReporter, logger } from './logger';
 
 interface LogCaptureOptions {
     /** 保留的最大行数，默认 2000 */
@@ -18,7 +19,8 @@ const DEFAULT_MAX_LINES = 2000;
 const DEFAULT_MAX_BYTES = 256 * 1024;
 
 /**
- * 捕获当前进程的 console.log/info/warn/error 输出，并原样透传到原 console
+ * 捕获当前进程的 logger（consola）与 console.log/info/warn/error 输出，
+ * 剥离 ANSI 颜色控制字符后存入缓冲区，并原样透传到原输出
  */
 const startLogCapture = ({
     maxLines = DEFAULT_MAX_LINES,
@@ -33,7 +35,8 @@ const startLogCapture = ({
     let totalBytes = 0;
 
     const append = (text: string) => {
-        for (const line of text.split(/\r?\n/)) {
+        const clean = stripVTControlCharacters(text);
+        for (const line of clean.split(/\r?\n/)) {
             const lineBytes = Buffer.byteLength(`${line}\n`, 'utf8');
             lines.push(line);
             totalBytes += lineBytes;
@@ -52,10 +55,19 @@ const startLogCapture = ({
             orig.apply(console, args);
         };
 
+    const reporter: ConsolaReporter = {
+        log: logObj => {
+            const message = format(...logObj.args);
+            const prefix = logObj.tag ? `[${logObj.tag}] ` : '';
+            append(`[${logObj.type}] ${prefix}${message}`);
+        },
+    };
+
     console.log = wrap(origLog);
     console.info = wrap(origInfo);
     console.warn = wrap(origWarn);
     console.error = wrap(origError);
+    logger.addReporter(reporter);
 
     return {
         text: () => lines.join('\n'),
@@ -64,6 +76,7 @@ const startLogCapture = ({
             console.info = origInfo;
             console.warn = origWarn;
             console.error = origError;
+            logger.removeReporter(reporter);
         },
     };
 };

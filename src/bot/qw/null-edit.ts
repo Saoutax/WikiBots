@@ -1,5 +1,5 @@
 import { qwapi as api } from '@/api';
-import { delay } from '@/infra';
+import { delay, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -12,7 +12,9 @@ const bot = new BotInstance(api);
             'file',
             'subcat',
         ]);
-        console.log(`Category:${process.env.CATEGORY}: ${pages.length} page(s) to null-edit.`);
+        logger.info(
+            `Found ${pluralize(pages.length, 'page')} to null-edit in Category:${process.env.CATEGORY}.`,
+        );
 
         for (const title of pages) {
             await bot.edit({
@@ -20,9 +22,9 @@ const bot = new BotInstance(api);
                 appendtext: '',
                 summary: '[Bot] 零编辑',
             });
-            console.log(`NULLEDIT: ${title}`);
+            logger.success(`Null-edited page: ${title}.`);
             await delay();
         }
-        console.log(`Completed: ${pages.length} page(s) null-edited.`);
+        logger.success(`Completed: null-edited ${pluralize(pages.length, 'page')}.`);
     });
 })();
