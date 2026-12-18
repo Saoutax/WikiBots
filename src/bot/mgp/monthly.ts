@@ -1,23 +1,26 @@
+import { uniq } from 'es-toolkit';
 import type { ApiEditResponse } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
+import { z } from 'zod';
 import { zhapi as api } from '@/api';
 import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
-interface Config {
-    target: string;
-    sectiontitle: string;
-    pretext: string;
-    summary: string;
-}
+const configSchema = z.object({
+    target: z.string().trim().min(1, 'Missing monthly target.'),
+    sectiontitle: z.string(),
+    pretext: z.string(),
+    summary: z.string(),
+});
 
 const bot = new BotInstance(api);
 
 (async () => {
     await run({ api, site: 'zh' }, async () => {
-        const { target, sectiontitle, pretext, summary } = await bot.getJson<Config>(
+        const { target, sectiontitle, pretext, summary } = await bot.getJson(
             'User:SaoMikoto/Bot/config/monthly.json',
+            configSchema,
         );
 
         const { content } = await bot.getContent('萌娘百科:萌娘百科月报/订阅');
@@ -25,13 +28,10 @@ const bot = new BotInstance(api);
         const root = Parser.parse(content),
             links = root.querySelectorAll<Parser.LinkToken>('list + list-range > link');
 
-        const targets = [
-            ...new Set(links.map(item => item.name).filter(name => name.startsWith('User_talk:'))),
-        ];
+        const targets = uniq(
+            links.map(item => item.name).filter(name => name.startsWith('User_talk:')),
+        );
 
-        if (!target?.trim()) {
-            throw new Error('Missing monthly target.');
-        }
         const limiter = createRateLimiter(),
             monthly =
                 '{{subst:User:SaoMikoto/Bot/config/monthly}}<span style="display:none">~~~~</span>';
@@ -41,7 +41,7 @@ const bot = new BotInstance(api);
         );
         logger.start('Starting monthly newsletter delivery...');
         for (const title of targets) {
-            const user = title.match(/User_talk:([^/\]]+)(?:\/[^\]]*)?/)?.[1],
+            const user = title.slice('User_talk:'.length).split('/')[0],
                 text = `<span style="display:none">${user ? `{{@|${user}}}` : ''}${pretext}</span>${monthly}`;
             // 追加章节可能已写入但未收到响应，不自动重试。
             await limiter.run(() =>

@@ -56,10 +56,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/internal-link.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/internal-link.ts
 
   # 说明: 处理「有蓝链却未移除内部链接助手模板的页面」分类：移除残留模板，无模板时零编辑
   internalLink-exist:
@@ -69,10 +69,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/internal-link-exist.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/internal-link-exist.ts
 
   # 说明: 对指定分类下的页面批量零编辑
   nullEdit:
@@ -82,12 +82,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
         env:
           CATEGORY: ${{ github.event.inputs.category }}
-        run: npx tsx src/bot/qw/null-edit.ts
+        with:
+          script: src/bot/qw/null-edit.ts
 
   # 说明: 存档茶馆中 7 天无回复的讨论串
   archiveTEA:
@@ -98,10 +98,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/archive-tea.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/archive-tea.ts
 
   # 说明: 存档版本删除提报中已处理的提报
   archiveRFRD:
@@ -112,10 +112,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/archive-rfrd.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/archive-rfrd.ts
 
   # 说明: 存档条目署名申请中已处理的申请
   archiveRFES:
@@ -126,10 +126,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/archive-rfes.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/archive-rfes.ts
 
   # 说明: 存档各权限申请板块中已处理的申请
   archiveRFR:
@@ -140,10 +140,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/archive-rfr.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/archive-rfr.ts
 
   # 说明: 存档侵权提报中已处理的提报
   archiveCV:
@@ -154,10 +154,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/archive-cv.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/archive-cv.ts
 
   # 说明: 存档关注度提报中已处理的提报
   archiveNotability:
@@ -168,10 +168,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/archive-notability.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/archive-notability.ts
 
   # 说明: 存档文件快速删除提报中已处理的提报
   archiveFileCSD:
@@ -182,10 +182,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/archive-file-csd.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/archive-file-csd.ts
 
   # 说明: 存档内容评选中已结束的评选
   archiveFAC:
@@ -196,10 +196,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/archive-fac.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/archive-fac.ts
 
   # 说明: 扫描最近更改，自动修复主命名空间页面的 Lint 问题
   lintFix:
@@ -210,10 +210,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/qw/lint-fix.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/lint-fix.ts
 
   # 说明: 增量规范化主命名空间页面的 ISBN 模板与书源链接
   isbnNormalise:
@@ -226,9 +226,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx tsx src/bot/qw/isbn-normalise.ts
+        with:
+          script: src/bot/qw/isbn-normalise.ts

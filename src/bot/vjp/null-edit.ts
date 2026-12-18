@@ -1,27 +1,28 @@
+import { union } from 'es-toolkit';
+import { z } from 'zod';
 import { vjpapi as api } from '@/api';
 import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
-interface Config {
-    categories: string[];
-    pages: string[];
-}
+const configSchema = z.object({
+    categories: z.array(z.string()),
+    pages: z.array(z.string()),
+});
 
 const bot = new BotInstance(api);
 
 (async () => {
     await run({ api, site: 'vjp' }, async () => {
-        const { categories, pages } = await bot.getJson<Config>(
+        const { categories, pages } = await bot.getJson(
             'User:SaoMikoto/Bot/config/nullEdit.json',
+            configSchema,
         );
 
-        const needEdit = [
-            ...new Set([
-                ...(await bot.queryCategory(categories, false, ['page', 'file', 'subcat'])),
-                ...pages,
-            ]),
-        ];
+        const needEdit = union(
+            await bot.queryCategory(categories, false, ['page', 'file', 'subcat']),
+            pages,
+        );
         logger.info(`Found ${pluralize(needEdit.length, 'page')} to null-edit.`);
 
         await createRateLimiter().map(needEdit, async title => {

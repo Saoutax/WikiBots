@@ -1,6 +1,8 @@
-import { isNotNil } from 'es-toolkit';
+import { posix } from 'node:path';
+import { chunk } from 'es-toolkit';
 import pMap from 'p-map';
-import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
+import type { ApiQueryContinue, ApiQueryResponseWithResult } from 'types-mediawiki-response';
+import Parser from 'wikiparser-node';
 import { z } from 'zod';
 import { cmapi, zhapi } from '@/api';
 import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
@@ -14,8 +16,59 @@ const configSchema = z.object({
     excludeFile: z.array(z.string()),
 });
 
+const ALLOWED_EXTENSIONS = new Set([
+    '.png',
+    '.gif',
+    '.jpg',
+    '.jpeg',
+    '.webp',
+    '.svg',
+    '.pdf',
+    '.jp2',
+    '.mp3',
+    '.ttf',
+    '.woff2',
+    '.ogg',
+    '.ogv',
+    '.oga',
+    '.flac',
+    '.opus',
+    '.wav',
+    '.webm',
+    '.midi',
+    '.mid',
+    '.mpg',
+    '.mpeg',
+]);
+
+const MOEGIRL_URL_RE =
+    /https?:\/\/(?:(?:img|commons)\.moegirl\.org\.cn\/(?:common|thumb)\/[^\s"'<>|[\]{}]+|storage\.moegirl\.org\.cn\/moegirl\/commons\/[^\s"'<>|[\]{}?!#]+)/giu;
+
 const zhbot = new BotInstance(zhapi),
     cmbot = new BotInstance(cmapi);
+
+const hasAllowedExtension = (file: string): boolean =>
+    ALLOWED_EXTENSIONS.has(posix.extname(file).toLowerCase());
+
+const extractFilenameFromUrl = (rawUrl: string): string | undefined => {
+    try {
+        const { hostname, pathname } = new URL(rawUrl);
+        if (hostname === 'storage.moegirl.org.cn') {
+            if (!pathname.startsWith('/moegirl/commons/')) {
+                return undefined;
+            }
+            return decodeURIComponent(posix.basename(pathname)).trim();
+        }
+        // img/commons.moegirl.org.cn/(common|thumb)/<h1/<h2/<filename>(/<thumb>)?
+        const parts = pathname.split('/').filter(Boolean);
+        if (parts.length < 4 || (parts[0] !== 'common' && parts[0] !== 'thumb')) {
+            return undefined;
+        }
+        return decodeURIComponent(parts[3]!).trim();
+    } catch {
+        return undefined;
+    }
+};
 
 const getPages = async (rcstart: string, rcend: string | undefined) => {
     const pages = new Set<string>();
@@ -49,6 +102,7 @@ const matchFiles = async (titles: string[]): Promise<Map<string, string>> => {
         configSchema,
     );
 
+    const excludeFiles = new Set(excludeFile);
     const exclude = new Set([
         ...(await zhbot.queryCategory(excludeCategory, false, ['page'])),
         ...excludeTitle,
@@ -60,40 +114,32 @@ const matchFiles = async (titles: string[]): Promise<Map<string, string>> => {
 
     const pages = await zhbot.batchQuery(filteredTitles);
 
-    const filepathRegex = /\{\{filepath:([^|}]+)/g;
-    const urlRegex =
-        /(?:img|commons)\.moegirl\.org\.cn\/(?:common|thumb)\/.*?\/.*?\/([^/]+\.\w+)|^https:\/\/storage\.moegirl\.org\.cn\/moegirl\/commons\/(?:.*\/)?([^/?!#]+)/g;
-    const extTest =
-        /\.(png|gif|jpg|jpeg|webp|svg|pdf|jp2|mp3|ttf|woff2|ogg|ogv|oga|flac|opus|wav|webm|midi|mid|mpg|mpeg)$/i;
+    const record = (file: string, title: string): void => {
+        if (!hasAllowedExtension(file)) {
+            return;
+        }
+        const fileName = `File:${file}`;
+        if (!excludeFiles.has(fileName)) {
+            matches.set(fileName, title);
+        }
+    };
 
     for (const [title, { content }] of Object.entries(pages)) {
-        filepathRegex.lastIndex = 0;
-        urlRegex.lastIndex = 0;
-
-        let match;
-
-        while ((match = filepathRegex.exec(content))) {
-            const file = match[1]!.trim();
-            if (extTest.test(file)) {
-                const fileName = `File:${file}`;
-                if (!excludeFile.includes(fileName)) {
-                    matches.set(fileName, title);
-                }
+        const root = Parser.parse(content);
+        for (const mw of root.querySelectorAll<Parser.TranscludeToken>('magic-word')) {
+            if (mw.name.toLowerCase() !== 'filepath') {
+                continue;
+            }
+            const file = mw.getValue(1)?.trim();
+            if (file) {
+                record(file, title);
             }
         }
 
-        while ((match = urlRegex.exec(content))) {
-            let file = (match[1] ?? match[2])!;
-            try {
-                file = decodeURIComponent(file).trim();
-            } catch {
-                continue;
-            }
-            if (extTest.test(file)) {
-                const fileName = `File:${file}`;
-                if (!excludeFile.includes(fileName)) {
-                    matches.set(fileName, title);
-                }
+        for (const match of content.matchAll(MOEGIRL_URL_RE)) {
+            const file = extractFilenameFromUrl(match[0]);
+            if (file) {
+                record(file, title);
             }
         }
     }
@@ -101,27 +147,61 @@ const matchFiles = async (titles: string[]): Promise<Map<string, string>> => {
     return matches;
 };
 
-const notInCat = async (fileList: string[], category: string): Promise<string[]> => {
-    const results = await pMap(
-        fileList,
-        async file => {
-            const { data } = await cmapi.post<ApiQueryResponseWithResult>({
-                action: 'query',
-                prop: 'categories',
-                titles: file,
-                cllimit: 'max',
-            });
-            const page = data?.query?.pages?.[0];
-            if (!page || page.missing) {
-                return null;
+const notInCat = async (
+    fileList: Map<string, string>,
+    category: string,
+): Promise<Map<string, string>> => {
+    const targetCategory = `Category:${category}`;
+    const limiter = createRateLimiter({ concurrency: 5 });
+
+    const batches = await pMap(
+        chunk([...fileList], 50),
+        async files => {
+            const titles = files.map(([file]) => file).join('|');
+            const normalized = new Map<string, string>();
+            const existing = new Set<string>();
+            const categorized = new Set<string>();
+            let continuation: ApiQueryContinue | undefined;
+            do {
+                const { data } = await limiter.run(() =>
+                    cmapi.post<ApiQueryResponseWithResult>({
+                        action: 'query',
+                        prop: 'categories',
+                        titles,
+                        clcategories: targetCategory,
+                        cllimit: 'max',
+                        ...continuation,
+                    }),
+                );
+                for (const { from, to } of data.query.normalized ?? []) {
+                    if (from && to) {
+                        normalized.set(from, to);
+                    }
+                }
+                for (const page of data.query.pages ?? []) {
+                    if (page.title && !page.missing && !page.invalid) {
+                        existing.add(page.title);
+                        if (page.categories?.length) {
+                            categorized.add(page.title);
+                        }
+                    }
+                }
+                continuation = data.continue;
+            } while (continuation?.clcontinue);
+
+            const missingCategory: Array<[string, string]> = [];
+            for (const [file, source] of files) {
+                const title = normalized.get(file) ?? file;
+                if (existing.has(title) && !categorized.has(title)) {
+                    missingCategory.push([title, source]);
+                }
             }
-            const inCategory = page.categories?.some(cat => cat.title === `Category:${category}`);
-            return inCategory ? null : file;
+            return missingCategory;
         },
         { concurrency: 5 },
     );
 
-    return results.filter(isNotNil);
+    return new Map(batches.flat());
 };
 
 const addTemplate = async (file: string, pageName: string): Promise<void> => {
@@ -148,17 +228,15 @@ const addTemplate = async (file: string, pageName: string): Promise<void> => {
 
             const pages = await getPages(rcstart, rcend);
             const fileList = await matchFiles(pages);
-            const needMark = await notInCat([...fileList.keys()], '非链入使用的文件');
+            const needMark = await notInCat(fileList, '非链入使用的文件');
             logger.info(
-                `Window ${rcend ?? 'initial'} ~ ${rcstart}: scanned ${pluralize(pages.length, 'candidate page')}, matched ${pluralize(fileList.size, 'file')}, ${needMark.length} to mark.`,
+                `Window ${rcend ?? 'initial'} ~ ${rcstart}: scanned ${pluralize(pages.length, 'candidate page')}, matched ${pluralize(fileList.size, 'file')}, ${needMark.size} to mark.`,
             );
             const limiter = createRateLimiter();
 
-            await limiter.map(needMark, async file => {
-                await addTemplate(file, fileList.get(file)!);
-            });
-            if (needMark.length > 0) {
-                logger.success(`Completed: marked ${pluralize(needMark.length, 'file')}.`);
+            await limiter.map([...needMark], ([file, source]) => addTemplate(file, source));
+            if (needMark.size > 0) {
+                logger.success(`Completed: marked ${pluralize(needMark.size, 'file')}.`);
             } else {
                 logger.info('No files need to be marked.');
             }

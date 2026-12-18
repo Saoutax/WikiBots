@@ -1,5 +1,5 @@
 import type { ApiQueryResponseWithResult, InfoPage, QueryPage } from 'types-mediawiki-response';
-import { createRateLimiter, logger, pluralize } from '@/infra';
+import { createRateLimiter, dayjs, logger, pluralize } from '@/infra';
 import { BaseApi, BotInstance } from '@/lib';
 
 interface PageMap {
@@ -39,7 +39,7 @@ class CleanSandbox extends BaseApi {
                 return;
             }
             const lastTouched = touched && touched.length > 0 ? touched : (rev.timestamp ?? 0);
-            const minutes = (Date.now() - new Date(lastTouched).getTime()) / 60000;
+            const minutes = dayjs().diff(lastTouched, 'minute', true);
             if (minutes > 180) {
                 await this.#bot.edit({
                     title,

@@ -8,4 +8,4 @@ export { findTemplates, normalizeTemplateName } from './template';
 export { deriveTalkPage, normalizeTitleKey, sameTitle } from './title';
 export { bump, formatCounts, stripInvisible } from './invisible-character';
 export type { CleaningResult } from './invisible-character';
-export { variantConverter } from './variant-converter';
+export { toSimplified, variantConverter } from './variant-converter';

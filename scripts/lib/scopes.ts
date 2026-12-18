@@ -1,3 +1,5 @@
+import { isEqual } from 'es-toolkit';
+
 // Directories under src/ that keep lowercase prefix as-is
 const LOWERCASE_SRC_DIRS = new Set(['lib', 'api', 'wikitext', 'infra', 'notify', 'tasks']);
 
@@ -47,14 +49,7 @@ const isSourceFile = (filename: string): boolean =>
  * Returns true when the generated scopes differ from the currently configured ones.
  * A non-array value in settings.json is treated as changed.
  */
-const scopesChanged = (oldScopes: string[], newScopes: string[]): boolean => {
-    if (!Array.isArray(oldScopes)) {
-        return true;
-    }
-    if (oldScopes.length !== newScopes.length) {
-        return true;
-    }
-    return oldScopes.some((scope, i) => scope !== newScopes[i]);
-};
+const scopesChanged = (oldScopes: string[], newScopes: string[]): boolean =>
+    !Array.isArray(oldScopes) || !isEqual(oldScopes, newScopes);
 
 export { resolvePrefix, isSourceFile, scopesChanged };

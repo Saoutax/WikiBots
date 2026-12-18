@@ -1,3 +1,4 @@
+import pRetry from 'p-retry';
 import { MediaWikiApiError, WikiSaikouError } from 'wiki-saikou';
 import { qwapi as api } from '@/api';
 import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
@@ -99,32 +100,43 @@ const saveEdit = async (edit: NonNullable<ReturnType<typeof prepareEdit>>) => {
             );
 
             const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
-            const failures: unknown[] = [];
-            await Promise.all(
+            const settled = await Promise.allSettled(
                 edits.map(async edit => {
                     const { title } = edit;
                     try {
-                        try {
-                            await limiter.run(() => saveEdit(edit));
-                        } catch (error) {
-                            if (!MediaWikiApiError.is(error) || error.code !== 'editconflict') {
-                                throw error;
-                            }
-                            const current = (await bot.batchQuery([title]))[title];
-                            if (!current) {
-                                throw error;
-                            }
-                            const retry = prepareEdit(title, current);
-                            if (retry) {
-                                await limiter.run(() => saveEdit(retry));
-                            }
-                        }
+                        await pRetry(
+                            async attemptNumber => {
+                                if (attemptNumber === 1) {
+                                    await limiter.run(() => saveEdit(edit));
+                                    return;
+                                }
+                                const current = (await bot.batchQuery([title]))[title];
+                                if (!current) {
+                                    throw new Error(
+                                        `Page disappeared during conflict retry: ${title}`,
+                                    );
+                                }
+                                const retryEdit = prepareEdit(title, current);
+                                if (retryEdit) {
+                                    await limiter.run(() => saveEdit(retryEdit));
+                                }
+                            },
+                            {
+                                retries: 1,
+                                minTimeout: 0,
+                                shouldRetry: ({ error }) =>
+                                    MediaWikiApiError.is(error) && error.code === 'editconflict',
+                            },
+                        );
                     } catch (error) {
                         logger.error(`Failed to update ${title}:`, error);
-                        failures.push(error);
+                        throw error;
                     }
                 }),
             );
+            const failures = settled
+                .filter((item): item is PromiseRejectedResult => item.status === 'rejected')
+                .map(item => item.reason);
             if (failures.length > 0) {
                 throw new AggregateError(
                     failures,

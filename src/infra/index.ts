@@ -1,5 +1,3 @@
-export { booleanFilter } from './boolean-filter';
-export { delay } from './delay';
 export { readGHFile, writeGHFile } from './github';
 export { startLogCapture, tailLog } from './log-capture';
 export type { LogCapture, LogCaptureOptions } from './log-capture';

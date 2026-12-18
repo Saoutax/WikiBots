@@ -1,3 +1,5 @@
+import Parser from 'wikiparser-node';
+
 interface CleaningResult {
     text: string;
     /** 已移除的码位及次数 */
@@ -7,13 +9,12 @@ interface CleaningResult {
 }
 
 /**
- * 内容按字面渲染的标签，内部字符即使不可见也可能是故意保留的内容，
+ * 内容按字面渲染的扩展标签，内部字符即使不可见也可能是故意保留的内容，
  * 因此整段跳过，不做任何替换。
  */
-const LITERAL_TAGS = [
+const LITERAL_EXT_TAGS = [
     'nowiki',
     'pre',
-    'code',
     'syntaxhighlight',
     'source',
     'math',
@@ -27,10 +28,8 @@ const LITERAL_TAGS = [
     'timeline',
 ] as const;
 
-const LITERAL_TAG_RE = new RegExp(
-    `<!--|-->|<(\\/?)(${LITERAL_TAGS.join('|')})\\b[^>]*?(\\/?)>`,
-    'gi',
-);
+const LITERAL_EXT_SET = new Set<string>(LITERAL_EXT_TAGS);
+const LITERAL_TAG_SET = new Set<string>([...LITERAL_EXT_TAGS, 'code']);
 
 const ZERO_WIDTH_SPACE = '\u200B';
 
@@ -103,50 +102,66 @@ const mergeRanges = (ranges: Array<[number, number]>): Array<[number, number]> =
 };
 
 /**
- * 找出不可改动的区间：注释、nowiki/pre/code 等字面量标签。
- * 未闭合的标签按 MediaWiki 的行为视为延续到文末。
+ * 借助 wikiparser-node AST 找出不可改动的区间：注释、nowiki/pre/code 等字面量标签。
+ * 缺少结束标签的扩展标记（如 nowiki）后仍是普通正文；已解析为 HTML 的 pre/code 则继续保护。
  */
 const findLiteralRanges = (text: string): Array<[number, number]> => {
-    const ranges: Array<[number, number]> = [],
-        stack: Array<{ name: string; start: number }> = [];
-    let commentStart: number | undefined;
+    const config = Parser.getConfig();
+    const root = Parser.parse(text, false, undefined, {
+        ...config,
+        ext: [...new Set([...config.ext, ...LITERAL_EXT_TAGS])],
+    });
+    const ranges: Array<[number, number]> = [];
+    // 解析器会移除 CRLF 中的 CR、行末 CR 及内部哨兵字符，按顺序将 AST 偏移映射回原文。
+    const dropped = [...text.matchAll(/[\0\x7F]|\r$/gmu)].map(match => match.index);
 
-    for (const match of text.matchAll(LITERAL_TAG_RE)) {
-        const token = match[0],
-            index = match.index ?? 0;
-        if (token === '<!--') {
-            commentStart ??= index;
-            continue;
-        }
-        if (token === '-->') {
-            if (commentStart !== undefined) {
-                ranges.push([commentStart, index + token.length]);
-                commentStart = undefined;
-            }
-            continue;
-        }
-        const name = (match[2] ?? '').toLowerCase();
-        if (match[3] === '/') {
-            continue;
-        }
-        if (match[1] !== '/') {
-            stack.push({ name, start: index });
-            continue;
-        }
-        const position = stack.findLastIndex(({ name: open }) => open === name),
-            opened = position >= 0 ? stack.splice(position, 1)[0] : undefined;
-        if (opened) {
-            ranges.push([opened.start, index + token.length]);
-        }
+    for (const node of root.querySelectorAll('comment')) {
+        const start = node.getAbsoluteIndex();
+        ranges.push([start, start + node.toString().length]);
     }
 
-    if (commentStart !== undefined) {
-        ranges.push([commentStart, text.length]);
+    for (const node of root.querySelectorAll<Parser.ExtToken>('ext')) {
+        if (!LITERAL_EXT_SET.has(node.name)) {
+            continue;
+        }
+        const start = node.getAbsoluteIndex();
+        ranges.push([start, start + node.toString().length]);
     }
-    for (const { start } of stack) {
-        ranges.push([start, text.length]);
+
+    interface HtmlTagToken {
+        name: string;
+        closing?: boolean;
+        selfClosing?: boolean;
+        getAbsoluteIndex: () => number;
+        toString: () => string;
+        findMatchingTag: () =>
+            | { getAbsoluteIndex: () => number; toString: () => string }
+            | undefined;
     }
-    return mergeRanges(ranges);
+
+    for (const node of root.querySelectorAll<HtmlTagToken>('html')) {
+        if (node.closing || node.selfClosing || !LITERAL_TAG_SET.has(node.name)) {
+            continue;
+        }
+        const start = node.getAbsoluteIndex();
+        const closing = node.findMatchingTag();
+        const end = closing
+            ? closing.getAbsoluteIndex() + closing.toString().length
+            : text.length - dropped.length;
+        ranges.push([start, end]);
+    }
+
+    let skipped = 0;
+    const toSourceIndex = (index: number): number => {
+        while ((dropped[skipped] ?? Infinity) <= index + skipped) {
+            skipped++;
+        }
+        return index + skipped;
+    };
+    return mergeRanges(ranges).map(([start, end]): [number, number] => [
+        toSourceIndex(start),
+        toSourceIndex(end),
+    ]);
 };
 
 /** 逐字符清理单个非字面量区段 */

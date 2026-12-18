@@ -1,3 +1,4 @@
+import { partition } from 'es-toolkit';
 import type {
     ApiEditResponse,
     ApiProtectResponse,
@@ -24,18 +25,16 @@ const bot = new BotInstance(api);
                 `Checking 地球联合百科讨论:会议大厅 (${pluralize(sections.length, 'thread')})...`,
             );
 
-            let archive = '';
-            let archivedCount = 0;
-            const remainingSections = sections.filter(section => {
+            const [archivedSections, remainingSections] = partition(sections, section => {
                 const lastComment = dayjs(section.timestamp);
                 if (cutoff.diff(lastComment, 'day') >= 5) {
-                    archive += `${section.thread}\n`;
-                    archivedCount++;
                     logger.info(`Queued thread for archive: ${section.title}.`);
-                    return false;
+                    return true;
                 }
-                return true;
+                return false;
             });
+            const archive = archivedSections.map(({ thread }) => `${thread}\n`).join('');
+            const archivedCount = archivedSections.length;
 
             const newDiscussion = parsedToString({
                 preface: currentThread.preface,

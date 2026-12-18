@@ -1,6 +1,6 @@
+import pRetry from 'p-retry';
 import { parse, stringify } from 'yaml';
 import { z } from 'zod';
-import { delay } from './delay';
 import { readGHFile, writeGHFile } from './github';
 import { dayjs } from './time';
 
@@ -50,38 +50,36 @@ const updateTimeData = async (name: string, time: string): Promise<void> => {
     }
 
     // 不同任务共享文件；发生写冲突后基于新版本重新合并，不能重放旧快照。
-    for (let attempt = 1; ; attempt++) {
-        const { content, sha } = await readGHFile('data/time.yaml'),
-            record = parseTimeRecord(content),
-            previous = record[name];
-        if (previous !== undefined) {
-            const current = dayjs(timestamp.parse(previous));
-            if (!current.isValid()) {
-                throw new Error(`Invalid stored timestamp for ${name}: ${previous}`);
+    await pRetry(
+        async () => {
+            const { content, sha } = await readGHFile('data/time.yaml'),
+                record = parseTimeRecord(content),
+                previous = record[name];
+            if (previous !== undefined) {
+                const current = dayjs(timestamp.parse(previous));
+                if (!current.isValid()) {
+                    throw new Error(`Invalid stored timestamp for ${name}: ${previous}`);
+                }
+                if (!next.isAfter(current)) {
+                    return;
+                }
             }
-            if (!next.isAfter(current)) {
-                return;
-            }
-        }
-        record[name] = time;
-        try {
+            record[name] = time;
             await writeGHFile(
                 'data/time.yaml',
                 stringify(record),
                 `chore: auto record last run time of ${name}`,
                 sha,
             );
-            return;
-        } catch (error) {
-            if (
-                attempt >= 3 ||
-                !(error instanceof Error && 'status' in error && error.status === 409)
-            ) {
-                throw error;
-            }
-            await delay(100 * attempt + Math.floor(Math.random() * 100));
-        }
-    }
+        },
+        {
+            retries: 2,
+            minTimeout: 100,
+            factor: 2,
+            randomize: true,
+            shouldRetry: ({ error }) => 'status' in error && error.status === 409,
+        },
+    );
 };
 
 export { getTimeData, updateTimeData };

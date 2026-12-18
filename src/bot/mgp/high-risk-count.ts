@@ -16,17 +16,14 @@ const format = (num: number): string => {
     return `${Math.floor(num / 1000) * 1000}+`;
 };
 
-const getNewCount = async (templates: string[]): Promise<Map<string, string>> => {
-    const result = new Map<string, string>();
-    await pMap(
-        templates,
-        async title => {
-            result.set(title, format((await bot.getEmbedded(title)).length));
-        },
-        { concurrency: 5 },
+const getNewCount = async (templates: string[]): Promise<Map<string, string>> =>
+    new Map(
+        await pMap(
+            templates,
+            async title => [title, format((await bot.getEmbedded(title)).length)] as const,
+            { concurrency: 5 },
+        ),
     );
-    return result;
-};
 
 (async () => {
     await run({ api, site: 'zh' }, async () => {

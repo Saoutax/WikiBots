@@ -1,3 +1,4 @@
+import { isNotNil, partition } from 'es-toolkit';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
 import { dayjs, logger, pluralize } from '@/infra';
@@ -61,7 +62,7 @@ const getMovedTemplates = (content: string): Parser.TranscludeToken[] | undefine
 const getMovedSign = (templates: Parser.TranscludeToken[]): string =>
     templates
         .map(template => template.getValue('sign') ?? template.getValue(11))
-        .filter((sign): sign is string => sign !== undefined)
+        .filter(isNotNil)
         .join('\n');
 
 const main = async (targets: string[]) => {
@@ -80,73 +81,64 @@ const main = async (targets: string[]) => {
             `Checking ${target} (${pluralize(discussionThread.sections.length, 'thread')})...`,
         );
 
-        let archive = '';
-        const newDiscussion = {
-            ...discussionThread,
-            sections: [...discussionThread.sections],
-        };
-
-        const removeIndices: number[] = [];
-
-        for (const [
-            i,
-            { title, thread, content, timestamp },
-        ] of discussionThread.sections.entries()) {
-            if (target === MESSAGE_TARGET) {
-                if (timestamp && currentTime.utc().diff(timestamp, 'day') >= INACTIVE_DAYS) {
-                    archive += thread;
-                    removeIndices.push(i);
-                    logger.info(`[${target}] Queued inactive thread for archive: ${title}.`);
+        const [archivedSections, remainingSections] = partition(
+            discussionThread.sections,
+            ({ title, content, timestamp }) => {
+                if (target === MESSAGE_TARGET) {
+                    if (timestamp && currentTime.utc().diff(timestamp, 'day') >= INACTIVE_DAYS) {
+                        logger.info(`[${target}] Queued inactive thread for archive: ${title}.`);
+                        return true;
+                    }
+                    return false;
                 }
-                continue;
-            }
-            const movedTemplates = getMovedTemplates(content);
-            if (movedTemplates) {
-                const movedTime = getLatestTimestamp(getMovedSign(movedTemplates));
-                if (!movedTime || currentTime.utc().diff(movedTime, 'day') >= MOVED_DAYS) {
-                    archive += thread;
-                    removeIndices.push(i);
-                    logger.info(`[${target}] Queued moved thread for archive: ${title}.`);
+                const movedTemplates = getMovedTemplates(content);
+                if (movedTemplates) {
+                    const movedTime = getLatestTimestamp(getMovedSign(movedTemplates));
+                    if (!movedTime || currentTime.utc().diff(movedTime, 'day') >= MOVED_DAYS) {
+                        logger.info(`[${target}] Queued moved thread for archive: ${title}.`);
+                        return true;
+                    }
+                    return false;
                 }
-                continue;
-            }
-            const mar = Parser.parse(content).querySelector<Parser.TranscludeToken>(
-                'template:is(#Template:MarkAsResolved, #Template:正在公示, #Template:讨论结束)',
-            );
-            if (!mar) {
-                continue;
-            }
-            const time = dayjs(mar.getValue('time')),
-                day = Number.isFinite(Number(mar.getValue('days')))
-                    ? Number(mar.getValue('days'))
-                    : 3;
-            if (time && dayjs(currentTime).diff(time, 'day') >= day) {
-                archive += thread;
-                removeIndices.push(i);
-                logger.info(`[${target}] Queued resolved thread for archive: ${title}.`);
-            }
-        }
+                const mar = Parser.parse(content).querySelector<Parser.TranscludeToken>(
+                    'template:is(#Template:MarkAsResolved, #Template:正在公示, #Template:讨论结束)',
+                );
+                if (!mar) {
+                    return false;
+                }
+                const rawTime = mar.getValue('time')?.trim();
+                const time = rawTime ? dayjs(rawTime) : undefined;
+                const rawDays = mar.getValue('days')?.trim();
+                const parsedDays = rawDays ? Number(rawDays) : Number.NaN;
+                const day = Number.isFinite(parsedDays) ? parsedDays : 3;
+                if (time?.isValid() && dayjs(currentTime).diff(time, 'day') >= day) {
+                    logger.info(`[${target}] Queued resolved thread for archive: ${title}.`);
+                    return true;
+                }
+                return false;
+            },
+        );
 
-        for (const i of removeIndices.toReversed()) {
-            newDiscussion.sections.splice(i, 1);
-        }
-
-        if (!archive) {
+        if (archivedSections.length === 0) {
             logger.info(`No threads need to be archived in ${target}.`);
             continue;
         }
 
+        const archive = archivedSections.map(({ thread }) => thread).join('');
         const archiveTitle = makeArchiveTitle(target);
         await archiveDiscussion(api, {
             target,
             archiveTitle,
-            discussion: parsedToString(newDiscussion),
+            discussion: parsedToString({
+                preface: discussionThread.preface,
+                sections: remainingSections,
+            }),
             archive,
             summary: '[Bot] 存档讨论',
             baserevid: revid,
         });
         logger.success(
-            `Archived ${pluralize(removeIndices.length, 'thread')}: ${target} -> ${archiveTitle}.`,
+            `Archived ${pluralize(archivedSections.length, 'thread')}: ${target} -> ${archiveTitle}.`,
         );
     }
 };

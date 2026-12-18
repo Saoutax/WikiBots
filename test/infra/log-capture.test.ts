@@ -78,4 +78,12 @@ describe('tailLog', () => {
         expect(tail).toBe('c\nd');
         expect(truncated).toBe(true);
     });
+
+    it('单行按字节截断尾部时不破坏多字节 UTF-8 中文字符', () => {
+        // 每个中文字符占 3 字节，"甲乙丙丁" 共 12 字节；上限 7 字节应跳过残缺续字节并保留完整 "丙丁"
+        const { tail, truncated } = tailLog('甲乙丙丁', 10, 7);
+        expect(tail).toBe('丙丁');
+        expect(tail).not.toContain('\uFFFD');
+        expect(truncated).toBe(true);
+    });
 });
