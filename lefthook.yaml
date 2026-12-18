@@ -1,0 +1,15 @@
+pre-commit:
+  jobs:
+    - name: format
+      run: pnpm fmt
+      stage_fixed: true
+    - name: check
+      group:
+        parallel: true
+        jobs:
+          - name: lint
+            run: pnpm lint
+          - name: typecheck
+            run: pnpm typecheck
+          - name: test
+            run: pnpm test
