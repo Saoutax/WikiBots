@@ -42,8 +42,6 @@
         "api/instances",
         "api/login",
         "api/types",
-        "infra/boolean-filter",
-        "infra/delay",
         "infra/github",
         "infra/log-capture",
         "infra/logger",
