@@ -3,19 +3,15 @@ import { qwapi as api } from '@/api';
 import { dayjs } from '@/infra';
 import { run } from '@/runner';
 import { archiveList } from '@/tasks';
+import { findTemplates } from '@/wikitext';
 
 const TARGET = 'Qiuwen_talk:存废讨论/关注度提报';
-
-/** Template:Findsources 及其重定向 Template:Find sources */
-const findSourcesTemplates = new Set(['template:findsources', 'template:find sources']);
 
 const getReportedTitle = (
     firstLine: string,
     links: Array<{ title: string; ns: number }>,
 ): string | undefined => {
-    const fromTemplate = Parser.parse(firstLine)
-        .querySelectorAll<Parser.TranscludeToken>('template')
-        .find(({ name }) => findSourcesTemplates.has(name.replaceAll('_', ' ').toLowerCase()))
+    const fromTemplate = findTemplates(Parser.parse(firstLine), 'findsources', 'find sources')[0]
         ?.getValue('1')
         ?.trim();
 

@@ -293,4 +293,29 @@ jobs:
             '| [twoSpaces](./twoSpaces.ts) | 每天 01:00 | 两空格缩进任务 |',
         );
     });
+
+    it('支持从 run-bot composite action 的 with.script 解析脚本路径', () => {
+        const raw = `name: 'MGP daily'
+on:
+  schedule:
+    - cron: '00 17 * * *'
+jobs:
+  # 说明: 复合动作任务
+  compositeTask:
+    if: github.event.schedule == '00 17 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/mgp/compositeTask.ts
+`;
+
+        const { readmes, scripts } = buildSiteReadmes([{ fileName: 'MGP daily.yaml', raw }]);
+
+        expect(scripts).toEqual(['src/bot/mgp/compositeTask.ts']);
+        expect(readmes[0]?.content).toContain(
+            '| [compositeTask](./compositeTask.ts) | 每天 01:00 | 复合动作任务 |',
+        );
+    });
 });

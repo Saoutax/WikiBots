@@ -1,7 +1,8 @@
 import type { ApiQueryResponseWithResult, InfoPage } from 'types-mediawiki-response';
 import type { MwApiParams } from 'wiki-saikou';
+import Parser from 'wikiparser-node';
 import { zhapi as api } from '@/api';
-import { delay, logger, pluralize } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance, type PageContent, splitAndJoin } from '@/lib';
 import { run } from '@/runner';
 import {
@@ -24,7 +25,6 @@ const SEARCH_QUERIES = [
 const MANAGED_CSS_QUERY = 'insource:"/* for"';
 const SKIP_SUBPAGE = /(?:^|\/)(?:doc|沙盒|sandbox|testcases|test)(?:\/|$)/iu;
 const SANDBOX_SUBPAGE = /(?:^|\/)(?:沙盒|sandbox|testcases|test)(?:\/|$)/iu;
-const REDIRECT_CONTENT = /^\s*#(?:REDIRECT|重定向)\b/iu;
 const CSS_PAGE = /\.css$/iu;
 const INFERRED_SUFFIXES = ['/styles.css', '/style.css'] as const;
 
@@ -59,7 +59,8 @@ interface EditStats {
  * @param content - 页面内容
  * @returns 是否为重定向
  */
-const isRedirectContent = (content: string): boolean => REDIRECT_CONTENT.test(content);
+const isRedirectContent = (content: string): boolean =>
+    Boolean(Parser.parse(content).querySelector('redirect'));
 
 /**
  * 批量查询页面是否存在、是否为重定向及最新版本号
@@ -186,6 +187,7 @@ const isBareAccurate = (title: string, styles: string[], existing: Set<string>):
  * @returns 统计对象与编辑函数
  */
 const createEditStats = (): EditStats => {
+    const limiter = createRateLimiter({ concurrency: 1, interval: 1000, intervalCap: 1 });
     const stats: EditStats = {
         failed: [],
         counts: {},
@@ -200,13 +202,15 @@ const createEditStats = (): EditStats => {
             }
 
             try {
-                await bot.edit({
-                    title,
-                    text,
-                    baserevid,
-                    summary: SUMMARIES[action],
-                    tags: 'Bot',
-                });
+                await limiter.run(() =>
+                    bot.edit({
+                        title,
+                        text,
+                        baserevid,
+                        summary: SUMMARIES[action],
+                        tags: 'Bot',
+                    }),
+                );
                 stats.edited++;
                 stats.counts[action] = (stats.counts[action] ?? 0) + 1;
                 logger.success(`Updated ${title} (${ACTION_LABELS[action]}).`);
@@ -216,8 +220,6 @@ const createEditStats = (): EditStats => {
                     `Failed to update ${title}: ${error instanceof Error ? error.message : String(error)}`,
                 );
             }
-
-            await delay(1000);
         },
     };
 

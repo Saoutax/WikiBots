@@ -40,12 +40,10 @@ interface ArchiveListParams {
  * @param link - 链接节点
  * @returns 链接目标与命名空间
  */
-const toListLink = (link: Parser.LinkToken): ListLink => {
-    const target = link.link;
-    return typeof target === 'string'
-        ? { title: target, ns: 0 }
-        : { title: target.title, ns: target.ns };
-};
+const toListLink = (link: Parser.LinkToken): ListLink => ({
+    title: link.link.title,
+    ns: link.link.ns,
+});
 
 /**
  * 是否为顶级列表行（单个 `*`），`*:`、`**` 等缩进列表行视为回复

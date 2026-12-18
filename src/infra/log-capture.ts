@@ -106,7 +106,12 @@ const tailLog = (
     let tail = sliced.join('\n');
     if (Buffer.byteLength(tail, 'utf8') > maxBytes) {
         const buf = Buffer.from(tail, 'utf8');
-        tail = buf.subarray(buf.length - maxBytes).toString('utf8');
+        let start = buf.length - maxBytes;
+        // 跳过位于起始位置的多字节 UTF-8 续字节（10xxxxxx），避免截断中文产生乱码字符。
+        while (start < buf.length && (buf[start]! & 0xc0) === 0x80) {
+            start += 1;
+        }
+        tail = buf.subarray(start).toString('utf8');
         truncated = true;
     }
 

@@ -1,8 +1,8 @@
+import { isEqual, partition } from 'es-toolkit';
 import type { ApiDeleteResponse, ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
 import { cmapi, zhapi } from '@/api';
 import {
-    booleanFilter,
     createRateLimiter,
     dayjs,
     getTimeData,
@@ -16,6 +16,9 @@ import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
 const inUsedRedirectSchema = z.record(z.string(), z.array(z.string()));
+
+const partitionFlags = (flags: Record<string, boolean>): [string[], string[]] =>
+    partition(Object.keys(flags), key => Boolean(flags[key]));
 
 const cmbot = new BotInstance(cmapi);
 
@@ -106,7 +109,7 @@ const processRecord = async (lestart: string, inUsed: string[]): Promise<void> =
     const filepath = 'data/inUsedRedirect.json',
         { content, sha } = await readGHFile(filepath),
         record = inUsedRedirectSchema.parse(JSON.parse(content)),
-        original = JSON.stringify(record);
+        original = structuredClone(record);
 
     if (inUsed.length > 0) {
         record[lestart] = inUsed;
@@ -119,7 +122,7 @@ const processRecord = async (lestart: string, inUsed: string[]): Promise<void> =
         }
 
         const usage = await cmbot.checkGlobalUsage(files),
-            { isFalse: notInUsed, isTrue: stillInUsed } = booleanFilter(usage);
+            [stillInUsed, notInUsed] = partitionFlags(usage);
 
         if (notInUsed.length > 0) {
             await deleteRedirect(notInUsed);
@@ -132,7 +135,7 @@ const processRecord = async (lestart: string, inUsed: string[]): Promise<void> =
         }
     }
 
-    if (JSON.stringify(record) !== original) {
+    if (!isEqual(record, original)) {
         await writeGHFile(
             filepath,
             JSON.stringify(record, null, 4),
@@ -162,10 +165,10 @@ const processRecord = async (lestart: string, inUsed: string[]): Promise<void> =
             );
 
             const redirects = await cmbot.checkRedirect(movedFiles),
-                { isTrue: isRedirect } = booleanFilter(redirects);
+                [isRedirect] = partitionFlags(redirects);
 
             const usage = await cmbot.checkGlobalUsage(isRedirect),
-                { isFalse, isTrue } = booleanFilter(usage);
+                [isTrue, isFalse] = partitionFlags(usage);
             logger.info(
                 `Checked ${pluralize(isRedirect.length, 'redirect')}: ${isFalse.length} unused, ${isTrue.length} still in use.`,
             );

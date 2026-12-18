@@ -1,7 +1,15 @@
 import { vjpapi as api } from '@/api';
-import { logger, pluralize } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
+
+interface DoubleRedirectItem {
+    title: string;
+    databaseResult: {
+        c_namespace: number | string;
+        c_title: string;
+    };
+}
 
 const bot = new BotInstance(api);
 
@@ -13,7 +21,7 @@ const bot = new BotInstance(api);
                     querypage: { results },
                 },
             },
-        } = await api.post({
+        } = await api.post<{ query: { querypage: { results: DoubleRedirectItem[] } } }>({
             action: 'query',
             list: 'querypage',
             qppage: 'DoubleRedirects',
@@ -21,17 +29,20 @@ const bot = new BotInstance(api);
         });
         logger.info(`Found ${pluralize(results.length, 'double redirect')}.`);
 
+        const limiter = createRateLimiter();
         for (const {
             title,
             databaseResult: { c_namespace, c_title },
         } of results) {
             const text = `#REDIRECT [[:${c_title}]]${Number(c_namespace) === 14 ? `\n{{分类重定向|${c_title}}}` : ''}`;
-            await bot.edit({
-                title,
-                text,
-                tags: 'Bot',
-                summary: '修复双重重定向',
-            });
+            await limiter.run(() =>
+                bot.edit({
+                    title,
+                    text,
+                    tags: 'Bot',
+                    summary: '修复双重重定向',
+                }),
+            );
             logger.success(`Fixed double redirect: ${title} -> ${c_title}.`);
         }
     });

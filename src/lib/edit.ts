@@ -1,5 +1,7 @@
+import { isPlainObject } from 'es-toolkit';
 import type { ApiEditResponse } from 'types-mediawiki-response';
 import { type FexiosFinalContext, MediaWikiApiError, type MwApiParams } from 'wiki-saikou';
+import { z } from 'zod';
 import { logger } from '@/infra';
 import { BaseApi } from './base';
 
@@ -36,14 +38,21 @@ interface EditTarget {
 
 type EditParams = PageRef & EditTarget;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    value !== null && typeof value === 'object' && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> | undefined =>
-    isRecord(value) ? value : undefined;
-
 const safeCode = (value: unknown): string | undefined =>
     typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/i.test(value) ? value : undefined;
+
+const apiErrorItemSchema = z.object({ code: z.unknown().optional() }).loose();
+
+const editResponseDataSchema = z
+    .object({
+        edit: z
+            .object({
+                result: z.string(),
+                code: z.unknown().optional(),
+            })
+            .loose(),
+    })
+    .loose();
 
 const getHost = (url: string | URL | undefined): string | undefined => {
     try {
@@ -123,23 +132,30 @@ class EditOps extends BaseApi {
         if (response?.response && !response.response.ok) {
             return fail('HTTP request was unsuccessful');
         }
-        const data = asRecord(response?.data);
-        if (!data) {
+        const rawData: unknown = response?.data;
+        if (!isPlainObject(rawData)) {
             return fail('invalid edit response');
         }
+        const data = rawData;
         if (Object.hasOwn(data, 'error') || Object.hasOwn(data, 'errors')) {
             const errors: readonly unknown[] = Array.isArray(data.errors) ? data.errors : [];
             const code = [data.error, ...errors]
-                .map(error => safeCode(asRecord(error)?.code))
+                .map(error => {
+                    const parsed = apiErrorItemSchema.safeParse(error);
+                    return parsed.success ? safeCode(parsed.data.code) : undefined;
+                })
                 .find(value => value !== undefined);
             return fail('API rejected the edit', code);
         }
-        const edit = asRecord(data.edit);
-        if (!edit || typeof edit.result !== 'string') {
+        const parsedEdit = editResponseDataSchema.safeParse(data);
+        if (!parsedEdit.success) {
             return fail('invalid edit response');
         }
-        if (edit.result !== 'Success') {
-            return fail('API returned an unsuccessful edit result', safeCode(edit.code));
+        if (parsedEdit.data.edit.result !== 'Success') {
+            return fail(
+                'API returned an unsuccessful edit result',
+                safeCode(parsedEdit.data.edit.code),
+            );
         }
         return response;
     };

@@ -41,6 +41,13 @@ const JobDefinitionSchema = z
                 z
                     .object({
                         run: z.string().optional(),
+                        uses: z.string().optional(),
+                        with: z
+                            .object({
+                                script: z.string().optional(),
+                            })
+                            .loose()
+                            .optional(),
                     })
                     .loose(),
             )
@@ -192,18 +199,15 @@ const formatSchedule = (crons: string[]): string => {
         return '手动执行';
     }
 
-    const groups = new Map<number | null, Set<number>>();
-    for (const { weekday, minutes } of times) {
-        const group = groups.get(weekday) ?? new Set<number>();
-        group.add(minutes);
-        groups.set(weekday, group);
-    }
+    const groups = Map.groupBy(times, ({ weekday }) => weekday);
 
     return [...groups.keys()]
         .toSorted((a, b) => weekdaySortValue(a) - weekdaySortValue(b))
         .map(weekday => {
             const label = weekday === null ? '每天' : `每周${WEEKDAY_NAMES[weekday] ?? ''}`;
-            const list = [...(groups.get(weekday) ?? [])].toSorted((a, b) => a - b);
+            const list = [
+                ...new Set((groups.get(weekday) ?? []).map(({ minutes }) => minutes)),
+            ].toSorted((a, b) => a - b);
 
             return `${label} ${list.map(formatMinutes).join(', ')}`;
         })
@@ -304,6 +308,12 @@ const readDescription = (
 const readScript = (definition: JobDefinition, fileName: string, jobName: string) => {
     const paths: string[] = [];
     for (const step of definition.steps ?? []) {
+        const actionScript = step.with?.script?.trim();
+        if (actionScript?.startsWith('src/bot/')) {
+            paths.push(actionScript);
+            continue;
+        }
+
         const run = step.run?.trim();
         if (!run) {
             continue;
@@ -450,12 +460,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
         }
     }
 
-    const sites = new Map<string, JobRecord[]>();
-    for (const record of merged.values()) {
-        const records = sites.get(record.site) ?? [];
-        records.push(record);
-        sites.set(record.site, records);
-    }
+    const sites = Map.groupBy(merged.values(), record => record.site);
 
     const readmes: SiteReadme[] = [];
     const scripts = new Set<string>();

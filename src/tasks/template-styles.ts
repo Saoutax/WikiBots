@@ -1,16 +1,15 @@
+import { isEqual } from 'es-toolkit';
 import Parser from 'wikiparser-node';
-import { normalizeTemplateName, normalizeTitleKey } from '@/wikitext';
+import { findTemplates, normalizeTitleKey } from '@/wikitext';
 
 type AstNode = ReturnType<typeof Parser.parse>;
-type AstChild = AstNode['childNodes'][number];
 
 const STYLE_SELECTOR = 'ext[name=templatestyles]';
-const MARKER_TEMPLATES = new Set(['templatestyles', 'css', '模板样式', '模板样式表']);
-const DOC_TEMPLATES = new Set(['doc', 'documentation', '模板文件', '文档', '模板说明']);
+const MARKER_TEMPLATES = ['templatestyles', 'css', '模板样式', '模板样式表'] as const;
+const DOC_TEMPLATES = ['doc', 'documentation', '模板文件', '文档', '模板说明'] as const;
 const MANAGED_COMMENT =
     /^[ \t]*\/\*[ \t]*for[ \t]+(\[\[[^\]\n]+\]\](?:(?:[ \t]*[、,][ \t]*|[ \t]*)\[\[[^\]\n]+\]\])*)[ \t]*\*\//iu;
 const TEMPLATE_LINK = /\[\[([^\]\n]+)\]\]/gu;
-const INVALID_TITLE_CHARS = /[|{}[\]<>\n\r#]/u;
 
 interface MarkerInfo {
     /** 标记模板节点 */
@@ -35,39 +34,16 @@ interface NoincludeRange {
 }
 
 /**
- * 判断子节点是否为可继续遍历的元素节点
- * @param node - 子节点
- * @returns 是否为元素节点
- */
-const isElement = (node: AstChild): node is AstNode => 'childNodes' in node;
-
-/**
- * 遍历 AST 节点
- * @param node - 根节点
- * @param callback - 对每个节点执行的回调
- */
-const walk = (node: AstNode, callback: (node: AstNode) => void): void => {
-    callback(node);
-
-    for (const child of node.childNodes) {
-        if (isElement(child)) {
-            walk(child, callback);
-        }
-    }
-};
-
-/**
  * 两个标题集合是否一致
  * @param a - 标题列表
  * @param b - 标题列表
  * @returns 集合是否一致
  */
-const sameTitles = (a: string[], b: string[]): boolean => {
-    const left = new Set(a.map(title => normalizeTitleKey(title))),
-        right = new Set(b.map(title => normalizeTitleKey(title)));
-
-    return left.size === right.size && [...left].every(title => right.has(title));
-};
+const sameTitles = (a: string[], b: string[]): boolean =>
+    isEqual(
+        new Set(a.map(title => normalizeTitleKey(title))),
+        new Set(b.map(title => normalizeTitleKey(title))),
+    );
 
 /**
  * 判断样式页标题是否安全有效
@@ -76,8 +52,12 @@ const sameTitles = (a: string[], b: string[]): boolean => {
  */
 const isValidStyleTitle = (title: string): boolean => {
     const trimmed = title.trim();
+    if (trimmed.length === 0 || trimmed.includes('|') || /[\n\r]/u.test(trimmed)) {
+        return false;
+    }
 
-    return trimmed.length > 0 && !INVALID_TITLE_CHARS.test(trimmed);
+    const parsed = Parser.normalizeTitle(trimmed, 10);
+    return parsed.valid && parsed.fragment === undefined;
 };
 
 /**
@@ -129,14 +109,12 @@ const parseWithIncludes = (wikitext: string, included = true): AstNode[] => {
             return;
         }
 
-        walk(root, node => {
-            if (node.type === 'include') {
-                const innerText = (node as Parser.IncludeToken).innerText;
-                if (typeof innerText === 'string' && innerText) {
-                    visit(innerText);
-                }
+        for (const node of root.querySelectorAll<Parser.IncludeToken>('include')) {
+            const innerText = node.innerText;
+            if (typeof innerText === 'string' && innerText) {
+                visit(innerText);
             }
-        });
+        }
     };
 
     visit(wikitext);
@@ -172,23 +150,20 @@ const extractTemplateStyles = (wikitext: string): string[] => {
 const findTemplateStylesMarkers = (wikitext: string): MarkerInfo[] => {
     const root = Parser.parse(wikitext);
 
-    return root
-        .querySelectorAll<Parser.TranscludeToken>('template')
-        .filter(token => MARKER_TEMPLATES.has(normalizeTemplateName(token.name)))
-        .map(node => {
-            const styles = node
-                .getAnonArgs()
-                .map(arg => arg.value.trim())
-                .filter(Boolean);
+    return findTemplates(root, ...MARKER_TEMPLATES).map(node => {
+        const styles = node
+            .getAnonArgs()
+            .map(arg => arg.value.trim())
+            .filter(Boolean);
 
-            return {
-                node,
-                index: node.getAbsoluteIndex(),
-                length: node.toString().length,
-                styles,
-                bare: styles.length === 0,
-            };
-        });
+        return {
+            node,
+            index: node.getAbsoluteIndex(),
+            length: node.toString().length,
+            styles,
+            bare: styles.length === 0,
+        };
+    });
 };
 
 /**
@@ -254,12 +229,8 @@ const removeMarkers = (text: string, markers: MarkerInfo[]): string => {
 const findNoinclude = (root: AstNode): NoincludeRange | undefined => {
     let range: NoincludeRange | undefined;
 
-    walk(root, node => {
-        if (node.type !== 'noinclude') {
-            return;
-        }
-
-        const innerText = (node as Parser.NoincludeToken).innerText ?? '',
+    for (const node of root.querySelectorAll<Parser.NoincludeToken>('noinclude')) {
+        const innerText = node.innerText ?? '',
             index = node.getAbsoluteIndex();
 
         if (!range) {
@@ -271,7 +242,7 @@ const findNoinclude = (root: AstNode): NoincludeRange | undefined => {
                 };
             }
 
-            return;
+            continue;
         }
 
         if (
@@ -281,7 +252,7 @@ const findNoinclude = (root: AstNode): NoincludeRange | undefined => {
         ) {
             range.closeStart = index;
         }
-    });
+    }
 
     return range;
 };
@@ -296,14 +267,10 @@ const findDocTemplate = (
     root: AstNode,
     range: NoincludeRange,
 ): Parser.TranscludeToken | undefined =>
-    root.querySelectorAll<Parser.TranscludeToken>('template').find(token => {
+    findTemplates(root, ...DOC_TEMPLATES).find(token => {
         const index = token.getAbsoluteIndex();
 
-        return (
-            DOC_TEMPLATES.has(normalizeTemplateName(token.name)) &&
-            index > range.openIndex &&
-            index < range.closeStart
-        );
+        return index > range.openIndex && index < range.closeStart;
     });
 
 /**

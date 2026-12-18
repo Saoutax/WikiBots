@@ -45,10 +45,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/clean-sandbox.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/clean-sandbox.ts
 
   # 说明: 移除不可见字符
   invisibleCharacter:
@@ -59,10 +59,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/invisible-character.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/invisible-character.ts
 
   # 说明: 更新[Vocawiki:活跃用户编辑报告](https://voca.wiki/_?curid=66344)
   activeCount:
@@ -73,10 +73,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/active-count.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/active-count.ts
 
   # 说明: 更新[Vocawiki:高引用量页面保护数据](https://voca.wiki/_?curid=63794)
   mostTranscludedPages:
@@ -87,10 +87,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/most-transcluded-pages.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/most-transcluded-pages.ts
 
   # 说明: 更新[Vocawiki:全站累计编辑报告](https://voca.wiki/_?curid=67177)
   editCount:
@@ -101,10 +101,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/edit-count.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/edit-count.ts
 
   # 说明: 存档过期讨论串
   archiveThread:
@@ -115,10 +115,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/archive-thread.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/archive-thread.ts
 
   # 说明: 更新站点数据
   siteStatistics:
@@ -129,10 +129,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/site-statistics.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/site-statistics.ts
 
   # 说明: 修复双重重定向
   doubleRedirects:
@@ -143,10 +143,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/double-redirects.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/double-redirects.ts
 
   # 说明: 修复[Category:尚未清空的已重定向分类](https://voca.wiki/_?curid=64008)
   fixRedirects:
@@ -157,10 +157,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/fix-redirects.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/fix-redirects.ts
 
   # 说明: 批量空编辑
   nullEdit:
@@ -171,7 +171,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
-      - name: Run Script
-        run: npx tsx src/bot/vjp/null-edit.ts
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/vjp/null-edit.ts

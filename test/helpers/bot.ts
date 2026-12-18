@@ -144,10 +144,6 @@ vi.mock('@/runner', () => ({
     },
 }));
 
-vi.mock('@/infra/delay', () => ({
-    delay: () => Promise.resolve(),
-}));
-
 vi.mock('@/infra/rate-limit', () => ({
     createRateLimiter: () => ({
         run: <T>(fn: () => Promise<T>) => fn(),

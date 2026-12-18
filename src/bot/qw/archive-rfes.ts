@@ -1,3 +1,4 @@
+import { partition } from 'es-toolkit';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
 import { dayjs, logger, pluralize } from '@/infra';
@@ -46,25 +47,19 @@ const parseSignatureRequests = (text: string): ParsedResult => {
             const { content, revid } = await bot.getContent(target);
             const parsed = parseSignatureRequests(content);
             logger.start(`Checking ${target} (${pluralize(parsed.requests.length, 'request')})...`);
-            const archiveArr: string[] = [];
-
             const currentTime = dayjs().tz();
 
-            const remaining = parsed.requests.filter(request => {
+            const [archiveArr, remaining] = partition(parsed.requests, request => {
                 const root = Parser.parse(request),
                     template = root.querySelector<Parser.TranscludeToken>(
                         'template#Template:Status',
                     )!,
                     status = template.getValue('1');
-                if (
+                return Boolean(
                     status &&
                     statusList.includes(status) &&
-                    currentTime.utc().diff(getLatestTimestamp(request), 'day') >= 3
-                ) {
-                    archiveArr.push(request);
-                    return false;
-                }
-                return true;
+                    currentTime.utc().diff(getLatestTimestamp(request), 'day') >= 3,
+                );
             });
 
             if (archiveArr.length > 0) {

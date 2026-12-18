@@ -45,7 +45,6 @@ const getParsedThread = async () => {
 
             const today = dayjs().tz(),
                 midnight = today.startOf('day').utc(),
-                currentTime = today.format('YYYYMMDD'),
                 currentYear = today.format('YYYY年');
 
             logger.start(
@@ -61,7 +60,7 @@ const getParsedThread = async () => {
             discussion.sections = discussion.sections.filter(section => {
                 const parsedSection = Parser.parse(section.thread);
                 const saved = parsedSection.querySelector('template#Template:Saved');
-                if (saved && dayjs().tz().day() === 1) {
+                if (saved && today.day() === 1) {
                     removedCount++;
                     logger.info(`Removed previously archived thread on Monday: ${section.title}.`);
                     return false;
@@ -77,11 +76,11 @@ const getParsedThread = async () => {
                         offset = Number(
                             rawOffset && rawOffset.length > 0 ? rawOffset : defaultOffset,
                         );
-                    const archiveTime = dayjs(mar.getValue().time, 'YYYYMMDD')
+                    const archiveDate = dayjs
+                        .utc(mar.getValue('time')?.trim() ?? '', 'YYYYMMDD', true)
                         .tz()
-                        .add(offset, 'day')
-                        .format('YYYYMMDD');
-                    shouldArchive = currentTime >= archiveTime;
+                        .add(offset, 'day');
+                    shouldArchive = archiveDate.isValid() && !today.isBefore(archiveDate, 'day');
                 } else if (
                     !shouldArchive &&
                     !mar &&

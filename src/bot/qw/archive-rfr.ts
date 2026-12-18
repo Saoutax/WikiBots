@@ -1,3 +1,5 @@
+import { partition } from 'es-toolkit';
+import pMap from 'p-map';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
 import { dayjs, logger, pluralize } from '@/infra';
@@ -35,32 +37,28 @@ const parseRFRRequests = (wikitext: string): RFRResult => {
 };
 
 const main = async (targets: string[]) => {
-    await Promise.allSettled(
-        targets.map(async target => {
+    await pMap(
+        targets,
+        async target => {
             try {
                 const { content, revid } = await bot.getContent(target);
                 const parsed = parseRFRRequests(content);
                 logger.start(
                     `Checking ${target} (${pluralize(parsed.sections.length, 'thread')})...`,
                 );
-                const archiveArr: string[] = [];
                 const currentTime = dayjs().tz();
 
-                const remaining = parsed.sections.filter(section => {
+                const [archiveArr, remaining] = partition(parsed.sections, section => {
                     const root = Parser.parse(section),
                         template = root.querySelector<Parser.TranscludeToken>(
                             'template#Template:Status',
                         )!,
                         status = template.getValue('1');
-                    if (
+                    return Boolean(
                         status &&
                         statusList.includes(status) &&
-                        currentTime.utc().diff(getLatestTimestamp(section), 'day') >= 3
-                    ) {
-                        archiveArr.push(section);
-                        return false;
-                    }
-                    return true;
+                        currentTime.utc().diff(getLatestTimestamp(section), 'day') >= 3,
+                    );
                 });
 
                 if (archiveArr.length > 0) {
@@ -81,7 +79,8 @@ const main = async (targets: string[]) => {
             } catch (error) {
                 logger.error(`Failed to archive ${target}: ${String(error)}`);
             }
-        }),
+        },
+        { concurrency: 3 },
     );
 };
 

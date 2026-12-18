@@ -1,8 +1,19 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
+import { z } from 'zod';
 import { vjpapi as api } from '@/api';
 import { dayjs, logger } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
+
+const statisticsSchema = z
+    .object({
+        dataset: z
+            .object({
+                source: z.array(z.array(z.union([z.string(), z.number()]))),
+            })
+            .loose(),
+    })
+    .loose();
 
 const bot = new BotInstance(api);
 
@@ -42,9 +53,7 @@ const getLastDayEditCount = async () => {
 
         const editCount = await getLastDayEditCount(),
             title = 'Template:站点数据.json',
-            statistics = await bot.getJson<{ dataset: { source: Array<Array<string | number>> } }>(
-                title,
-            );
+            statistics = await bot.getJson(title, statisticsSchema);
 
         statistics.dataset.source.push([
             dayjs().tz().subtract(1, 'day').format('YYYY-MM-DD'),

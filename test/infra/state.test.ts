@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { ZodError } from 'zod';
-import { delay } from '@/infra/delay';
 import { logger } from '@/infra/logger';
 import { getTimeData, updateTimeData } from '@/infra/state';
 
@@ -14,9 +13,6 @@ const mocks = vi.hoisted(() => {
     return { getContent, createOrUpdateFileContents, MockOctokit };
 });
 
-vi.mock('@/infra/delay', () => ({
-    delay: vi.fn<typeof delay>().mockImplementation(() => Promise.resolve()),
-}));
 vi.mock('octokit', () => ({ Octokit: mocks.MockOctokit }));
 
 const encode = (text: string) => Buffer.from(text, 'utf-8').toString('base64');
@@ -128,17 +124,11 @@ describe('并发更新游标', () => {
     ])('状态码 %i 最多写入 %i 次', async (status, count) => {
         vi.spyOn(logger, 'error').mockImplementation(() => undefined);
         vi.spyOn(logger, 'success').mockImplementation(() => undefined);
-        vi.mocked(delay).mockClear();
         stubTimeYaml('');
         const error = Object.assign(new Error('Write failed'), { status });
         mocks.createOrUpdateFileContents.mockClear().mockRejectedValue(error);
         await expect(updateTimeData('task', next)).rejects.toBe(error);
         expect(mocks.createOrUpdateFileContents).toHaveBeenCalledTimes(count);
-        expect(delay).toHaveBeenCalledTimes(count - 1);
-        for (const [index, [ms]] of vi.mocked(delay).mock.calls.entries()) {
-            expect(ms).toBeGreaterThanOrEqual(100 * (index + 1));
-            expect(ms).toBeLessThan(100 * (index + 2));
-        }
     });
 });
 

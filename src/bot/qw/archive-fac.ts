@@ -11,6 +11,7 @@ import {
     getLatestSignature,
     normalizeHeadingSpacing,
     sameTitle,
+    toSimplified,
 } from '@/wikitext';
 
 const bot = new BotInstance(api);
@@ -42,34 +43,9 @@ interface ThreadInfo {
     body: string;
 }
 
-const FAIL_WORDS = [
-    '落选',
-    '落選',
-    '未通过',
-    '未通過',
-    '未当选',
-    '未當選',
-    '未达',
-    '未達',
-    '撤销',
-    '撤銷',
-    '移除',
-    '不符',
-];
+const FAIL_WORDS = ['落选', '未通过', '未当选', '未达', '撤销', '移除', '不符'];
 
-const PASS_WORDS = [
-    '当选',
-    '當選',
-    '入选',
-    '入選',
-    '通过',
-    '通過',
-    '维持',
-    '維持',
-    '恭喜',
-    '获评',
-    '獲評',
-];
+const PASS_WORDS = ['当选', '入选', '通过', '维持', '恭喜', '获评'];
 
 /**
  * 解析讨论串的第二存档目标
@@ -112,19 +88,19 @@ const resolveTargets = (
  * @returns 评选类型代码
  */
 const classifyType = (text: string): ActionCode | undefined => {
-    const content = text.replaceAll("'", '').replaceAll('_', ' ');
+    const content = toSimplified(text.replaceAll("'", '').replaceAll('_', ' '));
 
     if (content.includes('每日影像')) {
         return 'POTD';
     }
 
-    const reselect = content.includes('重选') || content.includes('重選');
+    const reselect = content.includes('重选');
 
     if (content.includes('特色')) {
         return reselect ? 'FAR' : 'FAC';
     }
 
-    if (content.includes('好文章') || content.includes('优良') || content.includes('優良')) {
+    if (content.includes('好文章') || content.includes('优良')) {
         return reselect ? 'GAR' : 'GA';
     }
 
@@ -193,7 +169,7 @@ const parseResult = (archiveTop: Parser.TranscludeToken): ActionResult | undefin
         return undefined;
     }
 
-    const text = Parser.parse(result).plainText();
+    const text = toSimplified(Parser.parse(result).plainText());
 
     if (FAIL_WORDS.some(word => text.includes(word))) {
         return 'fail';

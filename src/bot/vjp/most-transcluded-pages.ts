@@ -1,3 +1,4 @@
+import { keyBy } from 'es-toolkit';
 import { vjpapi as api } from '@/api';
 import { logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
@@ -50,13 +51,14 @@ const bot = new BotInstance(api);
             '* 生成时间：{{subst:#time:Y年n月j日 (D) H:i (T)}}｜{{subst:#time:Y年n月j日 (D) H:i (T)|||1}}\n\n';
         text += '{| class="wikitable sortable center plainlinks"\n';
         text += '|-\n! 序号 !! 页面名 !! 使用量 !! 编辑 !! 移动 !! 操作\n';
+        const pagesByTitle = keyBy(pages, page => page.title);
         let count = 1;
         for (const item of results) {
             const { title, value } = item;
             if (value <= 100) {
                 continue;
             }
-            const match = pages.find((page: PageInfo) => page.title === title);
+            const match = pagesByTitle[title];
             if (!match) {
                 continue;
             }
