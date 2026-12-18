@@ -46,6 +46,7 @@
         "infra/delay",
         "infra/github",
         "infra/log-capture",
+        "infra/logger",
         "infra/rate-limit",
         "infra/state",
         "infra/time",
