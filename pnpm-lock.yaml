@@ -89,8 +89,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@saoutax/config':
-        specifier: ^0.1.0
-        version: 0.1.0(oxfmt@0.83.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.98.0(oxlint-tsgolint@7.0.2009))(typescript@7.0.2)
+        specifier: ^0.2.0
+        version: 0.2.0(oxfmt@0.83.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.98.0(oxlint-tsgolint@7.0.2009))(typescript@7.0.2)
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -903,8 +903,8 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@saoutax/config@0.1.0':
-    resolution: {integrity: sha512-5uQdUysk7mtT4Wqa+npe5sCoH3mLI6ZDqQT0gPT7grfSyXzGEJHrLXbLA+eaoeCCvyOIT/eoegfikVHgDOUUBA==}
+  '@saoutax/config@0.2.0':
+    resolution: {integrity: sha512-ln6CrsNRMv49uXtxKPjnUBHQwp14a88etYFYC2BrhDZOEhkj3x9l7MuM2YBiPXP7kEFrh9VJnu4P7ehUayvOyg==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       oxfmt: '>=0.82.0'
@@ -2552,7 +2552,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@saoutax/config@0.1.0(oxfmt@0.83.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.98.0(oxlint-tsgolint@7.0.2009))(typescript@7.0.2)':
+  '@saoutax/config@0.2.0(oxfmt@0.83.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.98.0(oxlint-tsgolint@7.0.2009))(typescript@7.0.2)':
     optionalDependencies:
       oxfmt: 0.83.0
       oxlint: 1.98.0(oxlint-tsgolint@7.0.2009)
