@@ -2,15 +2,53 @@ import process from 'node:process';
 import { Octokit } from 'octokit';
 import { logger } from './logger';
 
-const octokit = new Octokit({
-    auth: process.env.GITHUB_TOKEN,
-});
+const getToken = (): string | undefined => {
+    const raw = process.env.GITHUB_TOKEN?.trim();
+    return raw && raw.length > 0 ? raw : undefined;
+};
+
+const isUnauthorized = (error: unknown): boolean =>
+    typeof error === 'object' && error !== null && 'status' in error && error.status === 401;
+
+const createOctokit = (auth?: string): Octokit => new Octokit(auth ? { auth } : {});
+
+const initialToken = getToken();
+const octokit = createOctokit(initialToken);
+let anonymousOctokit: Octokit | undefined;
+
+const getAnonymousOctokit = (): Octokit => {
+    anonymousOctokit ??= createOctokit();
+    return anonymousOctokit;
+};
 
 const owner = 'Saoutax',
     repo = 'WikiBots';
 
+const fetchFileContent = async (
+    client: Octokit,
+    path: string,
+    ref?: string,
+): Promise<{ content: string; sha: string }> => {
+    const { data } = await client.rest.repos.getContent({
+        owner,
+        repo,
+        path,
+        ...(ref !== undefined && { ref }),
+    });
+
+    if (Array.isArray(data) || data.type !== 'file') {
+        throw new Error(`Path "${path}" is not a file.`);
+    }
+
+    const content = Buffer.from(data.content, 'base64').toString('utf-8');
+    return { content, sha: data.sha };
+};
+
 /**
  * 从 Github 仓库获取文件
+ *
+ * 公开仓库只读无需强制携带有效 token；当配置的 `GITHUB_TOKEN` 失效（401）时，
+ * 自动降级为匿名请求重试一次。
  *
  * @param path 文件路径
  * @param ref 可选分支名或提交引用，省略时读取默认分支
@@ -21,20 +59,17 @@ const readGHFile = async (
     ref?: string,
 ): Promise<{ content: string; sha: string }> => {
     try {
-        const { data } = await octokit.rest.repos.getContent({
-            owner,
-            repo,
-            path,
-            ...(ref !== undefined && { ref }),
-        });
-
-        if (Array.isArray(data) || data.type !== 'file') {
-            throw new Error(`Path "${path}" is not a file.`);
-        }
-
-        const content = Buffer.from(data.content, 'base64').toString('utf-8');
-        return { content, sha: data.sha };
+        return await fetchFileContent(octokit, path, ref);
     } catch (error) {
+        if (isUnauthorized(error) && (initialToken !== undefined || getToken() !== undefined)) {
+            logger.warn(`GITHUB_TOKEN was rejected while reading "${path}"; retrying anonymously.`);
+            try {
+                return await fetchFileContent(getAnonymousOctokit(), path, ref);
+            } catch (retryError) {
+                logger.error(`Failed to read GitHub file "${path}":`, retryError);
+                throw retryError;
+            }
+        }
         logger.error(`Failed to read GitHub file "${path}":`, error);
         throw error;
     }

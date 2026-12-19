@@ -74,6 +74,40 @@ describe('readGHFile', () => {
             error,
         );
     });
+
+    it('配置 GITHUB_TOKEN 但收到 401 时自动降级匿名重试一次', async () => {
+        const previous = process.env.GITHUB_TOKEN;
+        process.env.GITHUB_TOKEN = 'expired-token';
+        try {
+            const logWarn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+            const unauthorized = Object.assign(new Error('Bad credentials'), { status: 401 });
+            mocks.getContent
+                .mockClear()
+                .mockRejectedValueOnce(unauthorized)
+                .mockResolvedValueOnce({
+                    data: {
+                        type: 'file',
+                        content: encode('{"time":"2026-01-01"}'),
+                        sha: 'sha-anon',
+                    },
+                });
+
+            await expect(readGHFile('lintFixQW.json', 'bot-state')).resolves.toEqual({
+                content: '{"time":"2026-01-01"}',
+                sha: 'sha-anon',
+            });
+            expect(mocks.getContent).toHaveBeenCalledTimes(2);
+            expect(logWarn).toHaveBeenCalledWith(
+                'GITHUB_TOKEN was rejected while reading "lintFixQW.json"; retrying anonymously.',
+            );
+        } finally {
+            if (previous === undefined) {
+                delete process.env.GITHUB_TOKEN;
+            } else {
+                process.env.GITHUB_TOKEN = previous;
+            }
+        }
+    });
 });
 
 describe('writeGHFile', () => {
