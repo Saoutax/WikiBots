@@ -32,7 +32,7 @@ const runScript = async () => {
 it.each([
     ['#REDIRECT [[B]]', 0, 'C', '', '#REDIRECT [[:C]]'],
     ['#重新導向: [[B]]\n<!--保留-->', 10, '模板:C', '节', '#重新導向: [[:模板:C#节]]\n<!--保留-->'],
-    ['#重新导向 [[B]]', 14, '分类:C:D', '节', '#重新导向 [[:分类:C:D#节]]\n{{分类重定向|C:D}}'],
+    ['#重定向 [[B]]', 14, '分类:C:D', '节', '#重定向 [[:分类:C:D#节]]\n{{分类重定向|C:D}}'],
     [
         '#REDIRECT [[B]]',
         14,
@@ -84,6 +84,13 @@ it('首跳指定的章节优先于第二跳', async () => {
     });
     expect((await runScript()).errors).toEqual([]);
     expect(postWithToken.mock.calls[0]?.[1]).toMatchObject({ text: '#REDIRECT [[:C#第一节]]' });
+});
+
+it('不将无效的 #重新导向 识别为重定向', async () => {
+    mockSources('#重新导向 [[B]]');
+    expect((await runScript()).errors).toEqual([]);
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(postWithToken).not.toHaveBeenCalled();
 });
 
 it('源页已删除或改为正文时，跳过解析和写入', async () => {

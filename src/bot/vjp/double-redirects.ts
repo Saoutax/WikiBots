@@ -7,8 +7,6 @@ import { run } from '@/runner';
 import { findTemplates } from '@/wikitext';
 
 const bot = new BotInstance(api);
-const config = Parser.getConfig();
-const redirectConfig = { ...config, redirection: [...config.redirection, '#重新导向'] };
 
 // 特殊页面可能有缓存，只接受当前恰好两跳且最终页面存在的站内重定向。
 const resolveTarget = async (title: string) => {
@@ -84,7 +82,7 @@ const updateCategory = (root: ReturnType<typeof Parser.parse>, category: string)
         const sources = await bot.batchQuery(results.map(({ title }) => title).filter(Boolean));
         const limiter = createRateLimiter();
         for (const [title, { content, revid }] of Object.entries(sources)) {
-            const root = Parser.parse(content, false, undefined, redirectConfig);
+            const root = Parser.parse(content);
             const link = root.querySelector('redirect-target');
             if (!link || !revid || root.toString() !== content) {
                 continue;
