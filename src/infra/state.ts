@@ -1,5 +1,6 @@
 import pRetry from 'p-retry';
 import { z } from 'zod';
+import { isDryRun, printDryRunDiff, recordDryRunAction } from './dry-run';
 import { readGHFile, writeGHFile } from './github';
 import { dayjs } from './time';
 
@@ -91,6 +92,14 @@ const updateTaskState = async (
             next = updater(structuredClone(current));
         if (next === undefined) {
             return false;
+        }
+        if (isDryRun()) {
+            printDryRunDiff(path, formatTaskState(current), formatTaskState(next), {
+                branch: stateBranch,
+                message,
+            });
+            recordDryRunAction('state');
+            return true;
         }
         await writeGHFile(path, formatTaskState(next), message, file?.sha, stateBranch);
         return true;

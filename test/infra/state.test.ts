@@ -113,6 +113,32 @@ describe('readTaskState / updateTaskState', () => {
             inUsedRedirect: {},
         });
     });
+
+    it('dry-run 模式下不写入 GitHub 并返回 true', async () => {
+        const previous = process.env.DRY_RUN;
+        process.env.DRY_RUN = '1';
+        try {
+            vi.spyOn(logger, 'info').mockImplementation(() => undefined);
+            const log = vi.spyOn(logger, 'log').mockImplementation(() => undefined);
+            stubTaskJson({ time: '2026-01-01T00:00:00Z' }, 'sha-3');
+            mocks.createOrUpdateFileContents.mockClear();
+
+            const updated = await updateTaskState('dryRunTask', 'chore: test', state => ({
+                ...state,
+                time: '2026-02-01T00:00:00Z',
+            }));
+
+            expect(updated).toBe(true);
+            expect(mocks.createOrUpdateFileContents).not.toHaveBeenCalled();
+            expect(log).toHaveBeenCalledTimes(1);
+        } finally {
+            if (previous === undefined) {
+                delete process.env.DRY_RUN;
+            } else {
+                process.env.DRY_RUN = previous;
+            }
+        }
+    });
 });
 
 describe('updateTimeData', () => {

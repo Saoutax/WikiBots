@@ -1,3 +1,12 @@
+export {
+    getDryRunLimit,
+    getDryRunSummary,
+    isDryRun,
+    printDryRunDiff,
+    printDryRunHeader,
+    recordDryRunAction,
+    resetDryRunCounter,
+} from './dry-run';
 export { readGHFile, writeGHFile } from './github';
 export { startLogCapture, tailLog } from './log-capture';
 export type { LogCapture, LogCaptureOptions } from './log-capture';

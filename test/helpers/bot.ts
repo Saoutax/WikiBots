@@ -168,6 +168,16 @@ vi.mock('@/infra/logger', () => ({
         `${count} ${count === 1 ? singular : plural}`,
 }));
 
+vi.mock('@/infra/dry-run', () => ({
+    isDryRun: () => false,
+    getDryRunLimit: () => undefined,
+    resetDryRunCounter: () => undefined,
+    recordDryRunAction: () => undefined,
+    getDryRunSummary: () => ({}),
+    printDryRunHeader: () => undefined,
+    printDryRunDiff: () => undefined,
+}));
+
 vi.mock('@/infra/state', () => ({
     stateBranch: 'bot-state',
     getTimeData: () => Promise.resolve(runtime.timeData),

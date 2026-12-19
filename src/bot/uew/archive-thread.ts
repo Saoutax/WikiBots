@@ -5,7 +5,7 @@ import type {
     ApiQueryResponseWithResult,
 } from 'types-mediawiki-response';
 import { uewapi as api } from '@/api';
-import { dayjs, logger, pluralize } from '@/infra';
+import { dayjs, isDryRun, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { parsedToString, parseThread } from '@/wikitext';
@@ -94,24 +94,26 @@ const bot = new BotInstance(api);
                         `Failed to confirm protection on archive page: ${archiveTitle}.`,
                     );
                 }
-                // 保护本身可产生空修订，故重新核对实际内容而非比较修订号。
-                const { data: verified } = await api.post<ApiQueryResponseWithResult>(
-                    {
-                        action: 'query',
-                        prop: 'revisions',
-                        rvprop: 'content|ids',
-                        titles: archiveTitle,
-                    },
-                    { cache: 'no-store' },
-                );
-                const page = verified.query.pages?.[0];
-                if (
-                    page?.title !== archiveTitle ||
-                    page.revisions?.[0]?.content?.trimEnd() !== archive.trimEnd()
-                ) {
-                    throw new Error(
-                        `Archive content verification failed after protection: ${archiveTitle}.`,
+                // 保护本身可产生空修订，故重新核对实际内容而非比较修订号；dry-run 未实际创建存档页时跳过回查。
+                if (!isDryRun()) {
+                    const { data: verified } = await api.post<ApiQueryResponseWithResult>(
+                        {
+                            action: 'query',
+                            prop: 'revisions',
+                            rvprop: 'content|ids',
+                            titles: archiveTitle,
+                        },
+                        { cache: 'no-store' },
                     );
+                    const page = verified.query.pages?.[0];
+                    if (
+                        page?.title !== archiveTitle ||
+                        page.revisions?.[0]?.content?.trimEnd() !== archive.trimEnd()
+                    ) {
+                        throw new Error(
+                            `Archive content verification failed after protection: ${archiveTitle}.`,
+                        );
+                    }
                 }
 
                 const { data } = await bot.edit({

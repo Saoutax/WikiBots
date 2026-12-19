@@ -1,6 +1,13 @@
 import type { MediaWikiApi } from 'wiki-saikou';
 import { Login, type SiteAccount } from '@/api';
-import { logger, startLogCapture } from '@/infra';
+import {
+    getDryRunSummary,
+    isDryRun,
+    logger,
+    pluralize,
+    resetDryRunCounter,
+    startLogCapture,
+} from '@/infra';
 import { notifyRun } from '@/notify';
 
 interface BotTarget {
@@ -8,6 +15,17 @@ interface BotTarget {
     site: SiteAccount['site'];
     account?: SiteAccount['account'];
 }
+
+const formatDryRunSummary = (): string => {
+    const entries = Object.entries(getDryRunSummary());
+    if (entries.length === 0) {
+        return '[dry-run] Summary: no write actions intercepted.';
+    }
+    const parts = entries.map(([kind, count]) =>
+        kind === 'state' ? pluralize(count, 'state update') : pluralize(count, kind),
+    );
+    return `[dry-run] Summary: intercepted ${parts.join(', ')}.`;
+};
 
 /**
  * 统一机器人脚本入口
@@ -24,8 +42,15 @@ const run = async (
     const list = Array.isArray(targets) ? targets : [targets];
     const capture = startLogCapture();
     const startedAt = Date.now();
+    const dryRun = isDryRun();
     let ok = true;
 
+    if (dryRun) {
+        resetDryRunCounter();
+        logger.info(
+            'Dry-run mode enabled: writes, state updates, and notifications are suppressed.',
+        );
+    }
     logger.start(`Task started at ${new Date().toISOString()}.`);
 
     try {
@@ -39,8 +64,11 @@ const run = async (
         process.exitCode = 1;
     } finally {
         try {
+            if (dryRun) {
+                logger.info(formatDryRunSummary());
+            }
             logger.info(`Task finished at ${new Date().toISOString()}.`);
-            if (notify || !ok) {
+            if (!dryRun && (notify || !ok)) {
                 await notifyRun({
                     ok,
                     sites: list.map(({ site }) => site),

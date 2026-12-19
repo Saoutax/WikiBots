@@ -1,5 +1,6 @@
 import { MediaWikiApi } from 'wiki-saikou';
 import config from './config';
+import { installDryRunInterceptor } from './dry-run-interceptor';
 import type { SiteAccount } from './types';
 
 /**
@@ -12,7 +13,7 @@ import type { SiteAccount } from './types';
  */
 const createApi = (site: SiteAccount['site']) => {
     const { api, cf, useragent } = config[site];
-    return new MediaWikiApi({
+    const instance = new MediaWikiApi({
         baseURL: api,
         fexiosConfigs: {
             headers: {
@@ -21,6 +22,7 @@ const createApi = (site: SiteAccount['site']) => {
             },
         },
     });
+    return installDryRunInterceptor(instance);
 };
 
 const zhapi = createApi('zh'),
