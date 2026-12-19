@@ -1,12 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { readGHFile, writeGHFile } from '@/infra';
 import { runtime } from '../../../helpers/bot';
-
-const github = vi.hoisted(() => ({
-    readGHFile: vi.fn<typeof readGHFile>(),
-    writeGHFile: vi.fn<typeof writeGHFile>(),
-}));
-vi.mock('@/infra/github', () => github);
 
 const stub = runtime.stubs.cm;
 const cursor = { continue: '-||', lecontinue: 'next' };
@@ -16,13 +9,14 @@ const pages = (...items: object[]) => ({ data: { query: { pages: items } } });
 beforeEach(() => {
     vi.resetModules();
     runtime.reset();
-    github.readGHFile.mockReset().mockResolvedValue({ content: '{}', sha: 'base' });
-    github.writeGHFile.mockReset();
 });
 
-it('历史记录中的文件不再是重定向时移除记录而不删除文件', async () => {
+it('历史记录中的文件不再是重定向时移除记录而不删除文件，并保留 time 字段', async () => {
     const file = { title: 'File:A', ns: 6, globalusage: [] };
-    github.readGHFile.mockResolvedValue({ content: '{"old":["File:A"]}', sha: 'base' });
+    runtime.taskStates.deleteRedirect = {
+        time: '2026-01-01T00:00:00.000Z',
+        inUsedRedirect: { old: ['File:A'] },
+    };
     stub.post
         .mockResolvedValueOnce({ data: { query: logs() } })
         .mockResolvedValueOnce(pages(file))
@@ -31,12 +25,16 @@ it('历史记录中的文件不再是重定向时移除记录而不删除文件'
     const result = await runtime.drain();
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
-    expect(github.writeGHFile).toHaveBeenCalledWith(
-        'data/inUsedRedirect.json',
-        '{}',
-        expect.any(String),
-        'base',
-    );
+    expect(runtime.taskStateUpdates).toEqual([
+        {
+            name: 'deleteRedirect',
+            message: 'chore: auto update inUsedRedirect record',
+            state: {
+                time: '2026-01-01T00:00:00.000Z',
+                inUsedRedirect: {},
+            },
+        },
+    ]);
 });
 
 it('收齐所有移动日志再去重，仅删除复核后仍未使用的重定向', async () => {
@@ -84,14 +82,16 @@ it('续查失败时不处理部分结果，也不推进水位线', async () => {
     expect(result.errors).toEqual([error]);
     expect(result.updates).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
-    expect(github.writeGHFile).not.toHaveBeenCalled();
+    expect(runtime.taskStateUpdates).toEqual([]);
 });
 
 it.each([{}, { globalusage: [{ wiki: 'zh' }] }])(
     '最后复核使用情况不明确或已有使用时不删除：%j',
     async extra => {
         const file = { title: 'File:A', ns: 6, redirect: true };
-        github.readGHFile.mockResolvedValue({ content: '{"old":["File:A"]}', sha: 'base' });
+        runtime.taskStates.deleteRedirect = {
+            inUsedRedirect: { old: ['File:A'] },
+        };
         stub.post
             .mockResolvedValueOnce({ data: { query: logs() } })
             .mockResolvedValueOnce(pages({ ...file, globalusage: [] }))
@@ -101,6 +101,6 @@ it.each([{}, { globalusage: [{ wiki: 'zh' }] }])(
         expect(result.errors).toHaveLength(1);
         expect(result.updates).toEqual([]);
         expect(stub.postWithToken).not.toHaveBeenCalled();
-        expect(github.writeGHFile).not.toHaveBeenCalled();
+        expect(runtime.taskStateUpdates).toEqual([]);
     },
 );

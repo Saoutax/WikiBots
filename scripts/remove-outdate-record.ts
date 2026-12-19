@@ -1,29 +1,32 @@
-import { logger, pluralize, readGHFile, writeGHFile } from '@/infra';
+import { logger, pluralize, updateTaskState } from '@/infra';
 import { filterOutdatedRecords } from './lib/outdated-records';
 
 (async () => {
-    const filepath = 'data/inUsedRedirect.json',
-        { content, sha } = await readGHFile(filepath),
-        data = JSON.parse(content) as Record<string, string[]>,
-        original = JSON.stringify(data, null, 4);
+    const taskName = 'deleteRedirect';
+    const updated = await updateTaskState(taskName, 'chore: auto remove outdate record', state => {
+        const data = (state.inUsedRedirect ?? {}) as Record<string, string[]>;
+        const { filtered, removed } = filterOutdatedRecords(data);
 
-    const { filtered, removed } = filterOutdatedRecords(data);
+        removed.forEach(timestamp => {
+            logger.info(
+                `Removed record older than 14 days: ${timestamp} (${pluralize(data[timestamp]?.length ?? 0, 'item')}).`,
+            );
+        });
 
-    removed.forEach(timestamp => {
-        logger.info(
-            `Removed record older than 14 days: ${timestamp} (${pluralize(data[timestamp]?.length ?? 0, 'item')}).`,
-        );
+        logger.info(`Removed ${pluralize(removed.length, 'record')} older than 14 days in total.`);
+
+        if (removed.length === 0) {
+            logger.info('No outdated records to remove; skipping update.');
+            return undefined;
+        }
+
+        return {
+            ...state,
+            inUsedRedirect: filtered,
+        };
     });
 
-    logger.info(`Removed ${pluralize(removed.length, 'record')} older than 14 days in total.`);
-
-    const newContent = JSON.stringify(filtered, null, 4);
-
-    if (newContent === original) {
-        logger.info('No outdated records to remove; skipping update.');
-        return;
+    if (updated) {
+        logger.success(`Updated ${taskName} state.`);
     }
-    await writeGHFile(filepath, newContent, 'chore: auto remove outdate record', sha);
-
-    logger.success(`Updated ${filepath}.`);
 })();

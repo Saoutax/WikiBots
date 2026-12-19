@@ -8,9 +8,9 @@ import {
     getTimeData,
     logger,
     pluralize,
-    readGHFile,
+    readTaskState,
+    updateTaskState,
     updateTimeData,
-    writeGHFile,
 } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
@@ -106,9 +106,8 @@ const deleteRedirect = async (titles: string[]): Promise<void> => {
 };
 
 const processRecord = async (lestart: string, inUsed: string[]): Promise<void> => {
-    const filepath = 'data/inUsedRedirect.json',
-        { content, sha } = await readGHFile(filepath),
-        record = inUsedRedirectSchema.parse(JSON.parse(content)),
+    const state = await readTaskState('deleteRedirect'),
+        record = inUsedRedirectSchema.parse(state.inUsedRedirect ?? {}),
         original = structuredClone(record);
 
     if (inUsed.length > 0) {
@@ -136,14 +135,16 @@ const processRecord = async (lestart: string, inUsed: string[]): Promise<void> =
     }
 
     if (!isEqual(record, original)) {
-        await writeGHFile(
-            filepath,
-            JSON.stringify(record, null, 4),
+        await updateTaskState(
+            'deleteRedirect',
             'chore: auto update inUsedRedirect record',
-            sha,
+            currentState => ({
+                ...currentState,
+                inUsedRedirect: record,
+            }),
         );
         logger.success(
-            `Updated ${filepath}: tracking ${pluralize(Object.keys(record).length, 'timestamp group')}.`,
+            `Updated deleteRedirect state: tracking ${pluralize(Object.keys(record).length, 'timestamp group')}.`,
         );
     }
 };

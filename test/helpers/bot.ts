@@ -74,6 +74,14 @@ const runtime = vi.hoisted(() => {
         timeData: '2026-01-01T00:00:00.000Z' as string | undefined,
         /** updateTimeData 调用记录 */
         timeDataUpdates: [] as Array<[string, string]>,
+        /** readTaskState 返回的各任务状态 */
+        taskStates: {} as Record<string, Record<string, unknown>>,
+        /** updateTaskState 实际写入记录 */
+        taskStateUpdates: [] as Array<{
+            name: string;
+            message: string;
+            state: Record<string, unknown>;
+        }>,
         enqueue(targets: unknown, task: () => Promise<void>): void {
             state.targets.push(targets);
 
@@ -99,6 +107,8 @@ const runtime = vi.hoisted(() => {
             state.errors.length = 0;
             state.timeDataUpdates.length = 0;
             state.timeData = '2026-01-01T00:00:00.000Z';
+            state.taskStates = {};
+            state.taskStateUpdates.length = 0;
 
             for (const stub of Object.values(state.stubs)) {
                 stub.post.mockReset();
@@ -159,10 +169,27 @@ vi.mock('@/infra/logger', () => ({
 }));
 
 vi.mock('@/infra/state', () => ({
+    stateBranch: 'bot-state',
     getTimeData: () => Promise.resolve(runtime.timeData),
     updateTimeData: (name: string, time: string) => {
         runtime.timeDataUpdates.push([name, time]);
         return Promise.resolve();
+    },
+    readTaskState: (name: string) =>
+        Promise.resolve(structuredClone(runtime.taskStates[name] ?? {})),
+    updateTaskState: (
+        name: string,
+        message: string,
+        updater: (state: Record<string, unknown>) => Record<string, unknown> | undefined,
+    ) => {
+        const current = structuredClone(runtime.taskStates[name] ?? {});
+        const next = updater(current);
+        if (next === undefined) {
+            return Promise.resolve(false);
+        }
+        runtime.taskStates[name] = next;
+        runtime.taskStateUpdates.push({ name, message, state: next });
+        return Promise.resolve(true);
     },
 }));
 

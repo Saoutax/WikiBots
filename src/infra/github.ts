@@ -13,11 +13,20 @@ const owner = 'Saoutax',
  * 从 Github 仓库获取文件
  *
  * @param path 文件路径
+ * @param ref 可选分支名或提交引用，省略时读取默认分支
  * @returns 内容及其 SHA
  */
-const readGHFile = async (path: string): Promise<{ content: string; sha: string }> => {
+const readGHFile = async (
+    path: string,
+    ref?: string,
+): Promise<{ content: string; sha: string }> => {
     try {
-        const { data } = await octokit.rest.repos.getContent({ owner, repo, path });
+        const { data } = await octokit.rest.repos.getContent({
+            owner,
+            repo,
+            path,
+            ...(ref !== undefined && { ref }),
+        });
 
         if (Array.isArray(data) || data.type !== 'file') {
             throw new Error(`Path "${path}" is not a file.`);
@@ -38,12 +47,14 @@ const readGHFile = async (path: string): Promise<{ content: string; sha: string 
  * @param content 内容
  * @param message 提交信息
  * @param sha - 文件已存在时需提供，新建文件可省略
+ * @param branch 可选目标分支名，省略时写入默认分支
  */
 const writeGHFile = async (
     path: string,
     content: string,
     message: string,
     sha?: string,
+    branch?: string,
 ): Promise<void> => {
     try {
         await octokit.rest.repos.createOrUpdateFileContents({
@@ -53,6 +64,7 @@ const writeGHFile = async (
             message,
             content: Buffer.from(content, 'utf-8').toString('base64'),
             ...(sha !== undefined && { sha }),
+            ...(branch !== undefined && { branch }),
         });
         logger.success(`Updated GitHub file "${path}".`);
     } catch (error) {

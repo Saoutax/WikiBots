@@ -61,7 +61,7 @@ pnpm test       # vitest run（离线单元测试）
 2. **防编辑冲突**：基于已拉取内容全量写回页面时，必须传入 `baserevid`（来自 `getContent` 或 `batchQuery` 的 `revid`）。
 3. **请求限速**：批量编辑或高频请求必须使用 `@/infra` 的 `createRateLimiter()`（默认并发 3、每秒最多 2 个任务），不要无限制 `Promise.all`。
 4. **统一时区**：时间处理一律从 `@/infra` 导入预配置好的 `dayjs`（默认 `Asia/Shanghai`），不要直接导入原始 `dayjs`。
-5. **增量水位线**：基于 `recentchanges` 的增量脚本使用 `@/infra` 的 `getTimeData(name)` / `updateTimeData(name, isoTime)` 维护 `data/time.yaml`，仅在处理完成后更新。
+5. **增量水位线**：基于 `recentchanges` 的增量脚本使用 `@/infra` 的 `getTimeData(name)` / `updateTimeData(name, isoTime)` 维护独立 `bot-state` 分支下的 `<name>.json`，仅在处理完成后更新。
 6. **Wikitext 优先使用 AST**：优先使用 `wikiparser-node` AST 或 `@/wikitext` 辅助函数；页面级自动修复优先使用 `wikitidy`，避免脆弱的正则替换。
 7. **统一英文彩色日志**：日志输出一律使用 `@/infra` 导出的 `logger`（`start` / `info` / `success` / `warn` / `error`），避免直接使用 `console.*`。所有日志消息与抛出的 `Error` 文案必须使用清晰、自然的英语，准确表达操作内容与结果（计数使用 `pluralize()` 处理单复数；MediaWiki 页面标题保留原文）。
 
@@ -79,7 +79,7 @@ pnpm test       # vitest run（离线单元测试）
 
 - **`src/bot/*/README.md`**：由 `.github/workflows/Generate READMEs.yaml` 调用 `pnpm readme` 生成（**`pnpm readme` 仅供 GitHub Actions 使用，不应手动执行**）。在 `.github/workflows/*.yaml` 中新增或修改 job 时，须在 job 键上方添加 `# 说明: <任务描述>` 注释。
 - **`.vscode/settings.json` 中的 `conventionalCommits.scopes`**：由 `.github/workflows/Generate Scopes.yaml` 自动同步。
-- **`data/time.yaml`、`data/inUsedRedirect.json`**：运行期状态文件，由机器人与维护任务自动读写。
+- **`bot-state` 分支下的 `<name>.json`**：运行期状态文件（包含各任务 `time` 水位线及 `deleteRedirect.json` 的 `inUsedRedirect` 字段），由机器人与维护任务自动读写。
 
 ## 操作安全与提交约定
 

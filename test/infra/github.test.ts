@@ -30,6 +30,23 @@ describe('readGHFile', () => {
         });
     });
 
+    it('携带 ref 时透传', async () => {
+        mocks.getContent.mockResolvedValue({
+            data: { type: 'file', content: encode('{"time":"2026-01-01"}'), sha: 'sha-ref' },
+        });
+
+        await expect(readGHFile('task.json', 'bot-state')).resolves.toEqual({
+            content: '{"time":"2026-01-01"}',
+            sha: 'sha-ref',
+        });
+        expect(mocks.getContent).toHaveBeenCalledWith({
+            owner: 'Saoutax',
+            repo: 'WikiBots',
+            path: 'task.json',
+            ref: 'bot-state',
+        });
+    });
+
     it('目录列表响应抛错并输出 logger.error', async () => {
         const logError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
         mocks.getContent.mockResolvedValue({ data: [] });
@@ -89,6 +106,23 @@ describe('writeGHFile', () => {
             message: 'chore: update time',
             content: encode('新内容'),
             sha: 'sha-1',
+        });
+    });
+
+    it('携带 sha 和 branch 时透传', async () => {
+        vi.spyOn(logger, 'success').mockImplementation(() => undefined);
+        mocks.createOrUpdateFileContents.mockResolvedValue({});
+
+        await writeGHFile('task.json', '新内容', 'chore: update task', 'sha-1', 'bot-state');
+
+        expect(mocks.createOrUpdateFileContents).toHaveBeenCalledWith({
+            owner: 'Saoutax',
+            repo: 'WikiBots',
+            path: 'task.json',
+            message: 'chore: update task',
+            content: encode('新内容'),
+            sha: 'sha-1',
+            branch: 'bot-state',
         });
     });
 
