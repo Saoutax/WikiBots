@@ -69,7 +69,7 @@ it('收齐所有移动日志再去重，仅删除复核后仍未使用的重定�
     expect(stub.postWithToken).toHaveBeenCalledExactlyOnceWith(
         'csrf',
         expect.objectContaining({ action: 'delete', title: 'File:B' }),
-        { retry: 0, noCache: true },
+        { retry: 1, noCache: true },
     );
     expect(result.updates).toHaveLength(1);
 });

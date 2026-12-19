@@ -1,5 +1,6 @@
 import { hostname } from 'node:os';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { logger } from '@/infra/logger';
 import { notifyRun, readFeishuConfig, redact } from '@/notify/feishu';
 
 const baseEnv: NodeJS.ProcessEnv = {
@@ -137,7 +138,7 @@ describe('feishu', () => {
     });
 
     it('5xx 会重试，且通知最终失败只打 warning 不抛错', async () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
         const fetchMock = vi
             .fn<typeof fetch>()
             .mockResolvedValueOnce(new Response('server error', { status: 500 }))

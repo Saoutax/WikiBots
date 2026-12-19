@@ -1,6 +1,6 @@
 import type { MediaWikiApi } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { getLatestTimestamp } from '@/wikitext';
 import { archiveDiscussion } from './archive';
@@ -40,12 +40,10 @@ interface ArchiveListParams {
  * @param link - 链接节点
  * @returns 链接目标与命名空间
  */
-const toListLink = (link: Parser.LinkToken): ListLink => {
-    const target = link.link;
-    return typeof target === 'string'
-        ? { title: target, ns: 0 }
-        : { title: target.title, ns: target.ns };
-};
+const toListLink = (link: Parser.LinkToken): ListLink => ({
+    title: link.link.title,
+    ns: link.link.ns,
+});
 
 /**
  * 是否为顶级列表行（单个 `*`），`*:`、`**` 等缩进列表行视为回复
@@ -116,7 +114,7 @@ const parseListEntries = (content: string): ListEntry[] => {
 const removeListEntries = (content: string, entries: ListEntry[]): string => {
     let result = content;
 
-    for (const { start, end } of [...entries].sort((a, b) => b.start - a.start)) {
+    for (const { start, end } of [...entries].toSorted((a, b) => b.start - a.start)) {
         result = result.slice(0, start) + result.slice(end);
     }
 
@@ -136,10 +134,10 @@ const archiveList = async (
     const bot = new BotInstance(api);
     const { content, revid } = await bot.getContent(target);
     const entries = parseListEntries(content);
-    console.log(`Checking ${target} (${entries.length} entries)...`);
+    logger.start(`Checking ${target} (${pluralize(entries.length, 'entry', 'entries')})...`);
 
     if (entries.length === 0) {
-        console.log('No entries found.');
+        logger.info('No entries found.');
         return;
     }
 
@@ -150,32 +148,34 @@ const archiveList = async (
         const firstLine = entry.text.split('\n')[0]!;
         const reported = getReportedTitle(firstLine, entry.links)?.trim();
         if (!reported) {
-            console.log(`Skip entry without target: ${firstLine}`);
+            logger.info(`Skipped entry without target: ${firstLine}.`);
             continue;
         }
 
         const timestamp = getLatestTimestamp(entry.text);
         if (!timestamp || currentTime.utc().diff(timestamp, 'day') < days) {
-            console.log(`Skip ${reported}: latest comment is less than ${days} days old.`);
+            logger.info(
+                `Skipped ${reported}: latest comment is less than ${pluralize(days, 'day')} old.`,
+            );
             continue;
         }
 
         try {
             if (await bot.checkExist(reported)) {
-                console.log(`Skip ${reported}: still exists.`);
+                logger.info(`Skipped ${reported}: target still exists.`);
                 continue;
             }
         } catch (error) {
-            console.log(`Skip ${reported}: failed to check: ${String(error)}`);
+            logger.warn(`Skipped ${reported}: failed to check existence (${String(error)}).`);
             continue;
         }
 
-        console.log(`Archive ${reported}: target no longer exists.`);
+        logger.info(`Queued for archive: ${reported} (target no longer exists).`);
         archiveEntries.push(entry);
     }
 
     if (archiveEntries.length === 0) {
-        console.log('No entries need to be archived.');
+        logger.info('No entries need to be archived.');
         return;
     }
 
@@ -193,7 +193,7 @@ const archiveList = async (
         summary: '[Bot] 存档讨论',
         baserevid: revid,
     });
-    console.log(`Archived ${archiveEntries.length} entries.`);
+    logger.success(`Archived ${pluralize(archiveEntries.length, 'entry', 'entries')}.`);
 };
 
 export { archiveList, parseListEntries, removeListEntries };

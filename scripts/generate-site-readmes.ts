@@ -2,6 +2,7 @@ import { access, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { format, type FormatConfig } from 'oxfmt';
+import { logger, pluralize } from '@/infra';
 import oxfmtConfig from '../oxfmt.config';
 import { buildSiteReadmes, type WorkflowFile } from './lib/readmes';
 
@@ -27,7 +28,9 @@ const readWorkflowFiles = async (): Promise<WorkflowFile[]> => {
         });
     }
 
-    return files.sort((a, b) => (a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0));
+    return files.toSorted((a, b) =>
+        a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0,
+    );
 };
 
 const readExisting = async (path: string) => {
@@ -42,13 +45,13 @@ const readExisting = async (path: string) => {
     const files = await readWorkflowFiles();
     const { readmes, warnings, scripts } = buildSiteReadmes(files);
 
-    warnings.forEach(warning => console.warn(warning));
+    warnings.forEach(warning => logger.warn(warning));
 
     for (const script of scripts) {
         try {
             await access(resolve(process.cwd(), script));
         } catch {
-            console.warn(`引用的脚本不存在：${script}`);
+            logger.warn(`Referenced script does not exist: ${script}.`);
         }
     }
 
@@ -57,20 +60,20 @@ const readExisting = async (path: string) => {
         const formatted = await format(path, content, README_FORMAT_CONFIG);
         if (formatted.errors.length > 0) {
             throw new Error(
-                `格式化失败：${path}\n${formatted.errors.map(error => error.message).join('\n')}`,
+                `Formatting failed for ${path}:\n${formatted.errors.map(error => error.message).join('\n')}`,
             );
         }
 
         const current = await readExisting(path);
         if (current === formatted.code) {
-            console.log(`无变化：${path}`);
+            logger.info(`Unchanged: ${path}.`);
             continue;
         }
 
         await writeFile(resolve(process.cwd(), path), formatted.code, 'utf-8');
         changed += 1;
-        console.log(`${current === undefined ? '创建' : '更新'}：${path}`);
+        logger.success(`${current === undefined ? 'Created' : 'Updated'}: ${path}.`);
     }
 
-    console.log(`完成，共更新 ${changed} 个文件。`);
+    logger.success(`Completed: updated ${pluralize(changed, 'file')}.`);
 })();

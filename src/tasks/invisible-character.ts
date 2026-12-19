@@ -1,4 +1,4 @@
-import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
 import { BaseApi, BotInstance, collectRecentChanges } from '@/lib';
 import { bump, formatCounts, stripInvisible } from '@/wikitext';
 
@@ -53,12 +53,12 @@ class InvisibleCharacter extends BaseApi {
             }
             pages.add(title);
         }
-        console.log(
-            `Window ${rcend ?? 'initial'} ~ ${rcstart}: ${changes.length} change(s), ${pages.size} candidate page(s).`,
+        logger.info(
+            `Window ${rcend ?? 'initial'} ~ ${rcstart}: scanned ${pluralize(changes.length, 'change')}, found ${pluralize(pages.size, 'candidate page')}.`,
         );
 
         if (pages.size === 0) {
-            console.log('No page need to process.');
+            logger.info('No pages need to be processed.');
             await updateTimeData(name, rcstart);
             return;
         }
@@ -77,7 +77,7 @@ class InvisibleCharacter extends BaseApi {
             }
             // 清理后整页为空说明原文只有不可见字符，宁可不动，也不清空页面
             if (cleaned.trim() === '') {
-                console.warn(`Skip: ${title}（清理后页面为空）`);
+                logger.warn(`Skipped ${title}: page would be empty after cleanup.`);
                 continue;
             }
             result.push({
@@ -88,7 +88,9 @@ class InvisibleCharacter extends BaseApi {
             });
         }
 
-        console.log(`Pages requiring cleanup: ${result.length}/${pages.size}.`);
+        logger.info(
+            `Found ${pluralize(result.length, 'page')} requiring cleanup out of ${pages.size}.`,
+        );
         const failed: string[] = [],
             limiter = createRateLimiter();
         await limiter.map(result, async ({ title, text, revid, summary }) => {
@@ -101,23 +103,28 @@ class InvisibleCharacter extends BaseApi {
                     tags: 'Bot',
                     nocreate: true,
                 });
-                console.log(`Done: ${title}`);
+                logger.success(`Cleaned invisible characters in ${title}.`);
             } catch (error) {
                 failed.push(title);
-                console.error(`Failed: ${title}`, error instanceof Error ? error.message : error);
+                logger.error(
+                    `Failed to edit ${title}:`,
+                    error instanceof Error ? error.message : error,
+                );
             }
         });
 
         if (kept.size > 0) {
-            console.log(`Kept meaningful characters: ${formatCounts(kept)}`);
+            logger.info(`Kept meaningful characters: ${formatCounts(kept)}.`);
         }
         if (result.length > 0) {
-            console.log(
+            logger.success(
                 `Cleanup finished: ${result.length - failed.length} succeeded, ${failed.length} failed.`,
             );
         }
         if (failed.length > 0) {
-            throw new Error(`Failed to edit ${failed.length} page(s): ${failed.join(', ')}`);
+            throw new Error(
+                `Failed to edit ${pluralize(failed.length, 'page')}: ${failed.join(', ')}.`,
+            );
         }
 
         // 全部完成后再推进；重跑时重新读取最新版本，已清理的页面不会重复编辑。

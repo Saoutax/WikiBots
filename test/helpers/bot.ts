@@ -44,6 +44,15 @@ const runtime = vi.hoisted(() => {
         };
     };
 
+    const makeLogger = () => ({
+        start: vi.fn<(...args: unknown[]) => void>(),
+        info: vi.fn<(...args: unknown[]) => void>(),
+        success: vi.fn<(...args: unknown[]) => void>(),
+        warn: vi.fn<(...args: unknown[]) => void>(),
+        error: vi.fn<(...args: unknown[]) => void>(),
+        log: vi.fn<(...args: unknown[]) => void>(),
+    });
+
     const state = {
         stubs: {
             zh: makeStub(),
@@ -53,6 +62,8 @@ const runtime = vi.hoisted(() => {
             qw: makeStub(),
             elaina: makeStub(),
         } as Record<Site, ApiStub>,
+        /** 供测试断言的 logger mock */
+        logger: makeLogger(),
         /** 已登记的 run() 任务完成信号 */
         pending: [] as Array<Promise<void>>,
         /** 已登记的 run() 调用参数 */
@@ -95,6 +106,10 @@ const runtime = vi.hoisted(() => {
                 stub.get.mockReset();
                 stub.login.mockReset();
             }
+
+            for (const fn of Object.values(state.logger)) {
+                fn.mockReset();
+            }
         },
         async drain() {
             await Promise.all(state.pending);
@@ -129,16 +144,18 @@ vi.mock('@/runner', () => ({
     },
 }));
 
-vi.mock('@/infra/delay', () => ({
-    delay: () => Promise.resolve(),
-}));
-
 vi.mock('@/infra/rate-limit', () => ({
     createRateLimiter: () => ({
         run: <T>(fn: () => Promise<T>) => fn(),
         map: <T, R>(items: readonly T[], fn: (item: T, index: number) => Promise<R>) =>
             Promise.all(items.map((item, index) => fn(item, index))),
     }),
+}));
+
+vi.mock('@/infra/logger', () => ({
+    logger: runtime.logger,
+    pluralize: (count: number, singular: string, plural = `${singular}s`): string =>
+        `${count} ${count === 1 ? singular : plural}`,
 }));
 
 vi.mock('@/infra/state', () => ({

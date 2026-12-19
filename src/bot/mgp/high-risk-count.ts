@@ -1,7 +1,7 @@
 import pMap from 'p-map';
 import Parser from 'wikiparser-node';
 import { zhapi as api } from '@/api';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -16,17 +16,14 @@ const format = (num: number): string => {
     return `${Math.floor(num / 1000) * 1000}+`;
 };
 
-const getNewCount = async (templates: string[]): Promise<Map<string, string>> => {
-    const result = new Map<string, string>();
-    await pMap(
-        templates,
-        async title => {
-            result.set(title, format((await bot.getEmbedded(title)).length));
-        },
-        { concurrency: 5 },
+const getNewCount = async (templates: string[]): Promise<Map<string, string>> =>
+    new Map(
+        await pMap(
+            templates,
+            async title => [title, format((await bot.getEmbedded(title)).length)] as const,
+            { concurrency: 5 },
+        ),
     );
-    return result;
-};
 
 (async () => {
     await run({ api, site: 'zh' }, async () => {
@@ -37,7 +34,9 @@ const getNewCount = async (templates: string[]): Promise<Map<string, string>> =>
 
         const newCount = await getNewCount(risk);
         const pageContent = await bot.batchQuery(riskDocs);
-        console.log(`Checking ${riskDocs.length} high-risk template doc page(s)...`);
+        logger.start(
+            `Checking ${pluralize(riskDocs.length, 'high-risk template documentation page')}...`,
+        );
         const limiter = createRateLimiter();
         let updated = 0,
             skipped = 0;
@@ -59,12 +58,14 @@ const getNewCount = async (templates: string[]): Promise<Map<string, string>> =>
                     tags: 'Bot',
                 });
                 updated++;
-                console.log(`${title}：「${count}」→「${newNum}」`);
+                logger.success(
+                    `Updated transclusion count on ${title}: ${count ?? '(unset)'} -> ${newNum}.`,
+                );
             } else {
                 skipped++;
-                console.log(`Skipped: ${title}`);
+                logger.info(`Skipped ${title}: transclusion count unchanged.`);
             }
         });
-        console.log(`Completed: ${updated} updated, ${skipped} skipped.`);
+        logger.success(`Completed: ${updated} updated, ${skipped} skipped.`);
     });
 })();

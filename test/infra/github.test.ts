@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readGHFile, writeGHFile } from '@/infra/github';
+import { logger } from '@/infra/logger';
 
 const mocks = vi.hoisted(() => {
     const getContent = vi.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -29,35 +30,38 @@ describe('readGHFile', () => {
         });
     });
 
-    it('目录列表响应抛错并输出 console.error', async () => {
-        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    it('目录列表响应抛错并输出 logger.error', async () => {
+        const logError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
         mocks.getContent.mockResolvedValue({ data: [] });
 
         await expect(readGHFile('some/dir')).rejects.toThrow('Path "some/dir" is not a file.');
-        expect(consoleError).toHaveBeenCalled();
+        expect(logError).toHaveBeenCalled();
     });
 
     it('非 file 类型响应抛错', async () => {
-        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const logError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
         mocks.getContent.mockResolvedValue({ data: { type: 'dir', sha: 'sha-2' } });
 
         await expect(readGHFile('some/dir')).rejects.toThrow('is not a file');
-        expect(consoleError).toHaveBeenCalled();
+        expect(logError).toHaveBeenCalled();
     });
 
-    it('底层错误原样透传并输出 console.error', async () => {
-        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    it('底层错误原样透传并输出 logger.error', async () => {
+        const logError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
         const error = new Error('network down');
         mocks.getContent.mockRejectedValue(error);
 
         await expect(readGHFile('data/time.yaml')).rejects.toBe(error);
-        expect(consoleError).toHaveBeenCalledWith(error);
+        expect(logError).toHaveBeenCalledWith(
+            'Failed to read GitHub file "data/time.yaml":',
+            error,
+        );
     });
 });
 
 describe('writeGHFile', () => {
     it('省略 sha 时提交且不携带 sha 字段', async () => {
-        const consoleLog = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const logSuccess = vi.spyOn(logger, 'success').mockImplementation(() => undefined);
         mocks.createOrUpdateFileContents.mockResolvedValue({});
 
         await writeGHFile('data/time.yaml', '新内容', 'chore: update time');
@@ -69,11 +73,11 @@ describe('writeGHFile', () => {
             message: 'chore: update time',
             content: encode('新内容'),
         });
-        expect(consoleLog).toHaveBeenCalledWith('Update success.');
+        expect(logSuccess).toHaveBeenCalledWith('Updated GitHub file "data/time.yaml".');
     });
 
     it('携带 sha 时透传', async () => {
-        vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        vi.spyOn(logger, 'success').mockImplementation(() => undefined);
         mocks.createOrUpdateFileContents.mockResolvedValue({});
 
         await writeGHFile('data/time.yaml', '新内容', 'chore: update time', 'sha-1');
@@ -88,15 +92,15 @@ describe('writeGHFile', () => {
         });
     });
 
-    it('写入失败透传错误并输出 console.error', async () => {
-        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        const consoleLog = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    it('写入失败透传错误并输出 logger.error', async () => {
+        const logError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+        const logSuccess = vi.spyOn(logger, 'success').mockImplementation(() => undefined);
         const error = new Error('forbidden');
         mocks.createOrUpdateFileContents.mockRejectedValue(error);
 
         await expect(writeGHFile('path', 'content', 'message')).rejects.toBe(error);
-        expect(consoleError).toHaveBeenCalledWith(error);
-        expect(consoleLog).not.toHaveBeenCalled();
+        expect(logError).toHaveBeenCalledWith('Failed to write GitHub file "path":', error);
+        expect(logSuccess).not.toHaveBeenCalled();
     });
 });
 

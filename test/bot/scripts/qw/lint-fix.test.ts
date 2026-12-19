@@ -126,13 +126,13 @@ it('窗口内无更改时不查询页面内容也不编辑，但仍推进水位�
     expect(result.updates).toEqual([['lintFixQW', expect.any(String)]]);
 });
 
-it('编辑失败时抛错中断且不推进水位线', async () => {
+it('跳过受保护页、继续编辑其余页面并推进到实际查询截止时间', async () => {
     const stub = runtime.stubs.qw;
-
+    const titles = ['Protected page', 'Editable page'];
     stub.post.mockImplementation((params: { list?: string; prop?: string }) => {
         if (params.list === 'recentchanges') {
             return Promise.resolve({
-                data: { query: { recentchanges: [{ title: 'Page A' }] } },
+                data: { query: { recentchanges: titles.map(title => ({ title })) } },
             });
         }
 
@@ -140,14 +140,12 @@ it('编辑失败时抛错中断且不推进水位线', async () => {
             return Promise.resolve({
                 data: {
                     query: {
-                        pages: [
-                            {
-                                title: 'Page A',
-                                revisions: [
-                                    { content: '[https://example.com [[Foo]]]', revid: 10 },
-                                ],
-                            },
-                        ],
+                        pages: titles.map((title, index) => ({
+                            title,
+                            revisions: [
+                                { content: '[https://example.com [[Foo]]]', revid: 10 + index },
+                            ],
+                        })),
                     },
                 },
             });
@@ -155,11 +153,73 @@ it('编辑失败时抛错中断且不推进水位线', async () => {
 
         return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
-    stub.postWithToken.mockRejectedValue(new Error('editconflict'));
+    stub.postWithToken
+        .mockResolvedValueOnce({ data: { errors: [{ code: 'protectedpage' }] } })
+        .mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
     await import('@/bot/qw/lint-fix');
     const result = await runtime.drain();
 
-    expect(result.errors).toHaveLength(1);
-    expect(result.updates).toEqual([]);
+    expect(result.errors).toEqual([]);
+    expect(stub.postWithToken.mock.calls.map(([, params]) => params)).toEqual([
+        expect.objectContaining({ title: 'Protected page', baserevid: 10 }),
+        expect.objectContaining({ title: 'Editable page', baserevid: 11 }),
+    ]);
+    expect(runtime.logger.warn).toHaveBeenCalledWith(
+        'Skipped protected page: Protected page (protectedpage).',
+    );
+    expect(result.updates).toEqual([['lintFixQW', expect.any(String)]]);
+    expect(stub.post).toHaveBeenCalledWith(
+        expect.objectContaining({
+            list: 'recentchanges',
+            rcstart: result.updates[0]?.[1],
+            rcend: runtime.timeData,
+        }),
+    );
 });
+
+it.each(['editconflict', 'permissiondenied', 'transport'])(
+    '遇到 %s 仍抛错且不推进水位线',
+    async code => {
+        const stub = runtime.stubs.qw;
+
+        stub.post.mockImplementation((params: { list?: string; prop?: string }) => {
+            if (params.list === 'recentchanges') {
+                return Promise.resolve({
+                    data: { query: { recentchanges: [{ title: 'Page A' }] } },
+                });
+            }
+
+            if (params.prop === 'revisions') {
+                return Promise.resolve({
+                    data: {
+                        query: {
+                            pages: [
+                                {
+                                    title: 'Page A',
+                                    revisions: [
+                                        { content: '[https://example.com [[Foo]]]', revid: 10 },
+                                    ],
+                                },
+                            ],
+                        },
+                    },
+                });
+            }
+
+            return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
+        });
+        if (code === 'transport') {
+            stub.postWithToken.mockRejectedValue(new Error('connection lost'));
+        } else {
+            stub.postWithToken.mockResolvedValue({ data: { error: { code } } });
+        }
+
+        await import('@/bot/qw/lint-fix');
+        const result = await runtime.drain();
+
+        expect(result.errors).toHaveLength(1);
+        expect(result.updates).toEqual([]);
+        expect(runtime.logger.warn).not.toHaveBeenCalled();
+    },
+);

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startLogCapture, tailLog } from '@/infra/log-capture';
+import { logger } from '@/infra/logger';
 
 describe('startLogCapture', () => {
     afterEach(() => {
@@ -29,6 +30,31 @@ describe('startLogCapture', () => {
         expect(capture.text()).toBe('hello world\ninfo line\nwarn line\nerror line');
     });
 
+    it('捕获 logger 输出并剥离 ANSI 颜色控制字符，restore 后卸载 reporter', () => {
+        const savedReporters = [...logger.options.reporters];
+        logger.setReporters([]);
+
+        try {
+            const capture = startLogCapture();
+            logger.info('\u001b[32mcolored info\u001b[0m');
+            logger.success('updated %s', 'Page A');
+            logger.warn('warning message');
+            logger.error('error message');
+
+            expect(capture.text()).toBe(
+                '[info] colored info\n[success] updated Page A\n[warn] warning message\n[error] error message',
+            );
+
+            capture.restore();
+            logger.info('after restore');
+            expect(capture.text()).toBe(
+                '[info] colored info\n[success] updated Page A\n[warn] warning message\n[error] error message',
+            );
+        } finally {
+            logger.setReporters(savedReporters);
+        }
+    });
+
     it('超出 maxLines 或 maxBytes 时只保留尾部日志', () => {
         vi.spyOn(console, 'log').mockImplementation(() => undefined);
 
@@ -50,6 +76,14 @@ describe('tailLog', () => {
     it('按行数与字节数截断并标记 truncated', () => {
         const { tail, truncated } = tailLog('a\nb\nc\nd', 2, 100);
         expect(tail).toBe('c\nd');
+        expect(truncated).toBe(true);
+    });
+
+    it('单行按字节截断尾部时不破坏多字节 UTF-8 中文字符', () => {
+        // 每个中文字符占 3 字节，"甲乙丙丁" 共 12 字节；上限 7 字节应跳过残缺续字节并保留完整 "丙丁"
+        const { tail, truncated } = tailLog('甲乙丙丁', 10, 7);
+        expect(tail).toBe('丙丁');
+        expect(tail).not.toContain('\uFFFD');
         expect(truncated).toBe(true);
     });
 });

@@ -18,10 +18,7 @@ const sameTitle = (a: string, b: string): boolean =>
  * @returns 统一空白后的完整标题
  */
 const normalizeTitleKey = (title: string, defaultNs = 10): string =>
-    Parser.normalizeTitle(title, defaultNs)
-        .title.replaceAll('_', ' ')
-        .replaceAll(/\s+/gu, ' ')
-        .trim();
+    Parser.normalizeTitle(title, defaultNs).displayTitle.replaceAll(/\s+/gu, ' ').trim();
 
 /**
  * 由条目标题推导讨论页标题
@@ -30,14 +27,13 @@ const normalizeTitleKey = (title: string, defaultNs = 10): string =>
  * @returns 讨论页标题
  */
 const deriveTalkPage = (title: string): string | undefined => {
-    const normalized = (title.startsWith(':') ? title.slice(1) : title).trim();
-
-    if (!normalized) {
+    const trimmed = title.trim();
+    if (!trimmed) {
         return undefined;
     }
 
     try {
-        const page = Parser.normalizeTitle(normalized, 0);
+        const page = Parser.normalizeTitle(trimmed, 0);
         return page.valid ? page.toTalkPage().title : undefined;
     } catch {
         return undefined;

@@ -1,5 +1,5 @@
 import { qwapi as api } from '@/api';
-import { delay } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -12,17 +12,21 @@ const bot = new BotInstance(api);
             'file',
             'subcat',
         ]);
-        console.log(`Category:${process.env.CATEGORY}: ${pages.length} page(s) to null-edit.`);
+        logger.info(
+            `Found ${pluralize(pages.length, 'page')} to null-edit in Category:${process.env.CATEGORY}.`,
+        );
 
+        const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
         for (const title of pages) {
-            await bot.edit({
-                title,
-                appendtext: '',
-                summary: '[Bot] 零编辑',
-            });
-            console.log(`NULLEDIT: ${title}`);
-            await delay();
+            await limiter.run(() =>
+                bot.edit({
+                    title,
+                    appendtext: '',
+                    summary: '[Bot] 零编辑',
+                }),
+            );
+            logger.success(`Null-edited page: ${title}.`);
         }
-        console.log(`Completed: ${pages.length} page(s) null-edited.`);
+        logger.success(`Completed: null-edited ${pluralize(pages.length, 'page')}.`);
     });
 })();

@@ -1,6 +1,7 @@
+import { MediaWikiApiError } from 'wiki-saikou';
 import { createTidier } from 'wikitidy';
 import { qwapi as api } from '@/api';
-import { createRateLimiter, dayjs, getTimeData, updateTimeData } from '@/infra';
+import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
 import { BotInstance, collectRecentChanges } from '@/lib';
 import { run } from '@/runner';
 
@@ -55,14 +56,13 @@ const tidier = createTidier({
     await run(
         { api, site: 'qw' },
         async () => {
-            const now = dayjs().tz(),
-                rcstart = now.toISOString(),
+            const scanCutoff = dayjs().tz().toISOString(),
                 rcend = await getTimeData('lintFixQW');
 
-            const titles = await getRecentPages(rcstart, rcend);
+            const titles = await getRecentPages(scanCutoff, rcend);
             if (titles.length === 0) {
-                console.log(`Window ${rcend ?? 'initial'} ~ ${rcstart}: no recent changes.`);
-                await updateTimeData('lintFixQW', rcstart);
+                logger.info(`Window ${rcend ?? 'initial'} ~ ${scanCutoff}: no recent changes.`);
+                await updateTimeData('lintFixQW', scanCutoff);
                 return;
             }
 
@@ -77,13 +77,13 @@ const tidier = createTidier({
             for (const title of titles) {
                 const page = pageContent[title];
                 if (!page) {
-                    console.warn(`Missing page: ${title}`);
+                    logger.warn(`Skipped missing page: ${title}.`);
                     continue;
                 }
 
                 const result = tidier.tidy(page.content);
                 if (result.warnings.length > 0) {
-                    console.warn(`Warnings for ${title}:`, result.warnings);
+                    logger.warn(`Tidier warnings for ${title}:`, result.warnings);
                 }
                 if (result.changed && result.code !== page.content) {
                     edits.push({
@@ -95,22 +95,32 @@ const tidier = createTidier({
                 }
             }
 
-            console.log(
-                `Window ${rcend ?? 'initial'} ~ ${rcstart}: queried ${titles.length} page(s), ${edits.length} page(s) to edit.`,
+            logger.info(
+                `Window ${rcend ?? 'initial'} ~ ${scanCutoff}: queried ${pluralize(titles.length, 'page')}, found ${pluralize(edits.length, 'page')} to edit.`,
             );
 
             const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
             await limiter.map(edits, async ({ title, text, revid, appliedRules }) => {
-                await bot.edit({
-                    title,
-                    text,
-                    baserevid: revid,
-                    summary: `[Bot] 自动修复：${appliedRules.join(', ')}`,
-                });
-                console.log(`Done: ${title} [${appliedRules.join(', ')}]`);
+                try {
+                    await bot.edit({
+                        title,
+                        text,
+                        baserevid: revid,
+                        summary: `[Bot] 自动修复：${appliedRules.join(', ')}`,
+                    });
+                } catch (error) {
+                    if (!MediaWikiApiError.is(error) || error.code !== 'protectedpage') {
+                        throw error;
+                    }
+
+                    logger.warn(`Skipped protected page: ${title} (protectedpage).`);
+                    return;
+                }
+                logger.success(`Applied lint fixes on ${title} [${appliedRules.join(', ')}].`);
             });
 
-            await updateTimeData('lintFixQW', rcstart);
+            // 仅推进至本轮查询上界，不跳过任务运行期间出现的新编辑。
+            await updateTimeData('lintFixQW', scanCutoff);
         },
         true,
     );

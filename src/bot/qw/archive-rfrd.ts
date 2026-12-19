@@ -1,6 +1,7 @@
+import { partition } from 'es-toolkit';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { archiveDiscussion, statusList } from '@/tasks';
@@ -34,7 +35,7 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
         .filter(t => t.name.endsWith('Revdel'))
         .map(t => t.getAbsoluteIndex())
         .filter(idx => idx >= section.startIndex && idx < section.endIndex)
-        .sort((a, b) => a - b);
+        .toSorted((a, b) => a - b);
 
     const positions = [...revdelPositions, section.endIndex];
 
@@ -52,30 +53,26 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
 
             const { content, revid } = await bot.getContent(target);
             const parsed = parseRevdelRequests(content);
-            console.log(`Checking ${target} (${parsed.requests.length} requests)...`);
-            const archiveArr: string[] = [];
-
+            logger.start(`Checking ${target} (${pluralize(parsed.requests.length, 'request')})...`);
             const currentTime = dayjs().tz();
 
-            const remaining = parsed.requests.filter(request => {
+            const [archiveArr, remaining] = partition(parsed.requests, request => {
                 const root = Parser.parse(request),
                     template = root.querySelector<Parser.TranscludeToken>(
                         'template#Template:Revdel',
                     )!,
                     status = template.getValue('status');
-                if (
+                return Boolean(
                     status &&
                     statusList.includes(status) &&
-                    currentTime.utc().diff(getLatestTimestamp(request), 'day') >= 3
-                ) {
-                    archiveArr.push(request);
-                    return false;
-                }
-                return true;
+                    currentTime.utc().diff(getLatestTimestamp(request), 'day') >= 3,
+                );
             });
 
             if (archiveArr.length > 0) {
-                console.log(`Archiving ${archiveArr.length} request(s) in ${target}.`);
+                logger.info(
+                    `Archiving ${pluralize(archiveArr.length, 'request')} from ${target}...`,
+                );
                 await archiveDiscussion(api, {
                     target,
                     archiveTitle: `${target}/存档/${currentTime.format('YYYY年')}`,
@@ -84,9 +81,11 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
                     summary: '[Bot] 存档讨论',
                     baserevid: revid,
                 });
-                console.log('Successfully archived.');
+                logger.success(
+                    `Archived ${pluralize(archiveArr.length, 'request')} from ${target}.`,
+                );
             } else {
-                console.log('No threads need to be archived.');
+                logger.info(`No requests need to be archived in ${target}.`);
             }
         },
         true,

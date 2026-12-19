@@ -1,22 +1,29 @@
+import { groupBy, mapValues, omitBy } from 'es-toolkit';
 import { pinyin } from 'pinyin-pro';
 import { toRomaji } from 'wanakana';
 import { zhapi as api } from '@/api';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
 const bot = new BotInstance(api);
 
-const processObject = (arr: string[], obj: Record<string, string[]>) => {
-    const setArr = new Set(arr),
-        result: Record<string, string[]> = {};
-    for (const [key, value] of Object.entries(obj)) {
-        const filter = value.filter(item => !setArr.has(item));
-        if (filter.length > 0) {
-            result[key] = filter;
-        }
-    }
-    return result;
+const LETTER_RANGES = [
+    ['A', 'C', 'A-C'],
+    ['D', 'F', 'D-F'],
+    ['G', 'I', 'G-I'],
+    ['J', 'L', 'J-L'],
+    ['M', 'O', 'M-O'],
+    ['P', 'R', 'P-R'],
+    ['S', 'U', 'S-U'],
+    ['V', 'X', 'V-X'],
+    ['Y', 'Z', 'Y-Z'],
+] as const;
+
+const processObject = (arr: string[], obj: Record<string, string[]>): Record<string, string[]> => {
+    const exclude = new Set(arr);
+    const filtered = mapValues(obj, value => value.filter(item => !exclude.has(item)));
+    return omitBy(filtered, value => value.length === 0) as Record<string, string[]>;
 };
 
 const format = (text: string) => {
@@ -25,43 +32,15 @@ const format = (text: string) => {
     return rm.toUpperCase();
 };
 
-const grouping = (obj: Record<string, string[]>) => {
-    const ranges = [
-        ['A', 'C', 'A-C'],
-        ['D', 'F', 'D-F'],
-        ['G', 'I', 'G-I'],
-        ['J', 'L', 'J-L'],
-        ['M', 'O', 'M-O'],
-        ['P', 'R', 'P-R'],
-        ['S', 'U', 'S-U'],
-        ['V', 'X', 'V-X'],
-        ['Y', 'Z', 'Y-Z'],
-    ] as const;
+const getGroupLabel = (key: string): string => {
+    const firstChar = format(key).charAt(0);
+    const matched = LETTER_RANGES.find(([start, end]) => firstChar >= start && firstChar <= end);
+    return matched ? matched[2] : '其它';
+};
 
-    const result: Record<string, Record<string, string[]>> = {};
-
-    for (const originalKey of Object.keys(obj)) {
-        const formatted = format(originalKey);
-        const firstChar = formatted.charAt(0) || '';
-
-        const isEnglish = /^[A-Za-z]$/.test(firstChar);
-        let groupLabel = '其它';
-
-        if (isEnglish) {
-            const up = firstChar.toUpperCase();
-            for (const [start, end, label] of ranges) {
-                if (up >= start && up <= end) {
-                    groupLabel = label;
-                    break;
-                }
-            }
-        }
-
-        const group = (result[groupLabel] ??= {});
-        group[originalKey] = obj[originalKey]!;
-    }
-
-    return result;
+const grouping = (obj: Record<string, string[]>): Record<string, Record<string, string[]>> => {
+    const grouped = groupBy(Object.entries(obj), ([key]) => getGroupLabel(key));
+    return mapValues(grouped, entries => Object.fromEntries(entries));
 };
 
 const generateReport = (
@@ -89,15 +68,17 @@ const generateReport = (
 (async () => {
     await run({ api, site: 'zh' }, async () => {
         const disambig = await bot.queryCategory('Category:消歧义页', false, ['page']);
-        console.log(`Found ${disambig.length} disambiguation page(s).`);
+        logger.info(`Found ${pluralize(disambig.length, 'disambiguation page')}.`);
 
         const linkPages = await bot.getLinked(disambig, [0], false);
 
         const deDuplicate = processObject(disambig, linkPages);
-        console.log(`共计${Object.keys(deDuplicate).length}个消歧义页存在链入页面`);
+        logger.info(
+            `Found ${pluralize(Object.keys(deDuplicate).length, 'disambiguation page')} with incoming links.`,
+        );
 
         const reports = generateReport(grouping(deDuplicate));
-        console.log(`Generated ${reports.length} report page(s) to update.`);
+        logger.info(`Generated ${pluralize(reports.length, 'report page')} to update.`);
         const limiter = createRateLimiter();
 
         await limiter.map(reports, async ({ title, text }) => {
@@ -107,7 +88,7 @@ const generateReport = (
                 summary: '更新数据报告',
                 tags: 'Bot',
             });
-            console.log(`Done: ${title}`);
+            logger.success(`Updated report page: ${title}.`);
         });
     });
 })();

@@ -1,4 +1,6 @@
+import { keyBy } from 'es-toolkit';
 import { vjpapi as api } from '@/api';
+import { logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -49,13 +51,14 @@ const bot = new BotInstance(api);
             '* 生成时间：{{subst:#time:Y年n月j日 (D) H:i (T)}}｜{{subst:#time:Y年n月j日 (D) H:i (T)|||1}}\n\n';
         text += '{| class="wikitable sortable center plainlinks"\n';
         text += '|-\n! 序号 !! 页面名 !! 使用量 !! 编辑 !! 移动 !! 操作\n';
+        const pagesByTitle = keyBy(pages, page => page.title);
         let count = 1;
         for (const item of results) {
             const { title, value } = item;
             if (value <= 100) {
                 continue;
             }
-            const match = pages.find((page: PageInfo) => page.title === title);
+            const match = pagesByTitle[title];
             if (!match) {
                 continue;
             }
@@ -73,8 +76,8 @@ const bot = new BotInstance(api);
             count++;
         }
         text += '|}\n\n[[Category:Vocawiki数据报告]]';
-        console.log(
-            `Queried ${results.length} most-transcluded page(s), ${count - 1} with >100 transclusions.`,
+        logger.info(
+            `Queried ${pluralize(results.length, 'most-transcluded page')}, ${count - 1} with more than 100 transclusions.`,
         );
 
         await bot.edit({
@@ -84,7 +87,6 @@ const bot = new BotInstance(api);
             notminor: true,
             tags: 'Bot',
         });
-        console.log('Updated: Vocawiki:高引用量页面保护数据 (pageid=63794).');
-        console.log('Done.');
+        logger.success('Updated Vocawiki:高引用量页面保护数据 (pageid=63794).');
     });
 })();

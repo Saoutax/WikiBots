@@ -1,9 +1,69 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
+import Parser from 'wikiparser-node';
 import { vjpapi as api } from '@/api';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
+import { findTemplates } from '@/wikitext';
 
 const bot = new BotInstance(api);
+const config = Parser.getConfig();
+const redirectConfig = { ...config, redirection: [...config.redirection, '#重新导向'] };
+
+// 特殊页面可能有缓存，只接受当前恰好两跳且最终页面存在的站内重定向。
+const resolveTarget = async (title: string) => {
+    const {
+        data: {
+            query: { redirects = [], pages = [] },
+        },
+    } = await api.post<ApiQueryResponseWithResult>({
+        action: 'query',
+        titles: title,
+        redirects: true,
+        prop: 'info',
+        formatversion: 2,
+    });
+    const first = redirects.find(r => r.from === title);
+    const second = redirects.find(r => r.from === first?.to);
+    const target = pages[0];
+    if (
+        redirects.length !== 2 ||
+        !first?.to ||
+        first.to === title ||
+        !second?.to ||
+        second.to === first.to ||
+        first.tointerwiki ||
+        second.tointerwiki ||
+        !target?.pageid ||
+        target.redirect ||
+        target.title !== second.to ||
+        target.title === title
+    ) {
+        return undefined;
+    }
+    const fragment = first.tofragment ?? second.tofragment;
+    const destination = target.title + (fragment ? `#${fragment}` : '');
+    // setTarget 直接写入文本，不能让章节名引入额外的 Wikitext 语法。
+    if (/[[\]{}|<>\r\n]/u.test(destination)) {
+        return undefined;
+    }
+    const category =
+        target.ns === 14 ? target.title.slice(target.title.indexOf(':') + 1) : undefined;
+    return { destination, category };
+};
+
+const updateCategory = (root: ReturnType<typeof Parser.parse>, category: string) => {
+    const template = findTemplates(root, '分类重定向').find(node => node.parentNode === root);
+    if (!template) {
+        root.append(`\n{{分类重定向|${category.includes('=') ? '1=' : ''}${category}}}`);
+        return;
+    }
+    const arg = template.getArg('1');
+    if (arg?.anon && category.includes('=')) {
+        arg.anon = false;
+    }
+    template.setValue('1', category);
+};
 
 (async () => {
     await run({ api, site: 'vjp' }, async () => {
@@ -13,84 +73,42 @@ const bot = new BotInstance(api);
                     querypage: { results },
                 },
             },
-        } = await api.post({
+        } = await api.post<{ query: { querypage: { results: Array<{ title: string }> } } }>({
             action: 'query',
             list: 'querypage',
             qppage: 'DoubleRedirects',
             qplimit: 'max',
         });
-        console.log(`Found ${results.length} double redirect(s).`);
+        logger.info(`Found ${pluralize(results.length, 'double redirect')}.`);
 
-        // 特殊页面可能使用旧缓存；先锁定源版本，再由 API 解析当前链及本地化标题。
-        for (const { title } of results) {
-            if (!title) {
+        const sources = await bot.batchQuery(results.map(({ title }) => title).filter(Boolean));
+        const limiter = createRateLimiter();
+        for (const [title, { content, revid }] of Object.entries(sources)) {
+            const root = Parser.parse(content, false, undefined, redirectConfig);
+            const link = root.querySelector('redirect-target');
+            if (!link || !revid || root.toString() !== content) {
                 continue;
             }
-            const source = (await bot.batchQuery([title]))[title];
-            if (!source?.revid) {
+            const resolved = await limiter.run(() => resolveTarget(title));
+            if (!resolved) {
                 continue;
             }
-            const link = /^(\s*#(?:redirect|重定向|重新導向|重新导向)\s*:?\s*\[\[)[^\]\n|]+(\]\])/i;
-            if (!link.test(source.content)) {
-                continue;
+            const { destination, category } = resolved;
+            link.setTarget(`:${destination}`);
+            if (category) {
+                updateCategory(root, category);
             }
-            const {
-                data: {
-                    query: { redirects = [], pages = [] },
-                },
-            } = await api.post<ApiQueryResponseWithResult>({
-                action: 'query',
-                titles: title,
-                redirects: true,
-                prop: 'info',
-                formatversion: 2,
-            });
-            const first = redirects.find(r => r.from === title);
-            const second = redirects.find(r => r.from === first?.to);
-            const target = pages[0];
-            if (
-                redirects.length !== 2 ||
-                !first?.to ||
-                !second?.to ||
-                !target?.pageid ||
-                target.redirect ||
-                target.title !== second.to ||
-                target.title === title
-            ) {
-                continue;
-            }
-
-            const fragment = first.tofragment ?? second.tofragment;
-            const destination = target.title + (fragment ? `#${fragment}` : '');
-            if (/[[\]{}|<>\r\n]/.test(destination)) {
-                continue;
-            }
-            let text = source.content.replace(
-                link,
-                (_, start: string, end: string) => `${start}:${destination}${end}`,
+            await limiter.run(() =>
+                bot.edit({
+                    title,
+                    text: root.toString(),
+                    baserevid: revid,
+                    nocreate: true,
+                    tags: 'Bot',
+                    summary: '修复双重重定向',
+                }),
             );
-            if (target.ns === 14) {
-                const category = target.title.slice(target.title.indexOf(':') + 1);
-                const template = `{{分类重定向|${category.includes('=') ? '1=' : ''}${category}}}`;
-                const existing = /\{\{\s*分类重定向\s*\|[^{}]*\}\}/;
-                if (existing.test(text)) {
-                    text = text.replace(existing, () => template);
-                } else {
-                    text += `\n${template}`;
-                }
-            }
-            const { data } = await bot.edit({
-                title,
-                text,
-                baserevid: source.revid,
-                nocreate: true,
-                tags: 'Bot',
-                summary: '修复双重重定向',
-            });
-            if (data.edit?.result !== 'Success') {
-                throw new Error(`Failed to edit ${title}`);
-            }
-            console.log(`Done: ${title} → ${destination}`);
+            logger.success(`Fixed double redirect: ${title} -> ${destination}.`);
         }
     });
 })();

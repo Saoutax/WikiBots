@@ -29,12 +29,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
         with:
+          script: src/bot/mgp/link-modifier.ts
           node-version: '24.4.1'
-      - name: Run Script
-        run: npx tsx src/bot/mgp/link-modifier.ts
 
   # 说明: 向订阅用户发送萌娘百科月报
   monthly:
@@ -48,9 +47,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup Bot
-        uses: ./.github/actions/setup-bot
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
         with:
+          script: src/bot/mgp/monthly.ts
           node-version: '24.4.1'
-      - name: Run Script
-        run: npx tsx src/bot/mgp/monthly.ts

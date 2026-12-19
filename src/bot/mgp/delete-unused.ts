@@ -1,7 +1,8 @@
+import { difference } from 'es-toolkit';
 import type { ApiDeleteResponse } from 'types-mediawiki-response';
 import { z } from 'zod';
 import { cmapi, zhapi } from '@/api';
-import { booleanFilter, createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 
@@ -27,11 +28,12 @@ const configSchema = z.object({
             const files = await cmbot.queryCategory(categories, true, ['file']),
                 unlink = await cmbot.queryCategory('Category:非链入使用的文件', false, ['file']);
 
-            const { isFalse } = booleanFilter(await cmbot.checkGlobalUsage(files)),
-                needDel = isFalse.filter(item => !unlink.includes(item)),
+            const usage = await cmbot.checkGlobalUsage(files),
+                unused = Object.keys(usage).filter(file => !usage[file]),
+                needDel = difference(unused, unlink),
                 limiter = createRateLimiter();
-            console.log(
-                `Scanned ${files.length} file(s), excluded ${unlink.length} non-link-used file(s), ${needDel.length} unused file(s) to delete.`,
+            logger.info(
+                `Scanned ${pluralize(files.length, 'file')}, excluded ${pluralize(unlink.length, 'non-link-used file')}, found ${pluralize(needDel.length, 'unused file')} to delete.`,
             );
 
             await limiter.map(needDel, async title => {
@@ -42,10 +44,14 @@ const configSchema = z.object({
                     tags: 'Bot',
                     bot: true,
                 });
-                console.log(`Deleted: ${title}`);
+                logger.success(`Deleted unused file: ${title}.`);
             });
 
-            console.log(needDel.length > 0 ? 'All unused deleted.' : 'No file need to delete.');
+            if (needDel.length > 0) {
+                logger.success(`Completed: deleted ${pluralize(needDel.length, 'unused file')}.`);
+            } else {
+                logger.info('No unused files need to be deleted.');
+            }
         },
     );
 })();

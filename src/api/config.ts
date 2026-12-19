@@ -1,9 +1,27 @@
 import 'dotenv/config';
+import { z } from 'zod';
 import type { Config } from './types';
 
-const env = process.env;
+const envSchema = z.object({
+    API_USER_AGENT: z.string().default(''),
+    ZH_BOT: z.string().default(''),
+    ZH_MAIN: z.string().default(''),
+    CM_BOT: z.string().default(''),
+    CM_MAIN: z.string().default(''),
+    VJP_BOT: z.string().default(''),
+    VJP_MAIN: z.string().default(''),
+    UEW_CF: z.string().optional(),
+    UEW_BOT: z.string().default(''),
+    UEW_MAIN: z.string().default(''),
+    QW_BOT: z.string().default(''),
+    QW_MAIN: z.string().default(''),
+    MH_BOT: z.string().default(''),
+    MH_MAIN: z.string().default(''),
+});
 
-const config = {
+const env = envSchema.parse(process.env);
+
+const config: Config = {
     useragent: `${env.API_USER_AGENT} (Github Actions; Saoutax-bot) `,
     zh: {
         api: 'https://mzh.moegirl.org.cn/api.php',
@@ -46,7 +64,7 @@ const config = {
     },
     uew: {
         api: 'https://unitedearth.wiki/api.php',
-        cf: env.UEW_CF,
+        ...(env.UEW_CF !== undefined ? { cf: env.UEW_CF } : {}),
         accounts: {
             bot: {
                 name: 'Saoutax-bot@saoutaxbot',
@@ -87,4 +105,4 @@ const config = {
     },
 };
 
-export default config as Config;
+export default config;

@@ -1,7 +1,8 @@
 import type { ApiQueryResponseWithResult, InfoPage } from 'types-mediawiki-response';
 import type { MwApiParams } from 'wiki-saikou';
+import Parser from 'wikiparser-node';
 import { zhapi as api } from '@/api';
-import { delay } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance, type PageContent, splitAndJoin } from '@/lib';
 import { run } from '@/runner';
 import {
@@ -24,7 +25,6 @@ const SEARCH_QUERIES = [
 const MANAGED_CSS_QUERY = 'insource:"/* for"';
 const SKIP_SUBPAGE = /(?:^|\/)(?:doc|沙盒|sandbox|testcases|test)(?:\/|$)/iu;
 const SANDBOX_SUBPAGE = /(?:^|\/)(?:沙盒|sandbox|testcases|test)(?:\/|$)/iu;
-const REDIRECT_CONTENT = /^\s*#(?:REDIRECT|重定向)\b/iu;
 const CSS_PAGE = /\.css$/iu;
 const INFERRED_SUFFIXES = ['/styles.css', '/style.css'] as const;
 
@@ -34,6 +34,13 @@ const SUMMARIES = {
     remove: '移除{{[[T:TemplateStyles|TemplateStyles]]}}标记',
     comment: '更新模板样式表使用情况',
 } as const;
+
+const ACTION_LABELS: Record<Action, string> = {
+    add: 'added marker',
+    sync: 'synced marker',
+    remove: 'removed marker',
+    comment: 'updated style comment',
+};
 
 type Action = keyof typeof SUMMARIES;
 type PageInfo = InfoPage;
@@ -52,7 +59,8 @@ interface EditStats {
  * @param content - 页面内容
  * @returns 是否为重定向
  */
-const isRedirectContent = (content: string): boolean => REDIRECT_CONTENT.test(content);
+const isRedirectContent = (content: string): boolean =>
+    Boolean(Parser.parse(content).querySelector('redirect'));
 
 /**
  * 批量查询页面是否存在、是否为重定向及最新版本号
@@ -179,6 +187,7 @@ const isBareAccurate = (title: string, styles: string[], existing: Set<string>):
  * @returns 统计对象与编辑函数
  */
 const createEditStats = (): EditStats => {
+    const limiter = createRateLimiter({ concurrency: 1, interval: 1000, intervalCap: 1 });
     const stats: EditStats = {
         failed: [],
         counts: {},
@@ -188,29 +197,29 @@ const createEditStats = (): EditStats => {
         edit: async (title, text, baserevid, action) => {
             if (DRY_RUN) {
                 stats.planned++;
-                console.log(`[dry-run] ${action} ${title}: ${text.split('\n')[0]}`);
+                logger.info(`[dry-run] Would ${action} ${title}: ${text.split('\n')[0]}`);
                 return;
             }
 
             try {
-                await bot.edit({
-                    title,
-                    text,
-                    baserevid,
-                    summary: SUMMARIES[action],
-                    tags: 'Bot',
-                });
+                await limiter.run(() =>
+                    bot.edit({
+                        title,
+                        text,
+                        baserevid,
+                        summary: SUMMARIES[action],
+                        tags: 'Bot',
+                    }),
+                );
                 stats.edited++;
                 stats.counts[action] = (stats.counts[action] ?? 0) + 1;
-                console.log(`√ ${title}`);
+                logger.success(`Updated ${title} (${ACTION_LABELS[action]}).`);
             } catch (error) {
                 stats.failed.push(title);
-                console.error(
-                    `× ${title}: ${error instanceof Error ? error.message : String(error)}`,
+                logger.error(
+                    `Failed to update ${title}: ${error instanceof Error ? error.message : String(error)}`,
                 );
             }
-
-            await delay(1000);
         },
     };
 
@@ -332,7 +341,7 @@ const syncStyleComments = async (
             continue;
         }
 
-        const templates = [...users].filter(title => !SANDBOX_SUBPAGE.test(title)).sort(),
+        const templates = [...users].filter(title => !SANDBOX_SUBPAGE.test(title)).toSorted(),
             next = syncStylePageComment(page.content, templates);
 
         if (next === page.content) {
@@ -378,17 +387,23 @@ const syncStyleComments = async (
             await syncStyleComments(pageContents, managedStylePages, stats);
 
             const detail = Object.entries(stats.counts)
-                .map(([action, count]) => `${SUMMARIES[action as Action]} ${count}`)
-                .join('，');
+                .map(([action, count]) => `${ACTION_LABELS[action as Action]}: ${count}`)
+                .join(', ');
 
-            console.log(
-                DRY_RUN
-                    ? `完成：候选 ${titles.length}，计划 ${stats.planned}，跳过 ${stats.skipped}，失败 ${stats.failed.length}。`
-                    : `完成：候选 ${titles.length}，编辑 ${stats.edited}（${detail || '无'}），跳过 ${stats.skipped}，失败 ${stats.failed.length}。`,
-            );
+            if (DRY_RUN) {
+                logger.info(
+                    `Dry run completed: ${titles.length} candidates, ${stats.planned} planned, ${stats.skipped} skipped, ${stats.failed.length} failed.`,
+                );
+            } else {
+                logger.success(
+                    `Completed: ${titles.length} candidates, ${stats.edited} edited (${detail || 'none'}), ${stats.skipped} skipped, ${stats.failed.length} failed.`,
+                );
+            }
 
             if (stats.failed.length > 0) {
-                throw new Error(`以下页面编辑失败：${stats.failed.join('、')}`);
+                throw new Error(
+                    `Failed to edit ${pluralize(stats.failed.length, 'page')}: ${stats.failed.join(', ')}.`,
+                );
             }
         },
         true,

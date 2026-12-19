@@ -1,4 +1,5 @@
 import type { MediaWikiApi } from 'wiki-saikou';
+import { logger } from '@/infra';
 import config from './config';
 import type { SiteAccount } from './types';
 
@@ -30,7 +31,7 @@ class Login {
                 { retry: 25, noCache: true },
             )
             .then(res => {
-                console.log(`Successfully logged in to ${sitename} as User:${res.lgusername}.`);
+                logger.success(`Logged in to ${sitename} as User:${res.lgusername}.`);
                 return res;
             });
     }

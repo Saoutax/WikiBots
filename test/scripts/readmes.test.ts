@@ -86,11 +86,21 @@ describe('formatSchedule', () => {
     });
 
     it('拒绝不支持的 cron 写法', () => {
-        expect(() => formatSchedule(['*/5 17 * * *'])).toThrow('分钟只支持单个整数');
-        expect(() => formatSchedule(['00 17 * * 1-5'])).toThrow('星期只支持单个整数或 *');
-        expect(() => formatSchedule(['00 17 * * 1,3'])).toThrow('星期只支持单个整数或 *');
-        expect(() => formatSchedule(['00 17 1 * *'])).toThrow('不支持指定日期或月份');
-        expect(() => formatSchedule(['00 17 * 2 *'])).toThrow('不支持指定日期或月份');
+        expect(() => formatSchedule(['*/5 17 * * *'])).toThrow(
+            'Minute field only supports a single integer',
+        );
+        expect(() => formatSchedule(['00 17 * * 1-5'])).toThrow(
+            'Day-of-week field only supports a single integer or *',
+        );
+        expect(() => formatSchedule(['00 17 * * 1,3'])).toThrow(
+            'Day-of-week field only supports a single integer or *',
+        );
+        expect(() => formatSchedule(['00 17 1 * *'])).toThrow(
+            'Specific day-of-month or month is not supported in cron',
+        );
+        expect(() => formatSchedule(['00 17 * 2 *'])).toThrow(
+            'Specific day-of-month or month is not supported in cron',
+        );
         expect(() => formatSchedule(['00 24 * * *'])).toThrow(/expected range 0-23/);
         expect(() => formatSchedule(['60 17 * * *'])).toThrow(/expected range 0-59/);
     });
@@ -157,7 +167,7 @@ describe('buildSiteReadmes', () => {
         });
 
         expect(() => buildSiteReadmes([{ fileName: 'MGP daily.yaml', raw }])).toThrow(
-            'MGP daily.yaml → missing：缺少 "# 说明: " 注释',
+            'MGP daily.yaml -> missing: missing "# 说明: " comment.',
         );
     });
 
@@ -171,7 +181,7 @@ ${buildJob({ name: 'conflict', description: '块内说明', cron: '00 17 * * *',
         });
 
         expect(() => buildSiteReadmes([{ fileName: 'MGP daily.yaml', raw }])).toThrow(
-            '存在多条不同的 "# 说明: " 注释',
+            'multiple conflicting "# 说明: " comments found.',
         );
     });
 
@@ -226,7 +236,7 @@ ${buildJob({ name: 'conflict', description: '块内说明', cron: '00 17 * * *',
         const { readmes, warnings } = buildSiteReadmes([{ fileName: 'MGP daily.yaml', raw }]);
 
         expect(warnings).toEqual([
-            'MGP daily.yaml → drift：cron "30 20 * * *" 未出现在 on.schedule 中',
+            'MGP daily.yaml -> drift: cron "30 20 * * *" is not declared in on.schedule.',
         ]);
         expect(readmes[0]?.content).toContain('| [drift](./drift.ts) | 每天 04:30 | 时间漂移 |');
     });
@@ -281,6 +291,31 @@ jobs:
 
         expect(readmes[0]?.content).toContain(
             '| [twoSpaces](./twoSpaces.ts) | 每天 01:00 | 两空格缩进任务 |',
+        );
+    });
+
+    it('支持从 run-bot composite action 的 with.script 解析脚本路径', () => {
+        const raw = `name: 'MGP daily'
+on:
+  schedule:
+    - cron: '00 17 * * *'
+jobs:
+  # 说明: 复合动作任务
+  compositeTask:
+    if: github.event.schedule == '00 17 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/mgp/compositeTask.ts
+`;
+
+        const { readmes, scripts } = buildSiteReadmes([{ fileName: 'MGP daily.yaml', raw }]);
+
+        expect(scripts).toEqual(['src/bot/mgp/compositeTask.ts']);
+        expect(readmes[0]?.content).toContain(
+            '| [compositeTask](./compositeTask.ts) | 每天 01:00 | 复合动作任务 |',
         );
     });
 });

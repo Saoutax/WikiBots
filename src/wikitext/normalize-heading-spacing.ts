@@ -10,24 +10,20 @@ const normalizeHeadingSpacing = (text: string): string => {
     const headings = Parser.parse(text)
         .querySelectorAll<Parser.HeadingToken>('heading')
         .filter(({ level }) => level === 2)
-        .map(heading => heading.getAbsoluteIndex());
+        .map(heading => heading.getBoundingClientRect().top);
 
-    let result = text;
-
-    for (const start of headings.reverse()) {
-        let newlines = 0;
-        while (start - newlines > 0 && result[start - newlines - 1] === '\n') {
-            newlines++;
+    const lines = text.split('\n');
+    for (const line of headings.toReversed()) {
+        let gapStart = line;
+        while (gapStart > 0 && /^\r?$/u.test(lines[gapStart - 1]!)) {
+            gapStart--;
         }
-
-        if (start - newlines === 0) {
-            continue;
+        if (gapStart > 0) {
+            const lineEnding = lines[gapStart - 1]!.endsWith('\r') ? '\r' : '';
+            lines.splice(gapStart, line - gapStart, lineEnding);
         }
-
-        result = `${result.slice(0, start - newlines)}\n\n${result.slice(start)}`;
     }
-
-    return result;
+    return lines.join('\n');
 };
 
 export { normalizeHeadingSpacing };

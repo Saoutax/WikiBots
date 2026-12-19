@@ -1,6 +1,6 @@
 import Parser from 'wikiparser-node';
 import { vjpapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { normalizeTemplateName, parsedToString, parseThread } from '@/wikitext';
@@ -45,11 +45,10 @@ const getParsedThread = async () => {
 
             const today = dayjs().tz(),
                 midnight = today.startOf('day').utc(),
-                currentTime = today.format('YYYYMMDD'),
                 currentYear = today.format('YYYY年');
 
-            console.log(
-                `Checking Vocawiki:讨论版 (${discussionThread.sections.length} threads)...`,
+            logger.start(
+                `Checking Vocawiki:讨论版 (${pluralize(discussionThread.sections.length, 'thread')})...`,
             );
             let archive = '';
             let archivedCount = 0,
@@ -61,9 +60,9 @@ const getParsedThread = async () => {
             discussion.sections = discussion.sections.filter(section => {
                 const parsedSection = Parser.parse(section.thread);
                 const saved = parsedSection.querySelector('template#Template:Saved');
-                if (saved && dayjs().tz().day() === 1) {
+                if (saved && today.day() === 1) {
                     removedCount++;
-                    console.log(`周一移除已存档讨论串：${section.title}`);
+                    logger.info(`Removed previously archived thread on Monday: ${section.title}.`);
                     return false;
                 }
                 const mar = parsedSection.querySelector<Parser.TranscludeToken>(
@@ -77,11 +76,11 @@ const getParsedThread = async () => {
                         offset = Number(
                             rawOffset && rawOffset.length > 0 ? rawOffset : defaultOffset,
                         );
-                    const archiveTime = dayjs(mar.getValue().time, 'YYYYMMDD')
+                    const archiveDate = dayjs
+                        .utc(mar.getValue('time')?.trim() ?? '', 'YYYYMMDD', true)
                         .tz()
-                        .add(offset, 'day')
-                        .format('YYYYMMDD');
-                    shouldArchive = currentTime >= archiveTime;
+                        .add(offset, 'day');
+                    shouldArchive = archiveDate.isValid() && !today.isBefore(archiveDate, 'day');
                 } else if (
                     !shouldArchive &&
                     !mar &&
@@ -94,7 +93,7 @@ const getParsedThread = async () => {
                     archive += section.thread;
                     archivedCount++;
                     section.thread = `== ${section.title} ==\n{{Saved|link=Vocawiki:讨论版/存档/${currentYear}|title=${section.title}}}\n\n`;
-                    console.log(`存档讨论串：${section.title}`);
+                    logger.info(`Queued thread for archive: ${section.title}.`);
                 }
                 return true;
             });
@@ -114,10 +113,9 @@ const getParsedThread = async () => {
                 summary: '存档过期讨论串',
                 tags: 'Bot',
             });
-            console.log(
-                `Archived ${archivedCount} thread(s) to Vocawiki:讨论版/存档/${currentYear}, removed ${removedCount} saved thread(s).`,
+            logger.success(
+                `Archived ${pluralize(archivedCount, 'thread')} to Vocawiki:讨论版/存档/${currentYear} and removed ${pluralize(removedCount, 'saved thread')}.`,
             );
-            console.log('存档成功。');
         },
         true,
     );

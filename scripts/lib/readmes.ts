@@ -41,6 +41,13 @@ const JobDefinitionSchema = z
                 z
                     .object({
                         run: z.string().optional(),
+                        uses: z.string().optional(),
+                        with: z
+                            .object({
+                                script: z.string().optional(),
+                            })
+                            .loose()
+                            .optional(),
                     })
                     .loose(),
             )
@@ -141,27 +148,27 @@ interface Badge {
  */
 const parseCron = (cron: string): CronTime[] => {
     if (cron.trim().split(/\s+/).length !== 5) {
-        throw new Error(`cron 需要 5 个字段：${cron}`);
+        throw new Error(`Cron expression must have 5 fields: ${cron}`);
     }
 
     const { fields } = CronExpressionParser.parse(cron);
     if (!fields.dayOfMonth.isWildcard || !fields.month.isWildcard) {
-        throw new Error(`不支持指定日期或月份的 cron：${cron}`);
+        throw new Error(`Specific day-of-month or month is not supported in cron: ${cron}`);
     }
     if (fields.minute.isWildcard || fields.minute.values.length !== 1) {
-        throw new Error(`分钟只支持单个整数：${cron}`);
+        throw new Error(`Minute field only supports a single integer: ${cron}`);
     }
     if (fields.hour.isWildcard) {
-        throw new Error(`小时不支持通配符：${cron}`);
+        throw new Error(`Hour field does not support wildcards: ${cron}`);
     }
     if (!fields.dayOfWeek.isWildcard && fields.dayOfWeek.values.length !== 1) {
-        throw new Error(`星期只支持单个整数或 *：${cron}`);
+        throw new Error(`Day-of-week field only supports a single integer or *: ${cron}`);
     }
 
     const minute = fields.minute.values[0]!;
     const rawWeekday = fields.dayOfWeek.values[0];
     if (!fields.dayOfWeek.isWildcard && typeof rawWeekday !== 'number') {
-        throw new Error(`星期只支持单个整数或 *：${cron}`);
+        throw new Error(`Day-of-week field only supports a single integer or *: ${cron}`);
     }
     const weekday = fields.dayOfWeek.isWildcard ? null : Number(rawWeekday) % 7;
 
@@ -192,18 +199,15 @@ const formatSchedule = (crons: string[]): string => {
         return '手动执行';
     }
 
-    const groups = new Map<number | null, Set<number>>();
-    for (const { weekday, minutes } of times) {
-        const group = groups.get(weekday) ?? new Set<number>();
-        group.add(minutes);
-        groups.set(weekday, group);
-    }
+    const groups = Map.groupBy(times, ({ weekday }) => weekday);
 
     return [...groups.keys()]
-        .sort((a, b) => weekdaySortValue(a) - weekdaySortValue(b))
+        .toSorted((a, b) => weekdaySortValue(a) - weekdaySortValue(b))
         .map(weekday => {
             const label = weekday === null ? '每天' : `每周${WEEKDAY_NAMES[weekday] ?? ''}`;
-            const list = [...(groups.get(weekday) ?? [])].sort((a, b) => a - b);
+            const list = [
+                ...new Set((groups.get(weekday) ?? []).map(({ minutes }) => minutes)),
+            ].toSorted((a, b) => a - b);
 
             return `${label} ${list.map(formatMinutes).join(', ')}`;
         })
@@ -217,7 +221,7 @@ const buildSortKey = (crons: string[]): JobTask['sortKey'] => {
         .map(({ weekday, minutes }): [number, number, number] =>
             weekday === null ? [0, 0, minutes] : [1, WEEKDAY_RANK[weekday] ?? 0, minutes],
         )
-        .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+        .toSorted((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
 
     const first = ranked[0];
     if (!first) {
@@ -285,10 +289,12 @@ const readDescription = (
 
     const unique = [...new Set(comments.flatMap(extractDescriptionLines))];
     if (unique.length === 0) {
-        throw new Error(`${fileName} → ${jobName}：缺少 "# 说明: " 注释`);
+        throw new Error(`${fileName} -> ${jobName}: missing "# 说明: " comment.`);
     }
     if (unique.length > 1) {
-        throw new Error(`${fileName} → ${jobName}：存在多条不同的 "# 说明: " 注释`);
+        throw new Error(
+            `${fileName} -> ${jobName}: multiple conflicting "# 说明: " comments found.`,
+        );
     }
 
     return unique[0]!;
@@ -302,6 +308,12 @@ const readDescription = (
 const readScript = (definition: JobDefinition, fileName: string, jobName: string) => {
     const paths: string[] = [];
     for (const step of definition.steps ?? []) {
+        const actionScript = step.with?.script?.trim();
+        if (actionScript?.startsWith('src/bot/')) {
+            paths.push(actionScript);
+            continue;
+        }
+
         const run = step.run?.trim();
         if (!run) {
             continue;
@@ -317,13 +329,13 @@ const readScript = (definition: JobDefinition, fileName: string, jobName: string
         return undefined;
     }
     if (paths.length > 1) {
-        throw new Error(`${fileName} → ${jobName}：一个 job 运行了多个站点脚本`);
+        throw new Error(`${fileName} -> ${jobName}: job runs multiple site scripts.`);
     }
 
     const path = paths[0]!;
     const match = SCRIPT_PATH_PATTERN.exec(path);
     if (!match) {
-        throw new Error(`${fileName} → ${jobName}：无法解析脚本路径 ${path}`);
+        throw new Error(`${fileName} -> ${jobName}: unable to parse script path ${path}.`);
     }
 
     return { path, site: match[1]!, task: match[2]! };
@@ -332,7 +344,7 @@ const readScript = (definition: JobDefinition, fileName: string, jobName: string
 const parseWorkflow = ({ fileName, raw }: WorkflowFile): ParsedWorkflow => {
     const yamlDoc = parseDocument(raw);
     if (yamlDoc.errors.length > 0) {
-        throw new Error(`${fileName}：YAML 解析失败：${yamlDoc.errors[0]?.message ?? ''}`);
+        throw new Error(`${fileName}: YAML parse error: ${yamlDoc.errors[0]?.message ?? ''}`);
     }
 
     const doc = WorkflowDocSchema.parse(yamlDoc.toJS() ?? {});
@@ -366,7 +378,7 @@ const parseWorkflow = ({ fileName, raw }: WorkflowFile): ParsedWorkflow => {
 
         const jobEntry = jobPairs.get(jobName);
         if (!jobEntry) {
-            throw new Error(`${fileName} → ${jobName}：没有找到 job 定义`);
+            throw new Error(`${fileName} -> ${jobName}: job definition not found.`);
         }
 
         jobs.push({
@@ -424,7 +436,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
             for (const cron of record.crons) {
                 if (!parsed.schedule.includes(cron)) {
                     warnings.push(
-                        `${record.workflow} → ${record.task}：cron "${cron}" 未出现在 on.schedule 中`,
+                        `${record.workflow} -> ${record.task}: cron "${cron}" is not declared in on.schedule.`,
                     );
                 }
             }
@@ -437,7 +449,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
             }
             if (existing.description !== record.description) {
                 throw new Error(
-                    `${key}：${existing.workflow} 与 ${record.workflow} 的说明注释不一致`,
+                    `${key}: conflicting description comments between ${existing.workflow} and ${record.workflow}.`,
                 );
             }
             for (const cron of record.crons) {
@@ -448,17 +460,12 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
         }
     }
 
-    const sites = new Map<string, JobRecord[]>();
-    for (const record of merged.values()) {
-        const records = sites.get(record.site) ?? [];
-        records.push(record);
-        sites.set(record.site, records);
-    }
+    const sites = Map.groupBy(merged.values(), record => record.site);
 
     const readmes: SiteReadme[] = [];
     const scripts = new Set<string>();
 
-    for (const site of [...sites.keys()].sort()) {
+    for (const site of [...sites.keys()].toSorted()) {
         const records = sites.get(site) ?? [];
         const tasks = records.map((record): JobTask => ({
             site,
@@ -477,7 +484,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
                 parsed =>
                     parsed.scheduled && records.some(record => record.workflow === parsed.fileName),
             )
-            .sort((a, b) => (a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0))
+            .toSorted((a, b) => (a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0))
             .map(parsed => ({ name: parsed.name, fileName: parsed.fileName }));
 
         readmes.push({
@@ -487,7 +494,7 @@ const buildSiteReadmes = (files: WorkflowFile[]): ReadmeResult => {
         });
     }
 
-    return { readmes, warnings, scripts: [...scripts].sort() };
+    return { readmes, warnings, scripts: [...scripts].toSorted() };
 };
 
 export { buildSiteReadmes, formatSchedule };

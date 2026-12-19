@@ -1,0 +1,36 @@
+pre-commit:
+  piped: true
+  jobs:
+    - name: remote-sync
+      run: pnpm exec tsx scripts/check-remote-sync.ts
+    - name: format
+      run: pnpm fmt
+      stage_fixed: true
+    - name: check
+      group:
+        parallel: true
+        jobs:
+          - name: lint
+            run: pnpm lint
+          - name: typecheck
+            run: pnpm typecheck
+          - name: test
+            run: pnpm test
+          - name: lockfile
+            glob: '{package.json,pnpm-lock.yaml}'
+            run: pnpm install --frozen-lockfile --lockfile-only
+
+post-merge:
+  jobs:
+    - name: sync-lockfile
+      run: pnpm exec tsx scripts/sync-lockfile.ts post-merge
+
+post-rewrite:
+  jobs:
+    - name: sync-lockfile
+      run: pnpm exec tsx scripts/sync-lockfile.ts post-rewrite {1}
+
+post-checkout:
+  jobs:
+    - name: sync-lockfile
+      run: pnpm exec tsx scripts/sync-lockfile.ts post-checkout {1} {2} {3}

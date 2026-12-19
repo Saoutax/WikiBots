@@ -49,14 +49,44 @@ describe('stripInvisible', () => {
     describe('字面量标签与注释保护', () => {
         it.each([
             ['nowiki', '<nowiki>\u200B</nowiki>'],
+            ['syntaxhighlight', '<syntaxhighlight lang="js">a\u200Bb</syntaxhighlight>'],
             ['pre', '<pre>a\u200Bb</pre>'],
             ['注释', '<!-- \u200B -->'],
             ['未闭合的 pre', '<pre>a\u200Bb'],
+            ['未闭合的 code', '<code>a\u200Bb'],
         ])('原样保留 %s 中的零宽空格', (_case, source) => {
             const { text, removed } = stripInvisible(source);
 
             expect(text).toBe(source);
             expect(removed.size).toBe(0);
+        });
+
+        it.each(['nowiki', 'syntaxhighlight lang="js"'])(
+            '未闭合的 <%s> 后仍按普通正文清理',
+            tag => {
+                const { text, removed } = stripInvisible(`前\u200B文<${tag}>示\u200B例`);
+                expect(text).toBe(`前文<${tag}>示例`);
+                expect(removed.get('U+200B')).toBe(2);
+            },
+        );
+
+        it('注释和自闭合标签中的开标签不会保护后续正文', () => {
+            expect(stripInvisible('<!-- <nowiki> --><nowiki />常\u200B规正文').text).toBe(
+                '<!-- <nowiki> --><nowiki />常规正文',
+            );
+        });
+
+        it('HTML 属性里的开标签不会保护后续正文', () => {
+            expect(stripInvisible('<span title="<nowiki>">常\u200B规正文</span>').text).toBe(
+                '<span title="<nowiki>">常规正文</span>',
+            );
+        });
+
+        it('CRLF 不影响字面量标签在原文中的保护范围', () => {
+            const prefix = '普通文本\r\n'.repeat(12);
+            expect(stripInvisible(`${prefix}<nowiki>示\u200B例</nowiki>正\u200B文`).text).toBe(
+                `${prefix}<nowiki>示\u200B例</nowiki>正文`,
+            );
         });
     });
 

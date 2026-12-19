@@ -167,7 +167,7 @@ it('替换正文中的链接目标，保留显示文本与锚点，并跳过排�
         'Page A',
         'Page B',
     ]);
-    expect(console.log).toHaveBeenCalledWith('Total: 2');
+    expect(runtime.logger.info).toHaveBeenCalledWith('Found 2 pages requiring link updates.');
 });
 
 it('没有可替换的链接时不编辑', async () => {
@@ -192,7 +192,7 @@ it('没有可替换的链接时不编辑', async () => {
     expect(
         stub.post.mock.calls.some(([params]) => (params as PostParams).list === 'categorymembers'),
     ).toBe(false);
-    expect(console.log).toHaveBeenCalledWith('Total: 0');
+    expect(runtime.logger.info).toHaveBeenCalledWith('Found 0 pages requiring link updates.');
 });
 
 it('未配置扩展摘要时摘要不带冒号后缀', async () => {

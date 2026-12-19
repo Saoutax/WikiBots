@@ -1,9 +1,36 @@
 import { hostname } from 'node:os';
-import { basename } from 'node:path';
+import { parse } from 'node:path';
+import pRetry, { AbortError } from 'p-retry';
+import prettyMilliseconds from 'pretty-ms';
+import { z } from 'zod';
 import type { SiteAccount } from '@/api';
-import { delay, tailLog } from '@/infra';
+import { logger, tailLog } from '@/infra';
 
-type ReceiveIdType = 'open_id' | 'chat_id' | 'user_id' | 'union_id' | 'email';
+const receiveIdTypeSchema = z.enum(['open_id', 'chat_id', 'user_id', 'union_id', 'email']);
+type ReceiveIdType = z.infer<typeof receiveIdTypeSchema>;
+
+const trimmedNonEmpty = z
+    .string()
+    .transform(value => value.trim())
+    .pipe(z.string().min(1));
+
+const feishuEnvSchema = z.object({
+    FEISHU_APP_ID: trimmedNonEmpty,
+    FEISHU_APP_SECRET: trimmedNonEmpty,
+    FEISHU_RECEIVE_ID: trimmedNonEmpty,
+    FEISHU_RECEIVE_ID_TYPE: z
+        .string()
+        .transform(value => value.trim())
+        .pipe(receiveIdTypeSchema)
+        .optional()
+        .catch(undefined),
+});
+
+const serverFlagSchema = z
+    .string()
+    .transform(value => value.trim().toLowerCase())
+    .pipe(z.stringbool())
+    .catch(false);
 
 interface FeishuConfig {
     appId: string;
@@ -37,14 +64,6 @@ const CARD_LOG_MAX_LINES = 80;
 const CARD_LOG_MAX_BYTES = 6 * 1024;
 const SENSITIVE_ENV_KEY_PATTERN = /(?:SECRET|TOKEN|PASSWORD|BOT|MAIN|_CF)$/i;
 
-const VALID_RECEIVE_ID_TYPES = new Set<ReceiveIdType>([
-    'open_id',
-    'chat_id',
-    'user_id',
-    'union_id',
-    'email',
-]);
-
 /**
  * 脱敏日志中的常见 Token 与敏感环境变量值
  */
@@ -61,7 +80,7 @@ const redact = (text: string, env: NodeJS.ProcessEnv = process.env): string => {
                 value.length >= 6,
         )
         .map(([, value]) => value!)
-        .sort((a, b) => b.length - a.length);
+        .toSorted((a, b) => b.length - a.length);
 
     for (const secret of secrets) {
         masked = masked.replaceAll(secret, '[REDACTED]');
@@ -74,27 +93,20 @@ const redact = (text: string, env: NodeJS.ProcessEnv = process.env): string => {
  * 从环境变量读取飞书配置；未配置完整时返回 undefined
  */
 const readFeishuConfig = (env: NodeJS.ProcessEnv = process.env): FeishuConfig | undefined => {
-    const appId = env.FEISHU_APP_ID?.trim();
-    const appSecret = env.FEISHU_APP_SECRET?.trim();
-    const receiveId = env.FEISHU_RECEIVE_ID?.trim();
-
-    if (!appId || !appSecret || !receiveId) {
+    const parsed = feishuEnvSchema.safeParse(env);
+    if (!parsed.success) {
         return undefined;
     }
 
-    const rawType = env.FEISHU_RECEIVE_ID_TYPE?.trim() as ReceiveIdType | undefined;
-    const receiveIdType =
-        rawType && VALID_RECEIVE_ID_TYPES.has(rawType)
-            ? rawType
-            : receiveId.startsWith('oc_')
-              ? 'chat_id'
-              : 'open_id';
+    const { FEISHU_APP_ID, FEISHU_APP_SECRET, FEISHU_RECEIVE_ID, FEISHU_RECEIVE_ID_TYPE } =
+        parsed.data;
 
     return {
-        appId,
-        appSecret,
-        receiveId,
-        receiveIdType,
+        appId: FEISHU_APP_ID,
+        appSecret: FEISHU_APP_SECRET,
+        receiveId: FEISHU_RECEIVE_ID,
+        receiveIdType:
+            FEISHU_RECEIVE_ID_TYPE ?? (FEISHU_RECEIVE_ID.startsWith('oc_') ? 'chat_id' : 'open_id'),
     };
 };
 
@@ -120,40 +132,36 @@ class FeishuNotifier {
     }
 
     async #requestJson<T>(url: string, init: RequestInit): Promise<T> {
-        let lastError: unknown;
-
-        for (let attempt = 0; attempt <= this.#maxRetries; attempt++) {
-            try {
+        return pRetry(
+            async () => {
                 const res = await fetch(url, {
                     ...init,
                     signal: AbortSignal.timeout(this.#timeoutMs),
                 });
 
-                if (res.status >= 500 && attempt < this.#maxRetries) {
-                    await delay(this.#retryDelayMs * 2 ** attempt);
-                    continue;
+                if (res.status >= 500) {
+                    throw new Error(`Feishu API error (${res.status}): ${res.statusText}`);
                 }
 
                 const data = (await res.json()) as { code?: number; msg?: string } & T;
                 if (!res.ok || (typeof data.code === 'number' && data.code !== 0)) {
-                    throw new Error(
+                    const error = new Error(
                         `Feishu API error (${res.status}): code=${data.code ?? 'unknown'} msg=${data.msg ?? res.statusText}`,
                     );
+                    if (res.status >= 400 && res.status < 500) {
+                        throw new AbortError(error);
+                    }
+                    throw error;
                 }
 
                 return data;
-            } catch (error) {
-                lastError = error;
-                const isHttpClientError =
-                    error instanceof Error && error.message.startsWith('Feishu API error (4');
-                if (isHttpClientError || attempt >= this.#maxRetries) {
-                    throw error;
-                }
-                await delay(this.#retryDelayMs * 2 ** attempt);
-            }
-        }
-
-        throw lastError;
+            },
+            {
+                retries: this.#maxRetries,
+                minTimeout: this.#retryDelayMs,
+                factor: 2,
+            },
+        );
     }
 
     async getToken(): Promise<string> {
@@ -236,19 +244,6 @@ class FeishuNotifier {
     }
 }
 
-const formatDuration = (durationMs: number): string => {
-    if (durationMs < 1000) {
-        return `${durationMs}ms`;
-    }
-    const seconds = durationMs / 1000;
-    if (seconds < 60) {
-        return `${seconds.toFixed(1)}s`;
-    }
-    const minutes = Math.floor(seconds / 60);
-    const remain = (seconds % 60).toFixed(1);
-    return `${minutes}m ${remain}s`;
-};
-
 /**
  * 构建飞书互动卡片
  */
@@ -287,7 +282,7 @@ const buildRunCard = ({
                     is_short: true,
                     text: {
                         tag: 'lark_md',
-                        content: `**耗时**\n${formatDuration(durationMs)}`,
+                        content: `**耗时**\n${prettyMilliseconds(durationMs)}`,
                     },
                 },
             ],
@@ -353,25 +348,23 @@ const resolveScriptName = (scriptPath = process.argv[1]): string | undefined => 
         return `${match[1]}/${match[2]}`;
     }
 
-    return basename(scriptPath).replace(/\.[^.]+$/, '') || undefined;
+    return parse(scriptPath).name || undefined;
 };
+
+const optionalNonEmpty = trimmedNonEmpty.optional().catch(undefined);
 
 const resolveRunTitle = (
     sites: Array<SiteAccount['site']>,
     env: NodeJS.ProcessEnv,
     scriptPath?: string,
 ): string => {
-    if (env.SERVER?.trim().toLowerCase() === 'true') {
+    if (serverFlagSchema.parse(env.SERVER)) {
         const script = resolveScriptName(scriptPath) ?? (sites.join(',') || 'unknown');
         return `${hostname()}/${script}`;
     }
 
-    const nonEmptyTrimmed = (value?: string): string | undefined => {
-        const trimmed = value?.trim();
-        return trimmed && trimmed.length > 0 ? trimmed : undefined;
-    };
-    const workflow = nonEmptyTrimmed(env.GITHUB_WORKFLOW);
-    const job = nonEmptyTrimmed(env.GITHUB_JOB);
+    const workflow = optionalNonEmpty.parse(env.GITHUB_WORKFLOW);
+    const job = optionalNonEmpty.parse(env.GITHUB_JOB);
     return workflow && job ? `${workflow}/${job}` : (workflow ?? job ?? `local/${sites.join(',')}`);
 };
 
@@ -394,11 +387,9 @@ const notifyRun = async ({
 
     const title = resolveRunTitle(sites, env, scriptPath);
 
-    const trimmedServerUrl = env.GITHUB_SERVER_URL?.trim();
-    const serverUrl =
-        trimmedServerUrl && trimmedServerUrl.length > 0 ? trimmedServerUrl : 'https://github.com';
-    const repo = env.GITHUB_REPOSITORY?.trim();
-    const runId = env.GITHUB_RUN_ID?.trim();
+    const serverUrl = optionalNonEmpty.parse(env.GITHUB_SERVER_URL) ?? 'https://github.com';
+    const repo = optionalNonEmpty.parse(env.GITHUB_REPOSITORY);
+    const runId = optionalNonEmpty.parse(env.GITHUB_RUN_ID);
     const runUrl = repo && runId ? `${serverUrl}/${repo}/actions/runs/${runId}` : undefined;
 
     const redacted = redact(log, env);
@@ -426,7 +417,7 @@ const notifyRun = async ({
             await notifier.sendFile(token, fileKey);
         }
     } catch (error) {
-        console.warn('Failed to send Feishu notification:', error);
+        logger.warn('Failed to send Feishu notification:', error);
     }
 };
 

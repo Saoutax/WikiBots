@@ -25,7 +25,7 @@ const mockDiscussion = (content: string, revid: number): void => {
             },
         },
     });
-    stub.postWithToken.mockResolvedValue({ data: { result: 'Success' } });
+    stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 };
 
 /** 存档页在本次运行前的完整内容（脚本只会向后追加） */
@@ -167,6 +167,21 @@ it('没有需要归档的讨论串时存档页追加空串，讨论页仍被编�
         tags: 'Bot',
     });
 });
+
+it.each(['time=无效日期', 'time=20260230', 'time=20260101|archive-offset=无效天数', 'status=done'])(
+    '保留归档模板参数无效的讨论串（%s）',
+    async params => {
+        useNow('2026-03-05T04:00:00.000Z');
+        const content = `== 尚未确认归档时间 ==\n{{MarkAsResolved|${params}}}\n`;
+        mockDiscussion(content, 45);
+
+        await import('@/bot/vjp/archive-thread');
+        expect((await runtime.drain()).errors).toEqual([]);
+        const [archiveEdit, discussionEdit] = editBodies(runtime.stubs.vjp);
+        expect(archiveEdit?.appendtext).toBe('');
+        expect(discussionEdit?.text).toBe(content);
+    },
+);
 
 it('仅含 Movedto 模板的讨论串直接存档，含其他正文时保留', async () => {
     useNow('2026-01-05T04:00:00.000Z');

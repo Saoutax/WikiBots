@@ -1,7 +1,10 @@
+import { union } from 'es-toolkit';
+import Parser from 'wikiparser-node';
 import { zhapi as api } from '@/api';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance, type PageContent } from '@/lib';
 import { run } from '@/runner';
+import { normalizeTemplateName } from '@/wikitext';
 
 const bot = new BotInstance(api);
 
@@ -11,14 +14,53 @@ interface EditTask {
     revid: number;
 }
 
+type AstChild = ReturnType<typeof Parser.parse>['childNodes'][number];
+
+const isNavboxCall = (node: AstChild): boolean => {
+    if (node.type === 'template') {
+        return normalizeTemplateName((node as Parser.TranscludeToken).name).startsWith('navbox');
+    }
+    if (node.type === 'magic-word') {
+        return /^\{\{\s*#invoke:Nav\|box/iu.test(String(node));
+    }
+    return false;
+};
+
+const fixNavWikitext = (content: string): string => {
+    const root = Parser.parse(content);
+
+    for (const noinclude of root.querySelectorAll<Parser.NoincludeToken>('noinclude')) {
+        if (!/^<\/noinclude/iu.test(noinclude.toString())) {
+            continue;
+        }
+        const gap = noinclude.nextSibling;
+        if (gap?.type !== 'text' || !/^\s*\n\s*$/u.test(gap.data)) {
+            continue;
+        }
+        const next = gap.nextSibling;
+        if (next && next.type !== 'text' && isNavboxCall(next)) {
+            gap.remove();
+        }
+    }
+
+    for (const link of root.querySelectorAll<Parser.LinkToken>('link')) {
+        const next = link.nextSibling;
+        if (next?.type === 'text' && next.data.startsWith('•')) {
+            next.replaceData(` ${next.data}`);
+        }
+        const prev = link.previousSibling;
+        if (prev?.type === 'text' && prev.data.endsWith('•')) {
+            prev.replaceData(`${prev.data} `);
+        }
+    }
+
+    return root.toString();
+};
+
 const collectFixes = (obj: Record<string, PageContent>): EditTask[] => {
     const tasks: EditTask[] = [];
     for (const [title, { content, revid }] of Object.entries(obj)) {
-        const text = content
-            .replaceAll(/(<\/noinclude>)\s*\n\s*({{[\s]*navbox)/gi, '$1$2')
-            .replaceAll(/(<\/noinclude>)\s*\n\s*({{#invoke:Nav\|box)/gi, '$1$2')
-            .replaceAll(/(\]\])•/gu, '$1 •')
-            .replaceAll(/•(\[\[)/gu, '• $1');
+        const text = fixNavWikitext(content);
 
         if (text !== content) {
             tasks.push({ title, text, revid });
@@ -31,11 +73,11 @@ const collectFixes = (obj: Record<string, PageContent>): EditTask[] => {
     await run({ api, site: 'zh' }, async () => {
         const navTemplates = await bot.getEmbedded('Template:Navbox', [10]),
             navModules = await bot.getLinked('Module:Nav', [10]),
-            allTemplates = [...new Set([...navTemplates, ...(Object.values(navModules)[0] ?? [])])];
-        console.log(`共计 ${allTemplates.length} 个链入`);
+            allTemplates = union(navTemplates, Object.values(navModules)[0] ?? []);
+        logger.info(`Found ${pluralize(allTemplates.length, 'transcluding template')}.`);
 
         const tasks = collectFixes(await bot.batchQuery(allTemplates));
-        console.log(`共计 ${tasks.length} 个模板需要修正`);
+        logger.info(`Found ${pluralize(tasks.length, 'template')} requiring formatting fixes.`);
 
         const limiter = createRateLimiter();
         await limiter.map(tasks, async ({ title, text, revid }) => {
@@ -46,12 +88,12 @@ const collectFixes = (obj: Record<string, PageContent>): EditTask[] => {
                 summary: '自动修复格式排版',
                 tags: 'Bot',
             });
-            console.log(`√ ${title}`);
+            logger.success(`Fixed navbox formatting in ${title}.`);
         });
-        console.log(
-            tasks.length > 0
-                ? `Completed: fixed ${tasks.length} template(s).`
-                : 'No templates need formatting fixes.',
-        );
+        if (tasks.length > 0) {
+            logger.success(`Completed: fixed ${pluralize(tasks.length, 'template')}.`);
+        } else {
+            logger.info('No templates need formatting fixes.');
+        }
     });
 })();

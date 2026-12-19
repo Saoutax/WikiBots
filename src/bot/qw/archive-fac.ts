@@ -1,6 +1,6 @@
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
-import { dayjs } from '@/infra';
+import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { archiveDiscussion } from '@/tasks';
@@ -11,6 +11,7 @@ import {
     getLatestSignature,
     normalizeHeadingSpacing,
     sameTitle,
+    toSimplified,
 } from '@/wikitext';
 
 const bot = new BotInstance(api);
@@ -18,7 +19,6 @@ const bot = new BotInstance(api);
 const TARGET = 'Qiuwen_talk:内容评选';
 const CLAIM_HEADING = '第一批特色条目认领';
 const SUMMARY = '[Bot] 存档讨论';
-const MOVE_SOURCE = 'Qiuwen talk:内容评选';
 
 type ActionCode = 'FAC' | 'FAR' | 'GA' | 'GAR' | 'POTD';
 type ActionResult = 'pass' | 'fail';
@@ -27,7 +27,9 @@ interface ActionInfo {
     code: ActionCode;
     result: ActionResult;
     date: string;
-    link: string;
+    legacyLink: string;
+    subject: string | undefined;
+    cutoff: string | undefined;
 }
 
 interface ThreadInfo {
@@ -36,38 +38,14 @@ interface ThreadInfo {
     end: number;
     text: string;
     targets: string[];
+    plainHeading: boolean;
     action: ActionInfo | undefined;
     body: string;
 }
 
-const FAIL_WORDS = [
-    '落选',
-    '落選',
-    '未通过',
-    '未通過',
-    '未当选',
-    '未當選',
-    '未达',
-    '未達',
-    '撤销',
-    '撤銷',
-    '移除',
-    '不符',
-];
+const FAIL_WORDS = ['落选', '未通过', '未当选', '未达', '撤销', '移除', '不符'];
 
-const PASS_WORDS = [
-    '当选',
-    '當選',
-    '入选',
-    '入選',
-    '通过',
-    '通過',
-    '维持',
-    '維持',
-    '恭喜',
-    '获评',
-    '獲評',
-];
+const PASS_WORDS = ['当选', '入选', '通过', '维持', '恭喜', '获评'];
 
 /**
  * 解析讨论串的第二存档目标
@@ -110,19 +88,19 @@ const resolveTargets = (
  * @returns 评选类型代码
  */
 const classifyType = (text: string): ActionCode | undefined => {
-    const content = text.replaceAll("'", '').replaceAll('_', ' ');
+    const content = toSimplified(text.replaceAll("'", '').replaceAll('_', ' '));
 
     if (content.includes('每日影像')) {
         return 'POTD';
     }
 
-    const reselect = content.includes('重选') || content.includes('重選');
+    const reselect = content.includes('重选');
 
     if (content.includes('特色')) {
         return reselect ? 'FAR' : 'FAC';
     }
 
-    if (content.includes('好文章') || content.includes('优良') || content.includes('優良')) {
+    if (content.includes('好文章') || content.includes('优良')) {
         return reselect ? 'GAR' : 'GA';
     }
 
@@ -191,7 +169,7 @@ const parseResult = (archiveTop: Parser.TranscludeToken): ActionResult | undefin
         return undefined;
     }
 
-    const text = Parser.parse(result).plainText();
+    const text = toSimplified(Parser.parse(result).plainText());
 
     if (FAIL_WORDS.some(word => text.includes(word))) {
         return 'fail';
@@ -205,12 +183,29 @@ const parseResult = (archiveTop: Parser.TranscludeToken): ActionResult | undefin
 };
 
 /**
- * 解析评选截止日期
+ * 解析第一个日期及其对应的时刻
  *
- * @param text - 讨论串原文
- * @returns 形如「2026-09-20」的日期
+ * @param text - 截止日期文本
+ * @returns 日期及可确认的结案时刻
  */
-const parseDeadline = (text: string): string | undefined => {
+const closingDate = (text: string) => {
+    const date = extractChineseDate(text);
+    if (!date) {
+        return undefined;
+    }
+    const signature = getLatestSignature(
+        text.split(/(?=\d{4}年)/u).find(part => /^\d{4}年/u.test(part)) ?? '',
+    );
+    return {
+        date,
+        cutoff:
+            signature?.localDate === date
+                ? signature.timestamp.format('YYYY-MM-DD[T]HH:mm:ss[Z]')
+                : undefined,
+    };
+};
+
+const parseDeadline = (text: string) => {
     const plain = Parser.parse(text).plainText(),
         period = plain.indexOf('评选期');
 
@@ -218,7 +213,7 @@ const parseDeadline = (text: string): string | undefined => {
         const to = plain.indexOf('至', period);
 
         if (to >= 0) {
-            const date = extractChineseDate(plain.slice(to + 1, to + 70));
+            const date = closingDate(plain.slice(to + 1, to + 70));
 
             if (date) {
                 return date;
@@ -228,7 +223,7 @@ const parseDeadline = (text: string): string | undefined => {
 
     const pending = plain.indexOf('若在');
 
-    return pending >= 0 ? extractChineseDate(plain.slice(pending + 2, pending + 70)) : undefined;
+    return pending >= 0 ? closingDate(plain.slice(pending + 2, pending + 70)) : undefined;
 };
 
 /**
@@ -238,17 +233,17 @@ const parseDeadline = (text: string): string | undefined => {
  * @param text - 讨论串原文
  * @param archiveTop - Archive top 模板
  * @param result - 评选结果
- * @returns 形如「2026-09-20」的日期
+ * @returns 日期及可确认的结案时刻
  */
-const deriveDate = (
+const deriveClosing = (
     root: ReturnType<typeof Parser.parse>,
     text: string,
     archiveTop: Parser.TranscludeToken,
     result: ActionResult,
-): string => {
+) => {
     const makePublic = findTemplates(root, 'make public')[0],
         endtime = makePublic?.getValue('endtime'),
-        endDate = endtime ? extractChineseDate(endtime) : undefined;
+        endDate = endtime ? closingDate(endtime) : undefined;
 
     if (endDate) {
         return endDate;
@@ -262,9 +257,14 @@ const deriveDate = (
         }
     }
 
-    const signature = getLatestSignature(archiveTop.toString()) ?? getLatestSignature(text);
+    const closure = getLatestSignature(archiveTop.toString()),
+        signature = closure ?? getLatestSignature(text);
 
-    return signature?.localDate ?? dayjs().tz().format('YYYY-MM-DD');
+    // 提名或投票签名只能沿用作日期，不能作为结案时间。
+    return {
+        date: signature?.localDate ?? dayjs().tz().format('YYYY-MM-DD'),
+        cutoff: closure?.timestamp.format('YYYY-MM-DD[T]HH:mm:ss[Z]'),
+    };
 };
 
 /**
@@ -296,49 +296,77 @@ const buildArchiveBlock = ({ text }: ThreadInfo): string => text.trimEnd();
  * 生成目标讨论页片段
  *
  * @param thread - 讨论串
+ * @param archiveTitle - 当月存档页标题
  * @returns 目标页片段
  */
-const buildDestinationBlock = ({ title, body }: ThreadInfo): string =>
-    `== ${title} ==\n{{移动自|${MOVE_SOURCE}}}\n${body}`;
+const buildDestinationBlock = ({ title, body }: ThreadInfo, archiveTitle: string): string =>
+    `== ${title} ==\n{{移动自|${archiveTitle}}}\n${body}`;
+
+// Article history 将 oldid 链接到当前讨论页的主题页，而非评选页。
+const resolveOldid = async (target: string, { subject, cutoff }: ActionInfo) => {
+    const talk = subject && deriveTalkPage(subject);
+    if (!subject || !talk || !sameTitle(talk, target) || !cutoff) {
+        logger.info(`Skipped oldid for ${target}: unconfirmed subject or closing time.`);
+        return undefined;
+    }
+    const { data } = await api.post<{
+        query?: { pages?: Array<{ missing?: boolean; revisions?: Array<{ revid: number }> }> };
+        error?: unknown;
+        errors?: unknown;
+    }>({
+        action: 'query',
+        prop: 'revisions',
+        titles: subject,
+        rvprop: 'ids',
+        rvlimit: 1,
+        rvstart: cutoff,
+        rvdir: 'older',
+        formatversion: 2,
+    });
+    const pages = data.query?.pages,
+        page = pages?.[0];
+    if (data.error || data.errors || pages?.length !== 1 || !page) {
+        throw new Error(`Failed to read revisions for ${subject}`);
+    }
+    if (page.missing || page.revisions?.length === 0) {
+        logger.info(`Skipped oldid for ${target}: no revision at closing time.`);
+        return undefined;
+    }
+    const id = page.revisions?.[0]?.revid;
+    if (!id || !Number.isSafeInteger(id) || id < 1) {
+        throw new Error(`Invalid revision for ${subject}`);
+    }
+    return String(id);
+};
 
 /**
  * 更新目标页的 Article history
  *
+ * @param target - 目标页标题
  * @param content - 目标页原文
  * @param action - 评选信息
  * @returns 更新后的内容
  */
-const updateArticleHistory = (content: string, action: ActionInfo | undefined): string => {
+const updateArticleHistory = async (
+    target: string,
+    content: string,
+    action: ActionInfo | undefined,
+) => {
     const root = Parser.parse(content),
         template = findTemplates(root, 'article history', 'articlehistory')[0];
-
-    if (!template) {
-        if (!action) {
-            return content;
-        }
-
-        const history =
-            Parser.parse('{{Article history}}').querySelectorAll<Parser.TranscludeToken>(
-                'template',
-            )[0]!;
-
-        history.setValue('action1', action.code, true);
-        history.setValue('action1date', action.date, true);
-        history.setValue('action1link', action.link, true);
-        history.setValue('action1result', action.result, true);
-
-        const head = history.toString();
-
-        return content.trim() ? `${head}\n\n${content.trimStart()}` : head;
-    }
 
     if (!action) {
         return content;
     }
 
+    const history =
+        template ??
+        Parser.parse('{{Article history}}').querySelectorAll<Parser.TranscludeToken>(
+            'template',
+        )[0]!;
     let max = 0;
 
-    for (const key of template.getKeys()) {
+    for (const key of history.getKeys()) {
         if (!key.toLowerCase().startsWith('action')) {
             continue;
         }
@@ -350,22 +378,27 @@ const updateArticleHistory = (content: string, action: ActionInfo | undefined): 
     }
 
     for (let i = 1; i <= max; i++) {
-        if (template.getValue(`action${i}link`)?.trim() === action.link) {
+        if (history.getValue(`action${i}link`)?.trim() === action.legacyLink) {
             return content;
         }
     }
 
     const index = max + 1,
-        start = template.getAbsoluteIndex(),
-        length = template.toString().length;
+        start = history.getAbsoluteIndex(),
+        length = history.toString().length,
+        oldid = await resolveOldid(target, action);
 
-    template.setValue(`action${index}`, action.code, true);
-    template.setValue(`action${index}date`, action.date, true);
-    template.setValue(`action${index}link`, action.link, true);
-    template.setValue(`action${index}result`, action.result, true);
+    history.setValue(`action${index}`, action.code, true);
+    history.setValue(`action${index}date`, action.date, true);
+    if (oldid) {
+        history.setValue(`action${index}oldid`, oldid, true);
+    }
+    history.setValue(`action${index}result`, action.result, true);
 
-    const updated = template.toString();
-
+    const updated = history.toString().replace(/\s*\}\}$/u, '\n}}');
+    if (!template) {
+        return content.trim() ? `${updated}\n\n${content.trimStart()}` : updated;
+    }
     return content.slice(0, start) + updated + content.slice(start + length);
 };
 
@@ -394,7 +427,7 @@ const parseClosedThreads = (content: string, revid: number, archiveTitle: string
         const title = heading.innerText.trim();
 
         if (title === CLAIM_HEADING) {
-            console.log(`Skip ${title}: claim section.`);
+            logger.info(`Skipped ${title}: claim section.`);
             continue;
         }
 
@@ -406,7 +439,7 @@ const parseClosedThreads = (content: string, revid: number, archiveTitle: string
             hasBottom = findTemplates(sectionRoot, 'archive bottom').length > 0;
 
         if (!archiveTop || !hasBottom) {
-            console.log(`Skip ${title}: not closed.`);
+            logger.info(`Skipped ${title}: not closed.`);
             continue;
         }
 
@@ -422,8 +455,9 @@ const parseClosedThreads = (content: string, revid: number, archiveTitle: string
                     ? {
                           code,
                           result,
-                          date: deriveDate(sectionRoot, text, archiveTop, result),
-                          link: `Special:固定链接/${revid}#${title}`,
+                          ...deriveClosing(sectionRoot, text, archiveTop, result),
+                          subject: article2?.getValue('1')?.trim().replace(/^:/u, ''),
+                          legacyLink: `Special:固定链接/${revid}#${title}`,
                       }
                     : undefined;
 
@@ -433,11 +467,14 @@ const parseClosedThreads = (content: string, revid: number, archiveTitle: string
             end,
             text,
             targets: filtered,
+            plainHeading:
+                heading.toString().trim().slice(2, -2).trim() === title &&
+                /^[\p{L}\p{N} ：:（）().·-]+$/u.test(title),
             action,
             body: buildBody(text),
         });
 
-        console.log(`Archive ${title}: ${filtered.join(', ') || 'no target page'}.`);
+        logger.info(`Queued for archive: ${title} (${filtered.join(', ') || 'no target page'}).`);
     }
 
     return threads;
@@ -453,7 +490,7 @@ const parseClosedThreads = (content: string, revid: number, archiveTitle: string
 const removeThreads = (content: string, threads: ThreadInfo[]): string => {
     let discussion = content;
 
-    for (const { start, end } of [...threads].sort((a, b) => b.start - a.start)) {
+    for (const { start, end } of [...threads].toSorted((a, b) => b.start - a.start)) {
         discussion = discussion.slice(0, start) + discussion.slice(end);
     }
 
@@ -466,8 +503,22 @@ const removeThreads = (content: string, threads: ThreadInfo[]): string => {
  * 把讨论串写入各自的目标讨论页
  *
  * @param threads - 已归档讨论串
+ * @param archiveTitle - 当月存档页标题
  */
-const archiveToTalkPages = async (threads: ThreadInfo[]): Promise<void> => {
+const anchorKey = (title: string): string => title.trim().replaceAll(/[ _]+/gu, '_');
+
+const archiveToTalkPages = async (threads: ThreadInfo[], archiveTitle: string): Promise<void> => {
+    // 存档采用追加写入；与旧章节或本批其他章节重名时不猜测编号。
+    const existing = (await bot.checkExist(archiveTitle))
+            ? (await bot.getContent(archiveTitle)).content
+            : '',
+        archive = [existing, ...threads.map(buildArchiveBlock)].join('\n\n'),
+        counts = new Map<string, number>();
+    for (const heading of Parser.parse(archive).querySelectorAll<Parser.HeadingToken>('heading')) {
+        const key = anchorKey(heading.innerText);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
     const groups = new Map<string, ThreadInfo[]>();
 
     for (const thread of threads) {
@@ -499,13 +550,20 @@ const archiveToTalkPages = async (threads: ThreadInfo[]): Promise<void> => {
 
         for (const thread of group) {
             if (updated.includes(thread.body)) {
-                console.log(`Skip ${target}: ${thread.title} already archived.`);
+                logger.info(`Skipped ${target}: ${thread.title} already archived.`);
                 continue;
             }
 
             if (blocks.length === 0) {
                 const root = Parser.parse(updated),
-                    nominees = findTemplates(root, 'GAC', 'GA_nominee', 'GAN');
+                    nominees = findTemplates(
+                        root,
+                        'GAC',
+                        'GA_nominee',
+                        'GAN',
+                        'Featured article candidates',
+                        'FAC',
+                    );
 
                 for (const template of nominees) {
                     template.remove(true);
@@ -517,11 +575,15 @@ const archiveToTalkPages = async (threads: ThreadInfo[]): Promise<void> => {
             }
 
             if (!thread.action) {
-                console.log(`Skip Article history for ${thread.title}: unknown type or result.`);
+                logger.info(`Skipped Article history for ${thread.title}: unknown type or result.`);
             }
 
-            updated = updateArticleHistory(updated, thread.action);
-            blocks.push(buildDestinationBlock(thread));
+            updated = await updateArticleHistory(target, updated, thread.action);
+            const source =
+                thread.plainHeading && counts.get(anchorKey(thread.title)) === 1
+                    ? `${archiveTitle}#${thread.title}`
+                    : archiveTitle;
+            blocks.push(buildDestinationBlock(thread, source));
         }
 
         if (blocks.length === 0) {
@@ -538,7 +600,7 @@ const archiveToTalkPages = async (threads: ThreadInfo[]): Promise<void> => {
             ...(revid !== undefined ? { baserevid: revid } : {}),
         });
 
-        console.log(`Write ${target}: ${blocks.length} threads.`);
+        logger.success(`Wrote ${pluralize(blocks.length, 'thread')} to ${target}.`);
     }
 };
 
@@ -552,11 +614,11 @@ const archiveToTalkPages = async (threads: ThreadInfo[]): Promise<void> => {
                 threads = parseClosedThreads(content, revid, archiveTitle);
 
             if (threads.length === 0) {
-                console.log('No threads need to be archived.');
+                logger.info('No threads need to be archived.');
                 return;
             }
 
-            await archiveToTalkPages(threads);
+            await archiveToTalkPages(threads, archiveTitle);
 
             await archiveDiscussion(api, {
                 target: TARGET,
@@ -567,7 +629,7 @@ const archiveToTalkPages = async (threads: ThreadInfo[]): Promise<void> => {
                 baserevid: revid,
             });
 
-            console.log(`Archived ${threads.length} threads.`);
+            logger.success(`Archived ${pluralize(threads.length, 'thread')}.`);
         },
         true,
     );

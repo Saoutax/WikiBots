@@ -1,14 +1,19 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import config from '@/api/config';
 import { Login } from '@/api/login';
+import { logger } from '@/infra/logger';
 import { createApiStub } from '../helpers/api';
 
 const zhBot = config.zh.accounts.bot;
 
 describe('Login', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it('合法账号按配置调用 api.login 并输出站点名', async () => {
         const stub = createApiStub();
-        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        const log = vi.spyOn(logger, 'success').mockImplementation(() => undefined);
         stub.login.mockResolvedValue({ lgusername: '机娘亚衣琴@saoutaxbot' });
 
         const result = await new Login(stub.api).login({ site: 'zh', account: 'bot' });
@@ -25,7 +30,7 @@ describe('Login', () => {
 
     it('无效账号抛出 Invalid account 且不调用 api.login', async () => {
         const stub = createApiStub();
-        vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        vi.spyOn(logger, 'success').mockImplementation(() => undefined);
 
         await expect(new Login(stub.api).login({ site: 'zh', account: 'ibot' })).rejects.toThrow(
             'Invalid account: ibot',

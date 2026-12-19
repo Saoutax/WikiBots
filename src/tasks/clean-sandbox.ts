@@ -1,5 +1,5 @@
 import type { ApiQueryResponseWithResult, InfoPage, QueryPage } from 'types-mediawiki-response';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter, dayjs, logger, pluralize } from '@/infra';
 import { BaseApi, BotInstance } from '@/lib';
 
 interface PageMap {
@@ -30,16 +30,16 @@ class CleanSandbox extends BaseApi {
         const limiter = createRateLimiter();
         let cleaned = 0,
             skipped = 0;
-        console.log(`Checking ${Object.keys(pageMap).length} sandbox page(s)...`);
+        logger.start(`Checking ${pluralize(Object.keys(pageMap).length, 'sandbox page')}...`);
         await limiter.map(pages, async ({ title, revisions, touched }) => {
             const rev = revisions?.[0];
             if (!title || !rev) {
                 skipped++;
-                console.log(`Skip ${title ?? '(unknown)'}: missing revision info.`);
+                logger.warn(`Skipped ${title ?? '(unknown)'}: missing revision info.`);
                 return;
             }
             const lastTouched = touched && touched.length > 0 ? touched : (rev.timestamp ?? 0);
-            const minutes = (Date.now() - new Date(lastTouched).getTime()) / 60000;
+            const minutes = dayjs().diff(lastTouched, 'minute', true);
             if (minutes > 180) {
                 await this.#bot.edit({
                     title,
@@ -49,13 +49,15 @@ class CleanSandbox extends BaseApi {
                     tags: 'Bot',
                 });
                 cleaned++;
-                console.log(`Cleaned: ${title} (last edited ${minutes.toFixed(1)} min ago).`);
+                logger.success(
+                    `Cleaned sandbox ${title} (last edited ${minutes.toFixed(1)} min ago).`,
+                );
             } else {
                 skipped++;
-                console.log(`${title} 在 ${minutes.toFixed(1)} 分钟前存在编辑，跳过。`);
+                logger.info(`Skipped sandbox ${title}: edited ${minutes.toFixed(1)} min ago.`);
             }
         });
-        console.log(`Sandbox cleanup finished: ${cleaned} cleaned, ${skipped} skipped.`);
+        logger.success(`Sandbox cleanup finished: ${cleaned} cleaned, ${skipped} skipped.`);
     };
 }
 

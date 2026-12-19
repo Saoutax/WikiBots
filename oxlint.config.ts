@@ -6,6 +6,11 @@ const DAYJS_PATH_RULE = {
     message: 'Import dayjs or Dayjs from @/infra instead.',
 };
 
+const CONSOLA_PATH_RULE = {
+    name: 'consola',
+    message: 'Import logger from @/infra instead.',
+};
+
 const INTERNAL_SUBPATHS_PATTERN = {
     group: ['@/api/*', '@/infra/*', '@/lib/*', '@/notify/*', '@/tasks/*', '@/wikitext/*'],
     message: 'Import from the module index (e.g. @/infra, @/lib) instead of internal subpaths.',
@@ -13,6 +18,7 @@ const INTERNAL_SUBPATHS_PATTERN = {
 
 interface RestrictedImportsOptions {
     allowDayjs?: boolean;
+    allowConsola?: boolean;
     allowSubpaths?: boolean;
     forbiddenLayers?: string[];
 }
@@ -26,8 +32,16 @@ const createRestrictedImports = (
         patterns?: Array<{ group: string[]; message?: string }>;
     },
 ] => {
-    const { allowDayjs = false, allowSubpaths = false, forbiddenLayers = [] } = options;
-    const paths = allowDayjs ? [] : [DAYJS_PATH_RULE];
+    const {
+        allowDayjs = false,
+        allowConsola = false,
+        allowSubpaths = false,
+        forbiddenLayers = [],
+    } = options;
+    const paths = [
+        ...(allowDayjs ? [] : [DAYJS_PATH_RULE]),
+        ...(allowConsola ? [] : [CONSOLA_PATH_RULE]),
+    ];
     const patterns = [
         ...(allowSubpaths ? [] : [INTERNAL_SUBPATHS_PATTERN]),
         ...(forbiddenLayers.length > 0 ? [{ group: forbiddenLayers }] : []),
@@ -59,6 +73,10 @@ export default defineConfig({
         'typescript/only-throw-error': 'error',
         'typescript/return-await': ['error', 'in-try-catch'],
         'typescript/require-await': 'error',
+        // 项目大量依赖对 API 响应、JSON 与 wikiparser-node Token 的有意类型断言/泛型返回值
+        'typescript/no-unsafe-type-assertion': 'off',
+        'typescript/no-unsafe-class-instance-assignment': 'off',
+        'typescript/no-unnecessary-type-parameters': 'off',
     },
     overrides: [
         ...(oxlintConfig.overrides ?? []),
@@ -82,6 +100,22 @@ export default defineConfig({
             rules: {
                 'no-restricted-imports': createRestrictedImports({
                     allowDayjs: true,
+                    forbiddenLayers: [
+                        '@/lib',
+                        '@/tasks',
+                        '@/notify',
+                        '@/runner',
+                        '@/bot',
+                        '@/bot/*',
+                    ],
+                }),
+            },
+        },
+        {
+            files: ['src/infra/logger.ts'],
+            rules: {
+                'no-restricted-imports': createRestrictedImports({
+                    allowConsola: true,
                     forbiddenLayers: [
                         '@/lib',
                         '@/tasks',
@@ -123,6 +157,20 @@ export default defineConfig({
                 'no-restricted-imports': createRestrictedImports({
                     allowSubpaths: true,
                 }),
+            },
+        },
+        {
+            // 副作用导入（如 dotenv/config、类型扩展声明）是有意为之
+            files: ['src/api/config.ts', 'src/types/**/*.d.ts'],
+            rules: {
+                'import/no-unassigned-import': 'off',
+            },
+        },
+        {
+            // 测试中的 mock 辅助函数无需提升作用域
+            files: ['test/**/*.ts'],
+            rules: {
+                'unicorn/consistent-function-scoping': 'off',
             },
         },
         {
