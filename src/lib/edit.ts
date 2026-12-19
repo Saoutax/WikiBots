@@ -32,6 +32,8 @@ interface EditTarget {
     watchlist?: string;
     /** 页面不存在时不创建 */
     nocreate?: boolean;
+    /** 仅允许创建新页面，避免覆盖并发创建的内容 */
+    createonly?: boolean;
     /** 基线版本号，用于避免覆盖他人编辑 */
     baserevid?: number;
 }
@@ -85,6 +87,7 @@ class EditOps extends BaseApi {
         tags,
         watchlist,
         nocreate,
+        createonly,
         baserevid,
     }: EditParams): Promise<FexiosFinalContext<ApiEditResponse>> => {
         const body: MwApiParams = {
@@ -100,6 +103,7 @@ class EditOps extends BaseApi {
             watchlist: watchlist ?? 'nochange',
             tags,
             nocreate,
+            ...(createonly ? { createonly } : {}),
             baserevid,
             ...(notminor ? { notminor: true } : { minor: minor ?? true }),
         };

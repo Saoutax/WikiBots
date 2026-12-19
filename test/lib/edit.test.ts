@@ -17,6 +17,7 @@ describe('EditOps', () => {
         const result = await edit({ title: 'Foo', summary: '摘要', text: '新内容' });
 
         expect(result).toBe(response);
+        expect(bodyOf(postWithToken)).not.toHaveProperty('createonly');
         expect(postWithToken).toHaveBeenCalledWith(
             'csrf',
             expect.objectContaining({
@@ -30,6 +31,14 @@ describe('EditOps', () => {
             }),
             { retry: 10, noCache: true },
         );
+    });
+
+    it('仅在请求新建页面时下发 createonly', async () => {
+        const { api, postWithToken } = createApiStub();
+        postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
+        const { edit } = new EditOps(api);
+        await edit({ title: 'Foo', summary: '摘要', text: '新内容', createonly: true });
+        expect(bodyOf(postWithToken).createonly).toBe(true);
     });
 
     it('notminor 为 true 时不下发 minor', async () => {
