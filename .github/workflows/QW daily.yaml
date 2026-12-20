@@ -12,6 +12,7 @@ on:
     - cron: '17 20 * * *' # 04:17 Asia/Shanghai: archiveFAC
     - cron: '49 20 * * *' # 04:49 Asia/Shanghai: lintFix
     - cron: '37 21 * * *' # 05:37 Asia/Shanghai: isbnNormalise
+    - cron: '13 22 * * *' # 06:13 Asia/Shanghai: emptyMultipleIssues
   workflow_dispatch:
     inputs:
       task:
@@ -24,6 +25,7 @@ on:
           - nullEdit
           - lintFix
           - isbnNormalise
+          - emptyMultipleIssues
           - archiveTEA
           - archiveRFRD
           - archiveRFES
@@ -232,3 +234,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           script: src/bot/qw/isbn-normalise.ts
+
+  # 说明: 移除「含有空的问题条目模板的条目」分类中空的 Multiple_issues 模板
+  emptyMultipleIssues:
+    if: |
+      github.event.schedule == '13 22 * * *' ||
+      github.event.inputs.task == 'emptyMultipleIssues'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Run Bot
+        uses: ./.github/actions/run-bot
+        with:
+          script: src/bot/qw/empty-multiple-issues.ts
