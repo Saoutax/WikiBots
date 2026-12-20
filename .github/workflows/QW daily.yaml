@@ -13,6 +13,7 @@ on:
     - cron: '49 20 * * *' # 04:49 Asia/Shanghai: lintFix
     - cron: '37 21 * * *' # 05:37 Asia/Shanghai: isbnNormalise
     - cron: '13 22 * * *' # 06:13 Asia/Shanghai: emptyMultipleIssues
+    - cron: '47 22 * * *' # 06:47 Asia/Shanghai: internalLink-exist
   workflow_dispatch:
     inputs:
       task:
@@ -63,9 +64,10 @@ jobs:
         with:
           script: src/bot/qw/internal-link.ts
 
-  # 说明: 处理「有蓝链却未移除内部链接助手模板的页面」分类：移除残留模板，无模板时零编辑
+  # 说明: 处理「有蓝链却未移除内部链接助手模板的页面」分类：替换已有蓝链的内部链接助手模板，无可替换蓝链时零编辑
   internalLink-exist:
     if: |
+      github.event.schedule == '47 22 * * *' ||
       github.event.inputs.task == 'internalLink-exist'
     runs-on: ubuntu-latest
     steps:
