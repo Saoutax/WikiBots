@@ -60,4 +60,4 @@ export { BaseApi } from './base';
 export { formatNamespace } from './format-namespace';
 export { collectRecentChanges } from './recent-changes';
 export { splitAndJoin } from './split-and-join';
-export type { PageContent } from './types';
+export type { CheckExistOptions, PageContent } from './types';

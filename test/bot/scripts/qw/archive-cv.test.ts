@@ -64,6 +64,8 @@ interface StubOptions {
     content: string;
     /** checkExist 返回存在的页面 */
     existing?: string[];
+    /** checkExist 返回无效标题的页面 */
+    invalid?: string[];
     archiveExists?: boolean;
     revid?: number;
 }
@@ -71,11 +73,13 @@ interface StubOptions {
 const configureStub = ({
     content,
     existing = [],
+    invalid = [],
     archiveExists = false,
     revid = REVID,
 }: StubOptions) => {
     const stub = runtime.stubs.qw;
     const existingPages = new Set(existing);
+    const invalidPages = new Set(invalid);
 
     stub.post.mockImplementation((params: { prop?: string; titles?: string }) => {
         if (params.prop === 'revisions') {
@@ -89,10 +93,16 @@ const configureStub = ({
         }
 
         if (params.prop === 'info') {
-            const title = params.titles!;
-            const exists = title === ARCHIVE_TITLE ? archiveExists : existingPages.has(title);
+            const titles = (params.titles ?? '').split('|').filter(Boolean);
+            const pages = titles.map(title => {
+                if (invalidPages.has(title)) {
+                    return { title, invalid: true };
+                }
+                const exists = title === ARCHIVE_TITLE ? archiveExists : existingPages.has(title);
+                return exists ? { title } : { title, missing: true };
+            });
             return Promise.resolve({
-                data: { query: { pages: [exists ? { title } : { title, missing: true }] } },
+                data: { query: { pages } },
             });
         }
 
@@ -260,4 +270,19 @@ it('存档页已存在时追加到期内容', async () => {
     expect(editedPage(archiveCall[1], ARCHIVE_PAGE_BEFORE)).toBe(
         `${ARCHIVE_PAGE_BEFORE}\n\n${FEBRUARY_BLOCK}`,
     );
+});
+
+it('目标页面标题无效时记警告并跳过，不误归档', async () => {
+    const stub = configureStub({ content: CONTENT, invalid: ['Page A'], existing: ['Page B'] });
+
+    await import('@/bot/qw/archive-cv');
+    const result = await runtime.drain();
+
+    expect(result.errors).toEqual([]);
+    expect(stub.postWithToken).not.toHaveBeenCalled();
+    expect(runtime.logger.warn).toHaveBeenCalledWith(
+        'Skipped Page A: unable to determine whether Page A exists.',
+    );
+    expect(runtime.logger.info).toHaveBeenCalledWith('Skipped Page B: Page B still exists.');
+    expect(runtime.logger.info).toHaveBeenCalledWith('No entries need to be archived.');
 });

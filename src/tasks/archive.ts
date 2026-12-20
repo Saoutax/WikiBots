@@ -29,7 +29,10 @@ const archiveDiscussion = async (
     { target, archiveTitle, discussion, archive, summary, baserevid }: ArchiveParams,
 ): Promise<void> => {
     const bot = new BotInstance(api);
-    const exists = await bot.checkExist(archiveTitle);
+    const exists = (await bot.checkExist([archiveTitle]))[archiveTitle];
+    if (exists === undefined) {
+        throw new Error(`Cannot determine whether page exists: ${archiveTitle}`);
+    }
 
     await bot.edit(
         exists

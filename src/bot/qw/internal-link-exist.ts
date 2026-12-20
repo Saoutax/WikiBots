@@ -1,6 +1,4 @@
-import { chunk } from 'es-toolkit';
 import pRetry from 'p-retry';
-import type { ApiQueryResponseWithResult, InfoPage } from 'types-mediawiki-response';
 import { MediaWikiApiError } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
@@ -21,18 +19,6 @@ const LEADING_COLON_NS = /^(?:category|file|image|分类|分類|文件|檔案|�
 const INVALID_TITLE_CHARS = /[\r\n[\]{}|<>]/u;
 
 const bot = new BotInstance(api);
-
-interface QueryTitleMapping {
-    from: string;
-    to: string;
-}
-
-interface QueryInfoResult {
-    normalized?: QueryTitleMapping[];
-    converted?: QueryTitleMapping[];
-    redirects?: QueryTitleMapping[];
-    pages?: InfoPage[];
-}
 
 interface ParsedTemplate {
     template: Parser.TranscludeToken;
@@ -154,25 +140,6 @@ const parsePageCandidates = (title: string, page: PageContent): PreparedPage => 
     };
 };
 
-const toMapping = (items: readonly QueryTitleMapping[] | undefined): Map<string, string> =>
-    new Map((items ?? []).map(({ from, to }) => [from, to]));
-
-const resolveTitle = (
-    input: string,
-    normalized: Map<string, string>,
-    converted: Map<string, string>,
-    redirects: Map<string, string>,
-): string => {
-    let current = normalized.get(input) ?? input;
-    current = converted.get(current) ?? current;
-    const visited = new Set<string>();
-    while (redirects.has(current) && !visited.has(current)) {
-        visited.add(current);
-        current = redirects.get(current)!;
-    }
-    return current;
-};
-
 /**
  * 批量查询目标页面是否存在（开启简繁转换与重定向解析）
  */
@@ -182,33 +149,16 @@ const checkTargetsExist = async (titles: string[], cache: Map<string, boolean>):
         return;
     }
 
-    const limiter = createRateLimiter({ concurrency: 3, interval: 3000, intervalCap: 3 });
-    await limiter.map(chunk(uncached, 500), async group => {
-        const { data } = await api.post<ApiQueryResponseWithResult & { query?: QueryInfoResult }>({
-            action: 'query',
-            prop: 'info',
-            titles: group.join('|'),
-            converttitles: true,
-            redirects: true,
-        });
-
-        const query = data?.query;
-        const normalized = toMapping(query?.normalized);
-        const converted = toMapping(query?.converted);
-        const redirects = toMapping(query?.redirects);
-        const existingPages = new Set<string>();
-
-        for (const page of query?.pages ?? []) {
-            if (page.title && !page.missing && !('invalid' in page && page.invalid)) {
-                existingPages.add(page.title);
-            }
-        }
-
-        for (const title of group) {
-            const resolved = resolveTitle(title, normalized, converted, redirects);
-            cache.set(title, existingPages.has(resolved));
-        }
+    const existMap = await bot.checkExist(uncached, {
+        convertTitles: true,
+        redirects: true,
+        limit: 3,
+        timeout: 3000,
     });
+
+    for (const title of uncached) {
+        cache.set(title, existMap[title] === true);
+    }
 };
 
 /**

@@ -40,7 +40,9 @@ const mockHall = (content: string, revid: number): void => {
             },
         },
     });
-    stub.post.mockResolvedValue({ data: { query: { pages: [{ missing: true }] } } });
+    stub.post.mockResolvedValue({
+        data: { query: { pages: [{ title: archiveTitle, missing: true }] } },
+    });
     stub.postWithToken.mockResolvedValue(success);
 };
 
@@ -72,7 +74,9 @@ it('每月 1 日归档过期讨论串并保护存档页', async () => {
     const HALL_AFTER = '== 新讨论 ==\n内容 2026年1月1日 08:00 (CST)\n';
     mockHall(HALL_BEFORE, 7);
     runtime.stubs.uew.post
-        .mockResolvedValueOnce({ data: { query: { pages: [{ missing: true }] } } })
+        .mockResolvedValueOnce({
+            data: { query: { pages: [{ title: archiveTitle, missing: true }] } },
+        })
         .mockResolvedValueOnce(verifiedArchive(ARCHIVE_PAGE_AFTER));
 
     await import('@/bot/uew/archive-thread');

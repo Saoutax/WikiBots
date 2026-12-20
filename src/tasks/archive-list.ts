@@ -142,7 +142,7 @@ const archiveList = async (
     }
 
     const currentTime = dayjs().tz();
-    const archiveEntries: ListEntry[] = [];
+    const candidates: Array<{ entry: ListEntry; reported: string }> = [];
 
     for (const entry of entries) {
         const firstLine = entry.text.split('\n')[0]!;
@@ -160,13 +160,20 @@ const archiveList = async (
             continue;
         }
 
-        try {
-            if (await bot.checkExist(reported)) {
-                logger.info(`Skipped ${reported}: target still exists.`);
-                continue;
-            }
-        } catch (error) {
-            logger.warn(`Skipped ${reported}: failed to check existence (${String(error)}).`);
+        candidates.push({ entry, reported });
+    }
+
+    const existMap = await bot.checkExist(candidates.map(({ reported }) => reported));
+    const archiveEntries: ListEntry[] = [];
+
+    for (const { entry, reported } of candidates) {
+        const exists = existMap[reported];
+        if (exists === true) {
+            logger.info(`Skipped ${reported}: target still exists.`);
+            continue;
+        }
+        if (exists === undefined) {
+            logger.warn(`Skipped ${reported}: unable to determine whether target exists.`);
             continue;
         }
 

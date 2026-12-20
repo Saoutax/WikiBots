@@ -155,13 +155,17 @@ const setup = ({
         }
 
         if (params.prop === 'info') {
-            const exists =
-                title === TARGET ||
-                (title !== undefined && pages[title] !== undefined) ||
-                (title === ARCHIVE_TITLE && archiveExists);
+            const titles = (title ?? '').split('|').filter(Boolean);
+            const results = titles.map(item => {
+                const exists =
+                    item === TARGET ||
+                    pages[item] !== undefined ||
+                    (item === ARCHIVE_TITLE && archiveExists);
+                return exists ? { title: item } : { title: item, missing: true };
+            });
 
             return Promise.resolve({
-                data: { query: { pages: [exists ? { title } : { title, missing: true }] } },
+                data: { query: { pages: results } },
             });
         }
 

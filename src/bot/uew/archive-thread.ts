@@ -46,7 +46,11 @@ const bot = new BotInstance(api);
                     archiveTitle = `地球联合百科讨论:会议大厅/存档/${cutoff.subtract(1, 'month').format('YYYY年MM月')}`;
 
                 // 只允许新建。若上次写入后中断，核实存档与待移除内容一致才续跑。
-                if (await bot.checkExist(archiveTitle)) {
+                const archiveExists = (await bot.checkExist([archiveTitle]))[archiveTitle];
+                if (archiveExists === undefined) {
+                    throw new Error(`Cannot determine whether page exists: ${archiveTitle}`);
+                }
+                if (archiveExists) {
                     const saved = await bot.getContent(archiveTitle);
                     if (saved.content.trimEnd() !== archive.trimEnd()) {
                         throw new Error(

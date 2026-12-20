@@ -13,7 +13,15 @@ const editBodyAt = (stub: ApiStub, index: number): Record<string, unknown> =>
 
 const mockArchiveExists = (stub: ApiStub, exists: boolean): void => {
     stub.post.mockResolvedValue({
-        data: { query: { pages: [exists ? { pageid: 1 } : { missing: true }] } },
+        data: {
+            query: {
+                pages: [
+                    exists
+                        ? { title: archiveTitle, pageid: 1 }
+                        : { title: archiveTitle, missing: true },
+                ],
+            },
+        },
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 };
@@ -102,5 +110,21 @@ describe('archiveDiscussion', () => {
 
         expect(editBodyAt(stub, 0).summary).toBe('自定义摘要');
         expect(editBodyAt(stub, 1).summary).toBe('自定义摘要');
+    });
+
+    it('无法判定存档页是否存在时抛错且不发起编辑', async () => {
+        const stub = createApiStub();
+        stub.post.mockResolvedValue({ data: { query: { pages: [] } } });
+
+        await expect(
+            archiveDiscussion(stub.api, {
+                target,
+                archiveTitle,
+                discussion,
+                archive,
+                summary,
+            }),
+        ).rejects.toThrow(`Cannot determine whether page exists: ${archiveTitle}`);
+        expect(stub.postWithToken).not.toHaveBeenCalled();
     });
 });

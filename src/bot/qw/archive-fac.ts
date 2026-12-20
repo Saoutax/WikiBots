@@ -614,8 +614,7 @@ interface Destination {
     saved: SavedSection[];
 }
 
-const readDestination = async (title: string, talk: boolean): Promise<Destination> => {
-    const page = (await bot.checkExist(title)) ? await bot.getContent(title) : undefined;
+const parseDestination = (page: PageContent | undefined, talk: boolean): Destination => {
     const saved: SavedSection[] = [];
     for (const section of sections(page?.content ?? '')) {
         const root = Parser.parse(section.text),
@@ -648,6 +647,26 @@ const readDestination = async (title: string, talk: boolean): Promise<Destinatio
         });
     }
     return { page, saved };
+};
+
+const readDestinationBatch = async (
+    titles: readonly string[],
+    talk: boolean,
+): Promise<Map<string, Destination>> => {
+    const uniqueTitles = [...new Set(titles)];
+    const existMap = await bot.checkExist(uniqueTitles);
+    const destinations = new Map<string, Destination>();
+
+    for (const title of uniqueTitles) {
+        const exists = existMap[title];
+        if (exists === undefined) {
+            throw new Error(`Cannot determine whether page exists: ${title}`);
+        }
+        const page = exists ? await limiter.run(() => bot.getContent(title)) : undefined;
+        destinations.set(title, parseDestination(page, talk));
+    }
+
+    return destinations;
 };
 
 // 同名不等于同一次提名。签名时间不同的重提应分别处理。
@@ -688,8 +707,11 @@ const readDestinations = async (threads: ThreadInfo[], now: Dayjs) => {
     if (threads.some(thread => thread.fallback)) {
         months.add(monthTitle(now.subtract(1, 'month')));
     }
-    for (const target of new Set(threads.flatMap(thread => thread.targets))) {
-        const talk = await limiter.run(() => readDestination(target, true));
+    const targetDestinations = await readDestinationBatch(
+        threads.flatMap(thread => thread.targets),
+        true,
+    );
+    for (const [target, talk] of targetDestinations) {
         talks.set(target, { ...talk, threads: [], existing: new Map(), conflict: false });
         // 只回查与本批提名有关、确实指向本站内容评选月档的来源。
         for (const entry of talk.saved) {
@@ -707,8 +729,8 @@ const readDestinations = async (threads: ThreadInfo[], now: Dayjs) => {
             }
         }
     }
-    for (const month of months) {
-        const archive = await limiter.run(() => readDestination(month, false));
+    const archiveDestinations = await readDestinationBatch([...months], false);
+    for (const [month, archive] of archiveDestinations) {
         archives.set(month, { ...archive, pending: [], counts: new Map() });
     }
     return { talks, archives };

@@ -92,13 +92,9 @@ const parseDateSections = (content: string): DateSection[] => {
             }
 
             const currentTime = dayjs().tz();
-            const archiveBlocks: string[] = [];
-            const removeRanges: Array<[number, number]> = [];
-            let archivedCount = 0;
-
-            for (const section of sections) {
-                const archivedEntries: Entry[] = [];
-                let remaining = 0;
+            const preparedSections = sections.map(section => {
+                const candidates: Array<{ entry: Entry; page: string }> = [];
+                let keptBeforeCheck = 0;
 
                 for (const entry of section.entries) {
                     const template = Parser.parse(entry.text)
@@ -108,7 +104,7 @@ const parseDateSections = (content: string): DateSection[] => {
 
                     if (!page) {
                         logger.info(`Skipped ${entry.title}: CopyvioEntry template not found.`);
-                        remaining++;
+                        keptBeforeCheck++;
                         continue;
                     }
 
@@ -117,19 +113,38 @@ const parseDateSections = (content: string): DateSection[] => {
                         logger.info(
                             `Skipped ${entry.title}: latest comment is less than ${pluralize(MAR_DAYS, 'day')} old.`,
                         );
-                        remaining++;
+                        keptBeforeCheck++;
                         continue;
                     }
 
-                    try {
-                        if (await bot.checkExist(page)) {
-                            logger.info(`Skipped ${entry.title}: ${page} still exists.`);
-                            remaining++;
-                            continue;
-                        }
-                    } catch (error) {
+                    candidates.push({ entry, page });
+                }
+
+                return { section, candidates, keptBeforeCheck };
+            });
+
+            const existMap = await bot.checkExist(
+                preparedSections.flatMap(({ candidates }) => candidates.map(({ page }) => page)),
+            );
+
+            const archiveBlocks: string[] = [];
+            const removeRanges: Array<[number, number]> = [];
+            let archivedCount = 0;
+
+            for (const { section, candidates, keptBeforeCheck } of preparedSections) {
+                const archivedEntries: Entry[] = [];
+                let remaining = keptBeforeCheck;
+
+                for (const { entry, page } of candidates) {
+                    const exists = existMap[page];
+                    if (exists === true) {
+                        logger.info(`Skipped ${entry.title}: ${page} still exists.`);
+                        remaining++;
+                        continue;
+                    }
+                    if (exists === undefined) {
                         logger.warn(
-                            `Skipped ${entry.title}: failed to check ${page} (${String(error)}).`,
+                            `Skipped ${entry.title}: unable to determine whether ${page} exists.`,
                         );
                         remaining++;
                         continue;

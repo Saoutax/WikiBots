@@ -51,12 +51,16 @@ const routeQueries = (
         }
 
         if (params.prop === 'info') {
-            const page = params.titles === undefined ? undefined : pages[params.titles];
-            if (page === undefined) {
-                return Promise.reject(new Error(`Unexpected info title: ${params.titles}`));
-            }
+            const titles = (params.titles ?? '').split('|').filter(Boolean);
+            const resolvedPages = titles.map(title => {
+                const page = pages[title];
+                if (page === undefined) {
+                    throw new Error(`Unexpected info title: ${title}`);
+                }
+                return { title, ...page };
+            });
             return Promise.resolve({
-                data: { query: { pages: [{ title: params.titles, ...page }] } },
+                data: { query: { pages: resolvedPages } },
             });
         }
 
@@ -102,12 +106,9 @@ it('归档目标文件已不存在的条目，保留仍存在与无文件链接�
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
 
-    // 检查的文件标题来自行内 ns=6 链接
+    // 检查的文件标题来自行内 ns=6 链接（一次批量查询）
     expect(stub.post).toHaveBeenCalledWith(
-        expect.objectContaining({ prop: 'info', titles: 'File:Example.png' }),
-    );
-    expect(stub.post).toHaveBeenCalledWith(
-        expect.objectContaining({ prop: 'info', titles: 'File:Kept.png' }),
+        expect.objectContaining({ prop: 'info', titles: 'File:Example.png|File:Kept.png' }),
     );
     expect(stub.post).not.toHaveBeenCalledWith(
         expect.objectContaining({ prop: 'info', titles: 'Page' }),

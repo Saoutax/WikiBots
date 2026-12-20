@@ -375,10 +375,10 @@ const syncStyleComments = async (
                 }
             }
 
-            const styleInfos = await queryPageInfo([...styleKeys]),
+            const styleExists = await bot.checkExist([...styleKeys]),
                 existingStyles = new Set(
-                    Object.entries(styleInfos)
-                        .filter(([, info]) => !info.missing)
+                    Object.entries(styleExists)
+                        .filter(([, exists]) => exists)
                         .map(([title]) => title),
                 );
 
