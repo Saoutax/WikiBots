@@ -24,6 +24,7 @@ it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redunda
                             { title: 'Page A' },
                             { title: 'Page B' },
                             { title: 'Page C' },
+                            { title: 'Page D' },
                             { title: 'Page A' },
                         ],
                     },
@@ -57,6 +58,10 @@ it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redunda
                                 // 仅包含 style（行尾空格）问题，不应被修改
                                 revisions: [{ content: 'Hello   \n', revid: 12 }],
                             },
+                            {
+                                title: 'Page D',
+                                revisions: [{ content: 'Before <span/> after', revid: 13 }],
+                            },
                         ],
                     },
                 },
@@ -80,7 +85,7 @@ it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redunda
             rcend: runtime.timeData,
         }),
     );
-    expect(stub.postWithToken).toHaveBeenCalledTimes(2);
+    expect(stub.postWithToken).toHaveBeenCalledTimes(3);
     expect(stub.postWithToken).toHaveBeenCalledWith(
         'csrf',
         expect.objectContaining({
@@ -98,6 +103,16 @@ it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redunda
             text: '[[Foo]] <poem>[[Foo|Foo]]</poem>   \n',
             baserevid: 11,
             summary: expect.stringContaining('hygiene/redundant-link-pipe'),
+        }),
+        { retry: 10, noCache: true },
+    );
+    expect(stub.postWithToken).toHaveBeenCalledWith(
+        'csrf',
+        expect.objectContaining({
+            title: 'Page D',
+            text: 'Before <span></span> after',
+            baserevid: 13,
+            summary: '[Bot] 自动修复：lint/invalid-self-closing-tag',
         }),
         { retry: 10, noCache: true },
     );

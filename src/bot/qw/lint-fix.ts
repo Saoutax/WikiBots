@@ -44,6 +44,7 @@ const tidier = createTidier({
         'lint/inline-table-pipe': 'on',
         'lint/invalid-conversion-flag': 'on',
         'lint/invalid-image-parameter': 'on',
+        'lint/invalid-self-closing-tag': 'on',
         'lint/misplaced-self-closing-tag': 'on',
         'lint/unbalanced-heading-quote': 'on',
         'lint/unescaped-query-equal': 'on',
