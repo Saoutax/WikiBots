@@ -28,10 +28,13 @@ const EXPIRED_SECTION = '==== 申请一 ====\n{{Status|done}}\n申请理由。20
 
 const KEPT_SECTION = '==== 申请二 ====\n{{Status|done}}\n申请理由。2026年3月1日 12:00 (CST)\n';
 
-const EDITED_CONTENT = PREFACE + EXPIRED_SECTION + KEPT_SECTION;
+const OPEN_SECTION =
+    '\n==== 申请三 ====\n{{:Status|done}}{{STatus|done}}{{Status|处理中}}\n申请理由。2026年2月1日 12:00 (CST)\n';
+
+const EDITED_CONTENT = PREFACE + EXPIRED_SECTION + KEPT_SECTION + OPEN_SECTION;
 
 /** 脚本以 `preface.replace(/\n*$/, '\n\n')` 拼接待保留段 */
-const EXPECTED_DISCUSSION = `${PREFACE.replace(/\n*$/, '\n\n')}${KEPT_SECTION}`;
+const EXPECTED_DISCUSSION = `${PREFACE.replace(/\n*$/, '\n\n')}${KEPT_SECTION}${OPEN_SECTION}`;
 
 interface StubOptions {
     /** getContent 抛错的目标页 */

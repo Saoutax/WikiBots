@@ -94,7 +94,7 @@ it('分类为空时直接结束且不查询页面正文', async () => {
     expect(runtime.logger.info).toHaveBeenCalledWith(`No pages found in ${CATEGORY}.`);
 });
 
-it('识别全部 8 个模板别名（含大小写、下划线与 Template 前缀）并清理独占行换行', async () => {
+it('识别全部 8 个模板名称（含首字母大小写、下划线与 Template 前缀）并清理独占行换行', async () => {
     const aliases = [
         'Multiple issues',
         'Multiple_issues',
@@ -102,7 +102,7 @@ it('识别全部 8 个模板别名（含大小写、下划线与 Template 前缀
         'Article issues',
         'Issues',
         'Mi',
-        'MI',
+        'mi',
         '多个问题',
         '多個問題',
         '问题条目',
@@ -128,6 +128,24 @@ it('识别全部 8 个模板别名（含大小写、下划线与 Template 前缀
         expect(call[1].nocreate).toBe(true);
         expect(call[1].summary).toBe('[Bot] 移除空的问题条目模板');
     }
+});
+
+it('保留首字母之外大小写不同或位于主命名空间的同名引用', async () => {
+    const kept = '{{MI}}\n{{MULTIPLE ISSUES}}\n{{:Multiple issues}}\n条目正文';
+    const stub = configureStub([
+        { title: '混用同名引用', content: `{{Multiple issues}}\n${kept}`, revid: 99 },
+    ]);
+
+    await import('@/bot/qw/empty-multiple-issues');
+    const result = await runtime.drain();
+
+    expect(result.errors).toEqual([]);
+    expect(stub.postWithToken).toHaveBeenCalledTimes(1);
+    expect(stub.postWithToken.mock.calls[0]![1]).toMatchObject({
+        title: '混用同名引用',
+        text: kept,
+        baserevid: 99,
+    });
 });
 
 it('忽略空白、HTML 注释与纯展示/元参数，同时保留含有效参数的模板并跳过无改动页', async () => {

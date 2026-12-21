@@ -1,11 +1,12 @@
 import { partition } from 'es-toolkit';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
+import qwTemplates from '@/config/templates/qw.json';
 import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { archiveDiscussion, statusList } from '@/tasks';
-import { getLatestTimestamp } from '@/wikitext';
+import { findTemplatesByTitle, getLatestTimestamp } from '@/wikitext';
 
 const bot = new BotInstance(api);
 
@@ -30,9 +31,7 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
         return { preface: text.slice(0, headingEnd), requests: [] };
     }
 
-    const revdelPositions = root
-        .querySelectorAll('template')
-        .filter(t => t.name.endsWith('Revdel'))
+    const revdelPositions = findTemplatesByTitle(root, ...qwTemplates.Revdel)
         .map(t => t.getAbsoluteIndex())
         .filter(idx => idx >= section.startIndex && idx < section.endIndex)
         .toSorted((a, b) => a - b);
@@ -58,10 +57,8 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
 
             const [archiveArr, remaining] = partition(parsed.requests, request => {
                 const root = Parser.parse(request),
-                    template = root.querySelector<Parser.TranscludeToken>(
-                        'template#Template:Revdel',
-                    )!,
-                    status = template.getValue('status');
+                    template = findTemplatesByTitle(root, ...qwTemplates.Revdel)[0],
+                    status = template?.getValue('status');
                 return Boolean(
                     status &&
                     statusList.includes(status) &&

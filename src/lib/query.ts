@@ -194,6 +194,63 @@ class QueryOps extends BaseApi {
     };
 
     /**
+     * 批量查询指向指定页面的重定向
+     * @param titles - 页面标题或数组
+     * @param namespace - 命名空间编号数组（空数组表示不限）
+     * @param size - 分组大小，默认为 500
+     * @param limit - 并发数量，默认为 5
+     * @returns 对象，键为规范化后的页面标题，值为重定向页面数组（不存在或无效的页面不写入结果）
+     */
+    getRedirects = async (
+        titles: string | string[],
+        namespace: number[] = [],
+        size = 500,
+        limit = 5,
+    ): Promise<Record<string, string[]>> => {
+        const result: Record<string, string[]> = {},
+            rdnamespace = formatNamespace(namespace);
+
+        await pMap(
+            splitAndJoin(Array.isArray(titles) ? titles : [titles], size),
+            async group => {
+                let rdcontinue: string | undefined;
+                do {
+                    const {
+                        query: { pages = [] },
+                        continue: cont,
+                    } = await this.queryData<{ pages?: Array<QueryPage<'redirects'>> }>({
+                        action: 'query',
+                        prop: 'redirects',
+                        titles: group,
+                        rdprop: 'title',
+                        rdnamespace,
+                        rdlimit: 'max',
+                        rdcontinue,
+                    });
+                    for (const page of pages) {
+                        if (!page.title || page.missing || page.invalid) {
+                            continue;
+                        }
+                        result[page.title] ??= [];
+                        if (!page.redirects?.length) {
+                            continue;
+                        }
+                        page.redirects.forEach(({ title }) => {
+                            if (title) {
+                                result[page.title!]?.push(title);
+                            }
+                        });
+                    }
+                    rdcontinue = cont?.rdcontinue;
+                } while (rdcontinue);
+            },
+            { concurrency: limit },
+        );
+
+        return result;
+    };
+
+    /**
      * 查询分类成员
      * @param categories - 分类名或分类名数组
      * @param recursive - 是否递归查询子分类

@@ -1,5 +1,6 @@
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
+import qwTemplates from '@/config/templates/qw.json';
 import { dayjs } from '@/infra';
 import { run } from '@/runner';
 import { archiveList } from '@/tasks';
@@ -11,7 +12,7 @@ const getReportedTitle = (
     firstLine: string,
     links: Array<{ title: string; ns: number }>,
 ): string | undefined => {
-    const fromTemplate = findTemplates(Parser.parse(firstLine), 'findsources', 'find sources')[0]
+    const fromTemplate = findTemplates(Parser.parse(firstLine), ...qwTemplates['Find sources'])[0]
         ?.getValue('1')
         ?.trim();
 

@@ -1,5 +1,6 @@
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
+import qwTemplates from '@/config/templates/qw.json';
 import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
@@ -14,14 +15,7 @@ const MAR_DAYS = 3;
 /**
  * Template:CopyvioEntry 及其全部重定向
  */
-const copyvioTemplates = new Set(
-    [
-        'CopyvioEntry',
-        'Preload2/Qiuwen:侵权提报/CopyvioEntry',
-        'Qiuwen talk:侵权提报/Preload2/CopyvioEntry',
-        'Qiuwen:侵权提报/Preload2/CopyvioEntry',
-    ].map(name => name.toLowerCase()),
-);
+const copyvioTemplates = new Set(qwTemplates.CopyvioEntry.map(normalizeTemplateName));
 
 const isCopyvioTemplate = (template: Parser.TranscludeToken): boolean =>
     copyvioTemplates.has(normalizeTemplateName(template.name));

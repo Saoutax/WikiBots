@@ -1,12 +1,13 @@
 import { isEqual } from 'es-toolkit';
 import Parser from 'wikiparser-node';
+import zhTemplates from '@/config/templates/zh.json';
 import { findTemplates, normalizeTitleKey } from '@/wikitext';
 
 type AstNode = ReturnType<typeof Parser.parse>;
 
 const STYLE_SELECTOR = 'ext[name=templatestyles]';
-const MARKER_TEMPLATES = ['templatestyles', 'css', '模板样式', '模板样式表'] as const;
-const DOC_TEMPLATES = ['doc', 'documentation', '模板文件', '文档', '模板说明'] as const;
+const MARKER_TEMPLATES = zhTemplates.TemplateStyles;
+const DOC_TEMPLATES = zhTemplates.Documentation;
 const MANAGED_COMMENT =
     /^[ \t]*\/\*[ \t]*for[ \t]+(\[\[[^\]\n]+\]\](?:(?:[ \t]*[、,][ \t]*|[ \t]*)\[\[[^\]\n]+\]\])*)[ \t]*\*\//iu;
 const TEMPLATE_LINK = /\[\[([^\]\n]+)\]\]/gu;

@@ -2,6 +2,7 @@ import type { ApiQueryResponseWithResult, InfoPage } from 'types-mediawiki-respo
 import type { MwApiParams } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
 import { zhapi as api } from '@/api';
+import zhTemplates from '@/config/templates/zh.json';
 import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance, type PageContent, splitAndJoin } from '@/lib';
 import { run } from '@/runner';
@@ -17,11 +18,9 @@ import { normalizeTitleKey as keyOf } from '@/wikitext';
 const bot = new BotInstance(api);
 
 const DRY_RUN = process.env.DRY_RUN === '1';
-const SEARCH_QUERIES = [
-    'insource:"TemplateStyles"',
-    'insource:"{{CSS"',
-    'insource:"{{模板样式"',
-] as const;
+const SEARCH_QUERIES = zhTemplates.TemplateStyles.map(
+    name => `insource:${JSON.stringify(name.replaceAll('_', ' '))}`,
+);
 const MANAGED_CSS_QUERY = 'insource:"/* for"';
 const SKIP_SUBPAGE = /(?:^|\/)(?:doc|沙盒|sandbox|testcases|test)(?:\/|$)/iu;
 const SANDBOX_SUBPAGE = /(?:^|\/)(?:沙盒|sandbox|testcases|test)(?:\/|$)/iu;

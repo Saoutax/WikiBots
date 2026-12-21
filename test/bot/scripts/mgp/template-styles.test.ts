@@ -37,7 +37,7 @@ const PAGES: Record<string, FixturePage> = {
         revid: 15,
     },
     'Template:RemoveCase': {
-        content: '<noinclude>{{TemplateStyles|Old/styles.css}}</noinclude>',
+        content: '<noinclude>{{模板样式表|Old/styles.css}}</noinclude>',
         revid: 16,
     },
     'Template:BareCase': {
@@ -89,15 +89,15 @@ const SEARCH: Record<string, string[]> = {
         'Template:NoDocCase',
         'Template:PlainCase',
         'Template:SharedCase',
-        'Template:RemoveCase',
         'Template:BareCase',
         'Template:MismatchCase',
         'Template:HumanCase',
         'Template:Nested/sandbox/sub',
         'Template:RedirectStyleCase',
     ],
-    'insource:"{{CSS"': [],
-    'insource:"{{模板样式"': [],
+    'insource:"CSS"': [],
+    'insource:"模板样式"': [],
+    'insource:"模板样式表"': ['Template:RemoveCase'],
     'insource:"/* for"': ['Template:Orphan/styles.css'],
 };
 
@@ -236,7 +236,7 @@ it('同步标记与样式页注释，跳过一致的裸标记与人工注释', a
         }),
     );
 
-    // 没有标签但存在标记：移除标记
+    // 仅从别名搜索命中，且没有标签：移除标记
     expect(byTitle.get('Template:RemoveCase')).toEqual(
         expect.objectContaining({
             text: '<noinclude></noinclude>',

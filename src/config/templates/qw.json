@@ -1,0 +1,55 @@
+{
+  "Archive bottom": ["Archive bottom"],
+  "Archive top": ["Archive top"],
+  "Article history": ["Article history", "Articlehistory"],
+  "Article2": ["Article2"],
+  "CopyvioEntry": [
+    "CopyvioEntry",
+    "Preload2/Qiuwen:侵权提报/CopyvioEntry",
+    "Qiuwen talk:侵权提报/Preload2/CopyvioEntry",
+    "Qiuwen:侵权提报/Preload2/CopyvioEntry"
+  ],
+  "FA": ["FA", "Featured article"],
+  "FAC": ["FAC", "Featured article candidates"],
+  "FAR": ["FAR"],
+  "Find sources": ["Find sources", "findsources"],
+  "GA": ["GA", "好文章"],
+  "GAC": ["GAC", "GA nominee", "GAN"],
+  "GAR": ["GAR"],
+  "Internal link helper/en": [
+    "Internal link helper/en",
+    "En-link",
+    "Ilh/en",
+    "LE",
+    "Le",
+    "Link-en"
+  ],
+  "Make public": ["Make public"],
+  "MarkAsResolved": ["MarkAsResolved"],
+  "Multiple issues": [
+    "Multiple issues",
+    "Article issues",
+    "Issues",
+    "Mi",
+    "多个问题",
+    "多個問題",
+    "问题条目",
+    "問題條目"
+  ],
+  "Revdel": ["Revdel"],
+  "Status": ["Status"],
+  "存档至": ["存档至", "存檔至"],
+  "正在公示": ["正在公示"],
+  "移动自": ["移动自", "移動自"],
+  "移动至": [
+    "移动至",
+    "Moved to",
+    "Movedto",
+    "Moveto",
+    "Switchto",
+    "已移动至",
+    "已移動至",
+    "移動至"
+  ],
+  "讨论结束": ["讨论结束"]
+}

@@ -21,6 +21,13 @@ const normalizeTitleKey = (title: string, defaultNs = 10): string =>
     Parser.normalizeTitle(title, defaultNs).displayTitle.replaceAll(/\s+/gu, ' ').trim();
 
 /**
+ * 给模板命名空间内的名称添加前缀，保留名称中已有的冒号。
+ * @param name - 去掉外层命名空间前缀的模板名
+ * @returns 模板的完整标题
+ */
+const toTemplateTitle = (name: string): string => `Template:${name.trim()}`;
+
+/**
  * 由条目标题推导讨论页标题
  *
  * @param title - 条目或文件标题
@@ -40,4 +47,4 @@ const deriveTalkPage = (title: string): string | undefined => {
     }
 };
 
-export { deriveTalkPage, normalizeTitleKey, sameTitle };
+export { deriveTalkPage, normalizeTitleKey, sameTitle, toTemplateTitle };

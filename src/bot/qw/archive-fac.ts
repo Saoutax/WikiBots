@@ -1,5 +1,6 @@
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
+import qwTemplates from '@/config/templates/qw.json';
 import { createRateLimiter, dayjs, type Dayjs, logger, pluralize } from '@/infra';
 import { BotInstance, type PageContent } from '@/lib';
 import { run } from '@/runner';
@@ -64,7 +65,7 @@ const resolveTargets = (
     root: ReturnType<typeof Parser.parse>,
     article2: Parser.TranscludeToken | undefined,
 ): string[] => {
-    const archiveTo = findTemplates(root, '存档至', '存檔至');
+    const archiveTo = findTemplates(root, ...qwTemplates['存档至']);
 
     if (archiveTo.length > 0) {
         const targets = new Set<string>();
@@ -123,7 +124,7 @@ interface Nomination {
 // 先读完整的提名类型字段。「重选」有时在链接外，分类和提名人也可能带链接。
 const parseNomination = (
     root: ReturnType<typeof Parser.parse>,
-    article2 = findTemplates(root, 'article2')[0],
+    article2 = findTemplates(root, ...qwTemplates.Article2)[0],
 ): Nomination => {
     const index = article2?.getAbsoluteIndex() ?? -1,
         line = root.getLines().find(([, start, end]) => index >= start && index < end)?.[0] ?? '',
@@ -247,7 +248,7 @@ const deriveClosing = (
     if (!/提前|撤回|快速关闭|即时不合标准/u.test(conclusion)) {
         // 在副本中把未展开的公示统一成站内显示格式，按实际顺序取最后一次有效公示。
         const copy = root.cloneNode();
-        for (const notice of findTemplates(copy, 'make public')) {
+        for (const notice of findTemplates(copy, ...qwTemplates['Make public'])) {
             const endtime = notice.getValue('endtime');
             if (endtime) {
                 notice.replaceWith(`公示至${endtime}结束`);
@@ -297,7 +298,7 @@ const buildBody = (text: string): string => {
     const root = Parser.parse(text);
 
     root.querySelector<Parser.HeadingToken>('heading')?.remove(true);
-    for (const template of findTemplates(root, '存档至', '存檔至')) {
+    for (const template of findTemplates(root, ...qwTemplates['存档至'])) {
         template.remove(true);
     }
 
@@ -373,7 +374,7 @@ const updateArticleHistory = async (
     action: ActionInfo | undefined,
 ) => {
     const root = Parser.parse(content),
-        template = findTemplates(root, 'article history', 'articlehistory')[0];
+        template = findTemplates(root, ...qwTemplates['Article history'])[0];
 
     if (!action) {
         return content;
@@ -459,13 +460,13 @@ const parseClosedThreads = (content: string, revid: number, now: Dayjs): ThreadI
             continue;
         }
         const root = Parser.parse(text),
-            archiveTop = findTemplates(root, 'archive top')[0],
-            bottom = findTemplates(root, 'archive bottom').at(-1);
+            archiveTop = findTemplates(root, ...qwTemplates['Archive top'])[0],
+            bottom = findTemplates(root, ...qwTemplates['Archive bottom']).at(-1);
         if (!archiveTop || !bottom || bottom.getAbsoluteIndex() < archiveTop.getAbsoluteIndex()) {
             logger.info(`Skipped ${title}: not closed.`);
             continue;
         }
-        const article2 = findTemplates(root, 'article2')[0],
+        const article2 = findTemplates(root, ...qwTemplates.Article2)[0],
             nomination = parseNomination(root, article2),
             { code, subject } = nomination,
             targets = resolveTargets(root, article2).filter(
@@ -537,8 +538,8 @@ const markArticle = (content: string, marker: ArticleMarker): string => {
 
     const topLevel = (...names: string[]) =>
             findTemplates(root, ...names).filter(template => template.parentNode === root),
-        hasFA = topLevel('FA', 'Featured article').length > 0,
-        ga = topLevel('GA', '好文章');
+        hasFA = topLevel(...qwTemplates.FA).length > 0,
+        ga = topLevel(...qwTemplates.GA);
 
     if (marker === 'GA' && (hasFA || ga.length > 0)) {
         return content;
@@ -618,12 +619,12 @@ const parseDestination = (page: PageContent | undefined, talk: boolean): Destina
     const saved: SavedSection[] = [];
     for (const section of sections(page?.content ?? '')) {
         const root = Parser.parse(section.text),
-            top = findTemplates(root, 'archive top')[0];
+            top = findTemplates(root, ...qwTemplates['Archive top'])[0];
         if (!top) {
             continue;
         }
         const from = talk
-            ? findTemplates(root, '移动自', '移動自').find(
+            ? findTemplates(root, ...qwTemplates['移动自']).find(
                   template =>
                       template.parentNode === root &&
                       template.getAbsoluteIndex() < top.getAbsoluteIndex(),
@@ -850,15 +851,11 @@ const archiveToTalkPages = async (
                 names = new Set<string>();
             for (const { nomination } of pending) {
                 if (nomination.code === 'FAR' || nomination.code === 'GAR') {
-                    names.add(nomination.code);
+                    for (const name of qwTemplates[nomination.code]) {
+                        names.add(name);
+                    }
                 } else if (nomination.code === 'FAC' || nomination.code === 'GA') {
-                    for (const name of [
-                        'GAC',
-                        'GA_nominee',
-                        'GAN',
-                        'Featured article candidates',
-                        'FAC',
-                    ]) {
+                    for (const name of [...qwTemplates.GAC, ...qwTemplates.FAC]) {
                         names.add(name);
                     }
                 }

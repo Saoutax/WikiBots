@@ -2,10 +2,11 @@ import pRetry from 'p-retry';
 import { MediaWikiApiError, WikiSaikouError } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
+import qwTemplates from '@/config/templates/qw.json';
 import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance, type PageContent } from '@/lib';
 import { run } from '@/runner';
-import { findTemplates } from '@/wikitext';
+import { findTemplatesByTitle } from '@/wikitext';
 
 const CATEGORY = 'Category:含有空的问题条目模板的条目';
 const SUMMARY = '[Bot] 移除空的问题条目模板';
@@ -13,18 +14,9 @@ const SUMMARY = '[Bot] 移除空的问题条目模板';
 /**
  * 求闻百科 Template:Multiple issues 及其全部重定向别名
  *
- * 规范化匹配由 {@link findTemplates} 负责（自动忽略大小写、下划线与 Template: 前缀）。
+ * 由 {@link findTemplatesByTitle} 按规范化后的完整页面标题匹配。
  */
-const MULTIPLE_ISSUES_ALIASES = [
-    'Multiple issues',
-    'Article issues',
-    'Issues',
-    'Mi',
-    '多个问题',
-    '多個問題',
-    '问题条目',
-    '問題條目',
-] as const;
+const MULTIPLE_ISSUES_ALIASES = qwTemplates['Multiple issues'];
 
 /**
  * 仅控制展示样式或元信息的参数名（小写），单独出现时不构成有效条目问题
@@ -171,7 +163,7 @@ const removeEmptyMultipleIssues = (
     const root = Parser.parse(wikitext);
     let removed = 0;
 
-    for (const template of findTemplates(root, ...MULTIPLE_ISSUES_ALIASES)) {
+    for (const template of findTemplatesByTitle(root, ...MULTIPLE_ISSUES_ALIASES)) {
         if (!template.parentNode) {
             continue;
         }

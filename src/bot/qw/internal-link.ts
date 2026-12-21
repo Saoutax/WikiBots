@@ -1,9 +1,11 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
+import qwTemplates from '@/config/templates/qw.json';
 import { createRateLimiter, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
+import { findTemplatesByTitle } from '@/wikitext';
 
 const bot = new BotInstance(api);
 
@@ -30,8 +32,9 @@ const bot = new BotInstance(api);
             const edits: Array<{ title: string; text: string; revid: number }> = [];
             for (const [title, { content, revid }] of Object.entries(pageContent)) {
                 const root = Parser.parse(content),
-                    templates = root.querySelectorAll<Parser.TranscludeToken>(
-                        'template:is(#Template:Le, #Template:Internal_link_helper/en, #Template:Link-en, #Template:En-link, #Template:Ilh/en, #Template:LE)',
+                    templates = findTemplatesByTitle(
+                        root,
+                        ...qwTemplates['Internal link helper/en'],
                     );
 
                 for (const template of templates) {

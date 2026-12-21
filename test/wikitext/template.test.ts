@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import Parser from 'wikiparser-node';
-import { findTemplates, normalizeTemplateName } from '@/wikitext/template';
+import { findTemplates, findTemplatesByTitle, normalizeTemplateName } from '@/wikitext/template';
 
 describe('normalizeTemplateName', () => {
     it('去掉 Template: 前缀并转小写', () => {
@@ -28,5 +28,19 @@ describe('findTemplates', () => {
 
     it('未命中时返回空数组', () => {
         expect(findTemplates(root, 'make public')).toEqual([]);
+    });
+});
+
+describe('findTemplatesByTitle', () => {
+    it('保留命名空间和首字母以外的大小写，兼容首字母与下划线差异', () => {
+        const root = Parser.parse(
+            '{{:LE|a}}{{Le|b}}{{lE|c}}{{le|d}}{{:Template:LE|e}}{{internal_link_helper/en|f}}',
+        );
+
+        expect(findTemplatesByTitle(root, 'LE', 'Internal link helper/en').map(String)).toEqual([
+            '{{lE|c}}',
+            '{{:Template:LE|e}}',
+            '{{internal_link_helper/en|f}}',
+        ]);
     });
 });

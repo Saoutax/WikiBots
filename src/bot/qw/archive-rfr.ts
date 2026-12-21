@@ -2,11 +2,12 @@ import { partition } from 'es-toolkit';
 import pMap from 'p-map';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
+import qwTemplates from '@/config/templates/qw.json';
 import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { archiveDiscussion, statusList } from '@/tasks';
-import { getLatestTimestamp } from '@/wikitext';
+import { findTemplatesByTitle, getLatestTimestamp } from '@/wikitext';
 
 const bot = new BotInstance(api);
 
@@ -50,10 +51,8 @@ const main = async (targets: string[]) => {
 
                 const [archiveArr, remaining] = partition(parsed.sections, section => {
                     const root = Parser.parse(section),
-                        template = root.querySelector<Parser.TranscludeToken>(
-                            'template#Template:Status',
-                        )!,
-                        status = template.getValue('1');
+                        template = findTemplatesByTitle(root, ...qwTemplates.Status)[0],
+                        status = template?.getValue('1');
                     return Boolean(
                         status &&
                         statusList.includes(status) &&

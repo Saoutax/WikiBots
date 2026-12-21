@@ -1,11 +1,18 @@
 import { isNotNil, partition } from 'es-toolkit';
 import Parser from 'wikiparser-node';
 import { qwapi as api } from '@/api';
+import qwTemplates from '@/config/templates/qw.json';
 import { dayjs, logger, pluralize } from '@/infra';
 import { BotInstance } from '@/lib';
 import { run } from '@/runner';
 import { archiveDiscussion } from '@/tasks';
-import { getLatestTimestamp, normalizeTemplateName, parsedToString, parseThread } from '@/wikitext';
+import {
+    findTemplatesByTitle,
+    getLatestTimestamp,
+    normalizeTemplateName,
+    parsedToString,
+    parseThread,
+} from '@/wikitext';
 
 const bot = new BotInstance(api);
 
@@ -14,11 +21,14 @@ const MESSAGE_TARGET = 'Qiuwen_talk:茶馆/消息',
     MOVED_DAYS = 3;
 
 /** Template:移动至 及其重定向 */
-const MOVED_TEMPLATE_NAMES = new Set(
-    ['移动至', '移動至', 'Movedto', 'Moveto', 'Moved to', 'Switchto', '已移动至', '已移動至'].map(
-        normalizeTemplateName,
-    ),
-);
+const MOVED_TEMPLATE_NAMES = new Set(qwTemplates['移动至'].map(normalizeTemplateName));
+
+/** 讨论已解决/公示/结束标记模板及其重定向 */
+const RESOLVED_TEMPLATE_NAMES = [
+    ...qwTemplates.MarkAsResolved,
+    ...qwTemplates['正在公示'],
+    ...qwTemplates['讨论结束'],
+];
 
 /**
  * 取章节中仅有的移动通知模板
@@ -100,9 +110,10 @@ const main = async (targets: string[]) => {
                     }
                     return false;
                 }
-                const mar = Parser.parse(content).querySelector<Parser.TranscludeToken>(
-                    'template:is(#Template:MarkAsResolved, #Template:正在公示, #Template:讨论结束)',
-                );
+                const mar = findTemplatesByTitle(
+                    Parser.parse(content),
+                    ...RESOLVED_TEMPLATE_NAMES,
+                )[0];
                 if (!mar) {
                     return false;
                 }

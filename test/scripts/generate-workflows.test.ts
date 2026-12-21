@@ -26,3 +26,32 @@ it.each([
         },
     });
 });
+
+it('有站点同步失败时仍提交成功站点的模板别名，并保留任务失败状态', async () => {
+    const path = new URL('../../.github/workflows/Repository.yaml', import.meta.url);
+    const workflow: unknown = parse(await readFile(path, 'utf-8'));
+
+    expect(workflow).toMatchObject({
+        jobs: {
+            syncTemplateAliases: {
+                steps: [
+                    expect.any(Object),
+                    expect.any(Object),
+                    expect.objectContaining({ id: 'sync' }),
+                    expect.objectContaining({
+                        if: expect.stringContaining("steps.sync.outcome == 'failure'"),
+                    }),
+                ],
+            },
+        },
+    });
+    expect(workflow).not.toMatchObject({
+        jobs: {
+            syncTemplateAliases: {
+                steps: expect.arrayContaining([
+                    expect.objectContaining({ id: 'sync', 'continue-on-error': true }),
+                ]),
+            },
+        },
+    });
+});

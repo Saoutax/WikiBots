@@ -50,6 +50,10 @@ class BotInstance {
         return (this.#query ??= new QueryOps(this.#api)).getLinked;
     }
 
+    get getRedirects(): QueryOps['getRedirects'] {
+        return (this.#query ??= new QueryOps(this.#api)).getRedirects;
+    }
+
     get queryCategory(): QueryOps['queryCategory'] {
         return (this.#query ??= new QueryOps(this.#api)).queryCategory;
     }
