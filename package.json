@@ -43,7 +43,7 @@
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "wanakana": "^5.3.1",
-    "wiki-saikou": "^7.8.1",
+    "wiki-saikou": "^7.8.2",
     "wikiparser-node": "^2.1.0",
     "wikitidy": "^0.4.0",
     "yaml": "^2.9.1",
