@@ -82,8 +82,8 @@ importers:
         specifier: ^2.1.0
         version: 2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
       wikitidy:
-        specifier: ^0.3.0
-        version: 0.3.0(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2))
+        specifier: ^0.4.0
+        version: 0.4.0(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2))
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1787,8 +1787,8 @@ packages:
   svg-tags@1.0.0:
     resolution: {integrity: sha512-ovssysQTa+luh7A5Weu3Rta6FJlFBBbInjOh722LIt6klpU2/HtdUbszju/G4devcvk8PGt7FCLv5wftu3THUA==}
 
-  table@6.10.2:
-    resolution: {integrity: sha512-8hxlFbKvz0li0OBM24GXVZjoY+tUweFlcLAiJVoSSg9+J/SyigcLPcNDcq9uIH6GaB1P6YN4WLPFblhWxetPHQ==}
+  table@6.10.3:
+    resolution: {integrity: sha512-thu8g9ns4BZTF1tQSbVAws0hntwKnLn3R3AEi3RFtPSM576UvvYDSEniXHRFGNInUKpnkTFRoSe3Vbqqz6UZbg==}
     engines: {node: '>=10.0.0'}
 
   tinybench@6.2.5:
@@ -2006,8 +2006,8 @@ packages:
       vscode-json-languageservice:
         optional: true
 
-  wikitidy@0.3.0:
-    resolution: {integrity: sha512-7nWvDJBphSfhuBfSJvVVyTSVZ/4Za4NsxGYBNXpuXBs5Xey/TYdz4bDX/xkE8wHr2AntueE1gMK/xr7mKpXAGA==}
+  wikitidy@0.4.0:
+    resolution: {integrity: sha512-wiqZFRBV42M01ijf4ELcwNVd01p09bY33Jc4UDXtOL+apYUMJQ3MCX4u+DAVgXpb1RRYzGBf1lH4ETMD34fNhQ==}
     engines: {node: ^22.13.0 || >=24.11.0}
     peerDependencies:
       wikiparser-node: ^2.1.0
@@ -3408,7 +3408,7 @@ snapshots:
       string-width: 8.3.0
       supports-hyperlinks: 4.6.0
       svg-tags: 1.0.0
-      table: 6.10.2
+      table: 6.10.3
       write-file-atomic: 7.0.1
     transitivePeerDependencies:
       - supports-color
@@ -3427,7 +3427,7 @@ snapshots:
   svg-tags@1.0.0:
     optional: true
 
-  table@6.10.2:
+  table@6.10.3:
     dependencies:
       ajv: 8.20.0
       slice-ansi: 4.0.0
@@ -3607,7 +3607,7 @@ snapshots:
       - '@codemirror/view'
       - monaco-editor
 
-  wikitidy@0.3.0(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)):
+  wikitidy@0.4.0(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)):
     dependencies:
       wikiparser-node: 2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.0.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
 
