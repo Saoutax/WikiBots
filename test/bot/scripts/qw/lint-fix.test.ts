@@ -25,6 +25,7 @@ it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redunda
                             { title: 'Page B' },
                             { title: 'Page C' },
                             { title: 'Page D' },
+                            { title: 'Page E' },
                             { title: 'Page A' },
                         ],
                     },
@@ -62,6 +63,10 @@ it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redunda
                                 title: 'Page D',
                                 revisions: [{ content: 'Before <span/> after', revid: 13 }],
                             },
+                            {
+                                title: 'Page E',
+                                revisions: [{ content: 'Before </br> after', revid: 14 }],
+                            },
                         ],
                     },
                 },
@@ -85,7 +90,7 @@ it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redunda
             rcend: runtime.timeData,
         }),
     );
-    expect(stub.postWithToken).toHaveBeenCalledTimes(3);
+    expect(stub.postWithToken).toHaveBeenCalledTimes(4);
     expect(stub.postWithToken).toHaveBeenCalledWith(
         'csrf',
         expect.objectContaining({
@@ -113,6 +118,16 @@ it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redunda
             text: 'Before <span></span> after',
             baserevid: 13,
             summary: '[Bot] 自动修复：lint/invalid-self-closing-tag',
+        }),
+        { retry: 10, noCache: true },
+    );
+    expect(stub.postWithToken).toHaveBeenCalledWith(
+        'csrf',
+        expect.objectContaining({
+            title: 'Page E',
+            text: 'Before <br> after',
+            baserevid: 14,
+            summary: '[Bot] 自动修复：lint/closing-void-tag',
         }),
         { retry: 10, noCache: true },
     );

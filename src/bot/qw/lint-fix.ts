@@ -1,4 +1,5 @@
 import { MediaWikiApiError } from 'wiki-saikou';
+import Parser from 'wikiparser-node';
 import { createTidier } from 'wikitidy';
 import { qwapi as api } from '@/api';
 import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
@@ -33,6 +34,7 @@ const getRecentPages = async (rcstart: string, rcend: string | undefined): Promi
 };
 
 const tidier = createTidier({
+    parserConfig: Parser.getConfig(),
     categories: {
         style: 'off',
         lint: 'on',
@@ -41,6 +43,7 @@ const tidier = createTidier({
     allowUnsafe: true,
     rules: {
         'lint/blank-alt': 'on',
+        'lint/closing-void-tag': 'on',
         'lint/inline-table-pipe': 'on',
         'lint/invalid-conversion-flag': 'on',
         'lint/invalid-image-parameter': 'on',
