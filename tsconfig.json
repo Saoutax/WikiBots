@@ -13,8 +13,7 @@
         "resolveJsonModule": true,
 
         "paths": {
-            "@/*": ["./src/*"],
-            "wikiparser-node": ["./src/types/wikiparser-node"]
+            "@/*": ["./src/*"]
         },
 
         "noImplicitOverride": true,

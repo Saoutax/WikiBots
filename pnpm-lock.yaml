@@ -79,11 +79,11 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
       wikiparser-node:
-        specifier: ^2.1.0
-        version: 2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
+        specifier: ^2.3.1
+        version: 2.3.1(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
       wikitidy:
         specifier: ^0.4.0
-        version: 0.4.0(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2))
+        version: 0.4.0(wikiparser-node@2.3.1(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2))
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -132,9 +132,9 @@ packages:
     resolution: {integrity: sha512-k1kpe/n+l8pQW3pgxjRZQbnesfk1DSQpVV7pQ98VEe0EtK4LD79cFg576z6epzA/5WsKv5Gm866TD2tkH2+kvA==}
     engines: {node: '>=6.9.0'}
 
-  '@bhsd/cm-util@2.4.2':
-    resolution: {integrity: sha512-SqPKcmVp4XmqHq2cTb3v7RgDAkJ3F5kRM+L95meN5vOWtHwsL7fSBAg5dJVmPr7BhSXJV9uk+Ea82BiJkZe5cw==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=24.11.0}
+  '@bhsd/cm-util@2.4.3':
+    resolution: {integrity: sha512-L7mVxfDXhelsmghkUxXEOpb4D4gC2iCsy61Wbm19J1T1TcyC4v19JjtfI3sTUkDVC6n2eVS50vapGXVeNd+vTg==}
+    engines: {node: ^22.13.0 || >=24.11.0}
     peerDependencies:
       '@codemirror/state': ^6.0.0
       '@codemirror/view': ^6.0.0
@@ -147,18 +147,18 @@ packages:
       monaco-editor:
         optional: true
 
-  '@bhsd/common@4.1.0':
-    resolution: {integrity: sha512-+VGMTayOgeH9/8HzZbkA4cGHcZWOUFb9QsPM5uK99/PxyVyKv2A67qHjUcf/L14n7ho0PY+i9J3UbLnnpGeeVQ==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=24.11.0}
+  '@bhsd/common@5.0.0':
+    resolution: {integrity: sha512-1H6VnEYABFJNB38TqnyrUQJaz7bsWfshPqQ/nVW/nlXByULH0GaT3d90aDCrrpK9k+pwmDsB4fVxckjf+gv1ug==}
+    engines: {node: ^22.13.0 || >=24.11.0}
     peerDependencies:
       culori: ^4.0.0
     peerDependenciesMeta:
       culori:
         optional: true
 
-  '@bhsd/nodejs@1.2.1':
-    resolution: {integrity: sha512-p9t+ldzSnUoUZxNL0P1z18j17AnaEOY1ifIMUmqA383Nhm2f2SMZezT7C4b+gx8pmOTa817xnkrsDtYsnoGQ/Q==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=24.11.0}
+  '@bhsd/nodejs@1.5.0':
+    resolution: {integrity: sha512-9T67ttTU+ku2VLd/jiDH9pRFv0OaEI2BozDsfiLoX/f/XIywBdlMbM8v6425EFbc/+KWj6bQ20C1q1HE3/TBgw==}
+    engines: {node: ^22.13.0 || >=24.11.0}
 
   '@bhsd/stylelint-util@2.0.0':
     resolution: {integrity: sha512-QmhHp1UNrLGTKkd2zRjwGXqPgjKKAWqBHiUyUUclmgatG84K9MoeWIsQ/jts4U0YZqKVf6lv+FcAHBeSsfzS3w==}
@@ -1220,8 +1220,8 @@ packages:
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
 
-  entities@8.1.0:
-    resolution: {integrity: sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA==}
+  entities@9.0.0:
+    resolution: {integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==}
     engines: {node: '>=20.19.0'}
 
   env-paths@2.2.1:
@@ -1407,6 +1407,11 @@ packages:
 
   json-with-bigint@3.5.13:
     resolution: {integrity: sha512-kNq8c0VHwiWTX8JjrEWtav+XbzVp4Du/Oiv5gYoz43fU9f42FNi8JXpNnqC+FHfu54VSxsfrJ+1ObKcQ2r5DGQ==}
+
+  jsonc-linter@0.2.0:
+    resolution: {integrity: sha512-pbnynLSIdbIfExZ0bGYtfdPvKI/P2IFNbmS87yfg5UjsA+JXflicETC0wnUigeop78x+fIrIaYdOd6u6VtTSMA==}
+    engines: {node: ^22.13.0 || >=24.11.0}
+    hasBin: true
 
   jsonc-parser@3.3.1:
     resolution: {integrity: sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ==}
@@ -1667,6 +1672,9 @@ packages:
   parse-json@5.2.0:
     resolution: {integrity: sha512-ayCKvm/phCGxOkYRSCM82iDwct8/EonSEgCSxWxD7ve6jHggsFl4fZVQBPRNgQoKiuV/odhFrGzQXZwbifC8Rg==}
     engines: {node: '>=8'}
+
+  parse5@8.1.1:
+    resolution: {integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -1955,9 +1963,6 @@ packages:
   vscode-languageserver-types@3.17.5:
     resolution: {integrity: sha512-Ld1VelNuX9pdF39h2Hgaeb5hEZM2Z3jUrrMgWQAu82jMtZp7p3vJT3BzToKtZI7NgQssZje5o0zryOrhQvzQAg==}
 
-  vscode-languageserver-types@3.18.5:
-    resolution: {integrity: sha512-kPd6+JQNz3HMJvjKlqUxERSlZHAntl/aGpsk7ImwIh0ewDKDcjgAEyVSYciPiOJD3ftbK9IrfiqUeTZLSbCizw==}
-
   vscode-languageserver-types@3.18.6:
     resolution: {integrity: sha512-DEDtik4YupS+nOg4JxqJ2H5ec/m4tTD9a5mGcBVGYkQKZQo1AIF3ZToiP8+A0kUzyhyqX5dMnPDEnhtmzts7GA==}
 
@@ -1980,8 +1985,8 @@ packages:
   wiki-saikou@7.8.2:
     resolution: {integrity: sha512-cbk7u8SxguwzJXby+LsBw94qOsyq07RmPC0K/U6eG1Ei2m4fqmIbcpXmC0tEr/i/puc1cmuY6i1RJETYw42MqA==}
 
-  wikiparser-node@2.1.0:
-    resolution: {integrity: sha512-/gKYenIbrnb0gd/GBG14lpaOHf1XQkq3VrKkt/LRC03f7Q0HySqfnLMs9+FjrPRZOs/KJv+936DakHe0x/iPoQ==}
+  wikiparser-node@2.3.1:
+    resolution: {integrity: sha512-De0sUp70Xf6ExERDpZmZQDw9gt3h8evM2iwRDG0TWPFaNt0cLFvAl1bTPrSGrOyLRYLprLDkP0dbLtXtjNm5Fw==}
     engines: {node: ^22.13.0 || >=24.11.0}
     hasBin: true
     peerDependencies:
@@ -2047,15 +2052,15 @@ snapshots:
   '@babel/helper-validator-identifier@7.29.20':
     optional: true
 
-  '@bhsd/cm-util@2.4.2(monaco-editor@0.53.0)':
+  '@bhsd/cm-util@2.4.3(monaco-editor@0.53.0)':
     optionalDependencies:
       monaco-editor: 0.53.0
 
-  '@bhsd/common@4.1.0(culori@4.0.2)':
+  '@bhsd/common@5.0.0(culori@4.0.2)':
     optionalDependencies:
       culori: 4.0.2
 
-  '@bhsd/nodejs@1.2.1': {}
+  '@bhsd/nodejs@1.5.0': {}
 
   '@bhsd/stylelint-util@2.0.0(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))':
     optionalDependencies:
@@ -2792,7 +2797,7 @@ snapshots:
   emoji-regex@8.0.0:
     optional: true
 
-  entities@8.1.0: {}
+  entities@9.0.0: {}
 
   env-paths@2.2.1:
     optional: true
@@ -3006,6 +3011,8 @@ snapshots:
     optional: true
 
   json-with-bigint@3.5.13: {}
+
+  jsonc-linter@0.2.0: {}
 
   jsonc-parser@3.3.1: {}
 
@@ -3254,6 +3261,10 @@ snapshots:
       json-parse-even-better-errors: 2.3.1
       lines-and-columns: 1.2.4
     optional: true
+
+  parse5@8.1.1:
+    dependencies:
+      entities: 9.0.0
 
   picocolors@1.1.1: {}
 
@@ -3583,10 +3594,7 @@ snapshots:
   vscode-languageserver-types@3.17.5:
     optional: true
 
-  vscode-languageserver-types@3.18.5: {}
-
-  vscode-languageserver-types@3.18.6:
-    optional: true
+  vscode-languageserver-types@3.18.6: {}
 
   vscode-uri@3.2.0:
     optional: true
@@ -3604,15 +3612,17 @@ snapshots:
     dependencies:
       fexios: 6.4.1
 
-  wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2):
+  wikiparser-node@2.3.1(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2):
     dependencies:
-      '@bhsd/cm-util': 2.4.2(monaco-editor@0.53.0)
-      '@bhsd/common': 4.1.0(culori@4.0.2)
-      '@bhsd/nodejs': 1.2.1
+      '@bhsd/cm-util': 2.4.3(monaco-editor@0.53.0)
+      '@bhsd/common': 5.0.0(culori@4.0.2)
+      '@bhsd/nodejs': 1.5.0
       '@bhsd/stylelint-util': 2.0.0(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))
       culori: 4.0.2
-      entities: 8.1.0
-      vscode-languageserver-types: 3.18.5
+      entities: 9.0.0
+      jsonc-linter: 0.2.0
+      parse5: 8.1.1
+      vscode-languageserver-types: 3.18.6
     optionalDependencies:
       ajv: 8.20.0
       mathoid-texvcjs: 0.6.0
@@ -3627,9 +3637,9 @@ snapshots:
       - '@codemirror/view'
       - monaco-editor
 
-  wikitidy@0.4.0(wikiparser-node@2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)):
+  wikitidy@0.4.0(wikiparser-node@2.3.1(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)):
     dependencies:
-      wikiparser-node: 2.1.0(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
+      wikiparser-node: 2.3.1(ajv@8.20.0)(mathoid-texvcjs@0.6.0)(monaco-editor@0.53.0)(prism-wiki@2.1.1)(prismjs@1.30.0)(stylelint-config-recommended@18.0.0(stylelint@17.12.0(typescript@7.1.2)))(vscode-css-languageservice@6.3.10)(vscode-html-languageservice@5.6.2)(vscode-json-languageservice@5.7.2)
 
   write-file-atomic@7.0.1:
     dependencies:

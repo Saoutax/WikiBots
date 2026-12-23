@@ -32,7 +32,7 @@ pnpm test       # vitest run（离线单元测试）
 | `src/runner.ts`   | 统一脚本入口 `run()`                                                  | `@/bot`                                    |
 | `src/bot/<site>/` | 各站点可执行脚本（`src/bot/tmp/` 为本地调试目录，已忽略检查）         | —                                          |
 | `src/config/`     | 静态 JSON 配置                                                        | —                                          |
-| `src/types/`      | 类型声明垫片（`tsconfig.json` 将 `wikiparser-node` 映射至此）         | —                                          |
+| `src/types/`      | 类型声明垫片                                                          | —                                          |
 | `scripts/`        | 仓库维护与自动生成脚本                                                | —                                          |
 | `data/`           | 运行期状态文件（已被 `oxfmt` 忽略）                                   | —                                          |
 
