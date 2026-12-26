@@ -29,8 +29,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-bot
-        with:
-          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
         env:
@@ -58,8 +56,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-bot
-        with:
-          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
         env:

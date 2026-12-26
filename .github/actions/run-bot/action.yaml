@@ -10,5 +10,9 @@ runs:
     - name: Run Script
       env:
         BOT_SCRIPT: ${{ inputs.script }}
-      run: pnpm exec tsx "$BOT_SCRIPT"
+      run: |
+        case "$BOT_SCRIPT" in
+          src/bot/mgp/*|src/bot/uew/*) pnpm start "$BOT_SCRIPT" ;;
+          *) pnpm exec tsx "$BOT_SCRIPT" ;;
+        esac
       shell: bash

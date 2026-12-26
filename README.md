@@ -6,14 +6,9 @@
 
 ## 开发环境
 
-使用 .node-version 指定的 Node 24（至少 24.11）及 package.json 指定的 pnpm。安装依赖使用 pnpm install --frozen-lockfile。提交前运行 pnpm fmt、pnpm fmt:check、pnpm lint、pnpm typecheck 和 pnpm test。单元测试使用离线模拟，无需配置真实账户。
+使用 .node-version 指定的 Node 26及 package.json 指定的 pnpm。安装依赖使用 pnpm install --frozen-lockfile。提交前运行 pnpm fmt、pnpm fmt:check、pnpm lint、pnpm typecheck 和 pnpm test。单元测试使用离线模拟，无需配置真实账户。
 
-| 任务                                         | Node.js          |
-| -------------------------------------------- | ---------------- |
-| 开发、常规 CI、QW、VJP、Elaina、仓库状态清理 | 24.x，至少 24.11 |
-| MGP、UEW、手动任务、跨站模板别名同步         | 精确固定 24.4.1  |
-
-部分站点依赖 Node 24.4.1 的 TLS 指纹。模板同步也会访问萌娘百科。该版本超出部分依赖声明的支持范围，CI 在两个版本上分别运行离线测试。离线测试无法验证真实站点的 TLS 握手。
+站点任务和跨站模板同步统一通过 pnpm start 启动。参考 [lovelyCARDINAL/WikiBots 的启动方式](https://github.com/lovelyCARDINAL/WikiBots/blob/HEAD/package.json)，Node 使用 --tls-cipher-list=DEFAULT 选择 OpenSSL 默认套件列表，保留运行环境的安全级别与证书校验。套件列表会随 OpenSSL 版本变化，离线测试无法验证目标站点是否接受实际握手。
 
 ## 运行配置
 

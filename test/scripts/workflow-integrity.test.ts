@@ -34,9 +34,7 @@ it.each(['MGP daily', 'UEW daily', 'QW daily', 'VJP daily', 'Elaina daily', 'Man
             expect(checkout?.env).toBeUndefined();
             expect(setup?.uses).toBe('./.github/actions/setup-bot');
             expect(setup?.env).toBeUndefined();
-            expect(setup?.with?.['node-version']).toBe(
-                ['MGP daily', 'UEW daily', 'Manually'].includes(file) ? '24.4.1' : undefined,
-            );
+            expect(setup?.with?.['node-version']).toBeUndefined();
             expect(run?.uses).toBe('./.github/actions/run-bot');
             expect(run?.env?.API_USER_AGENT).toBeTruthy();
             const script = String(run?.with?.script);
@@ -50,14 +48,39 @@ it.each(['MGP daily', 'UEW daily', 'QW daily', 'VJP daily', 'Elaina daily', 'Man
     },
 );
 
-it('清理与重定向任务共享队列，模板同步固定 TLS 运行时', async () => {
+it('清理与重定向任务共享队列，模板同步使用统一启动入口', async () => {
     const { jobs } = await workflow('Repository');
     const { jobs: mgp } = await workflow('MGP daily');
     expect(jobs.removeOutdateRecord?.concurrency).toEqual(mgp.deleteRedirect?.concurrency);
     expect(jobs.removeOutdateRecord?.permissions?.contents).toBe('write');
-    expect(jobs.syncTemplateAliases?.steps[1]?.with?.['node-version']).toBe('24.4.1');
+    expect(jobs.syncTemplateAliases?.steps[1]?.with?.['node-version']).toBeUndefined();
+    expect(jobs.syncTemplateAliases?.steps[2]).toMatchObject({
+        run: 'pnpm start scripts/sync-template-aliases.ts',
+    });
     for (const job of Object.values(jobs)) {
         expect(job.env).toBeUndefined();
         expect(job.steps[1]?.env).toBeUndefined();
     }
+});
+
+it('统一使用 Node 26，仅指定站点沿用专用入口', async () => {
+    const file = async (path: string) =>
+        readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
+    expect((await file('.node-version')).trim()).toBe('26');
+    expect(parse(await file('.github/actions/setup-bot/action.yaml'))).toMatchObject({
+        runs: {
+            steps: expect.arrayContaining([
+                expect.objectContaining({
+                    with: expect.objectContaining({ 'node-version-file': '.node-version' }),
+                }),
+            ]),
+        },
+    });
+    expect(parse(await file('.github/actions/run-bot/action.yaml'))).toMatchObject({
+        runs: { steps: [{ run: expect.stringContaining('*) pnpm exec tsx "$BOT_SCRIPT" ;;') }] },
+    });
+    expect(JSON.parse(await file('package.json'))).toMatchObject({
+        engines: { node: '26.x' },
+        scripts: { 'test:live': 'tsx src/bot/tmp/test.ts' },
+    });
 });

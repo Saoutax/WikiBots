@@ -34,6 +34,7 @@
     "lint:fix": "oxlint --fix",
     "prepare": "lefthook install",
     "readme": "tsx scripts/generate-site-readmes.ts",
+    "start": "node --tls-cipher-list=DEFAULT@SECLEVEL=1 --import tsx",
     "test": "vitest run",
     "test:live": "tsx src/bot/tmp/test.ts",
     "test:watch": "vitest",
@@ -65,7 +66,7 @@
   },
   "devDependencies": {
     "@saoutax/config": "^0.2.0",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "lefthook": "^2.3.3",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
@@ -76,7 +77,7 @@
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": "24.4.1 || >=24.11.0 <25"
+    "node": "26.x"
   },
   "packageManager": "pnpm@10.33.2"
 }

@@ -59,15 +59,13 @@ jobs:
           ref: ${{ github.ref }}
       - name: Setup Bot
         uses: ./.github/actions/setup-bot
-        with:
-          node-version: '24.4.1'
       - name: Sync Template Aliases
         env:
           API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
           ZH_BOT: ${{ secrets.ZH_BOT }}
           QW_BOT: ${{ secrets.QW_BOT }}
         id: sync
-        run: pnpm exec tsx scripts/sync-template-aliases.ts
+        run: pnpm start scripts/sync-template-aliases.ts
       - name: Commit Template Aliases
         if: ${{ !cancelled() && (steps.sync.outcome == 'success' || steps.sync.outcome == 'failure') }}
         uses: stefanzweifel/git-auto-commit-action@v7

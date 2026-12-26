@@ -91,6 +91,6 @@ pnpm test       # vitest run（离线单元测试）
 
 ## 运行环境与并发
 
-- 默认使用 .node-version 指定的 Node 24（至少 24.11）。MGP、UEW、Manually 和跨站模板同步因 TLS 指纹固定 24.4.1。修改依赖时验证两套运行环境。
+- 所有任务使用 .node-version 指定的 Node 26。普通站点和本地调试使用 tsx。仅 MGP、UEW（含手动任务）和涉及萌百的跨站模板同步沿用 pnpm start。新增站点默认使用普通 tsx，禁止在单个工作流覆盖 Node 版本。
 - 工作流默认 contents 只读，写入 bot-state 或自动提交的任务单独声明写权限。机器人检出时禁用凭证持久化，先执行 setup-bot，凭证仅注入 run-bot 或对应脚本步骤。模板同步新增站点时同步调整其凭证。
 - 修改同一状态文件的任务必须共用并发组并排队。updateTaskState 的回调可能因冲突重试，必须基于最新状态重放增删，禁止直接覆盖预先获取的完整快照。
