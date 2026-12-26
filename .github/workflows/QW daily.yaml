@@ -41,26 +41,33 @@ on:
         required: false
         default: '有蓝链却未移除内部链接助手模板的页面'
 
-env:
-  API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  QW_BOT: ${{ secrets.QW_BOT }}
-  FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
-  FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-  FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
-  FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
+permissions:
+  contents: read
 
 jobs:
   # 说明: 移除已弃用的内部链接助手模板
   internalLink:
     if: |
       github.event.inputs.task == 'internalLink'
+    concurrency:
+      group: bot-qw-internal-link
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/internal-link.ts
 
@@ -69,12 +76,25 @@ jobs:
     if: |
       github.event.schedule == '47 22 * * *' ||
       github.event.inputs.task == 'internalLink-exist'
+    concurrency:
+      group: bot-qw-internal-link-exist
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/internal-link-exist.ts
 
@@ -82,13 +102,25 @@ jobs:
   nullEdit:
     if: |
       github.event.inputs.task == 'nullEdit'
+    concurrency:
+      group: bot-qw-null-edit
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
         env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
           CATEGORY: ${{ github.event.inputs.category }}
         with:
           script: src/bot/qw/null-edit.ts
@@ -98,12 +130,25 @@ jobs:
     if: |
       github.event.schedule == '53 16 * * *' ||
       github.event.inputs.task == 'archiveTEA'
+    concurrency:
+      group: bot-qw-archive-tea
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/archive-tea.ts
 
@@ -112,12 +157,25 @@ jobs:
     if: |
       github.event.schedule == '24 17 * * *' ||
       github.event.inputs.task == 'archiveRFRD'
+    concurrency:
+      group: bot-qw-archive-rfrd
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/archive-rfrd.ts
 
@@ -126,12 +184,25 @@ jobs:
     if: |
       github.event.schedule == '48 17 * * *' ||
       github.event.inputs.task == 'archiveRFES'
+    concurrency:
+      group: bot-qw-archive-rfes
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/archive-rfes.ts
 
@@ -140,12 +211,25 @@ jobs:
     if: |
       github.event.schedule == '25 18 * * *' ||
       github.event.inputs.task == 'archiveRFR'
+    concurrency:
+      group: bot-qw-archive-rfr
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/archive-rfr.ts
 
@@ -154,12 +238,25 @@ jobs:
     if: |
       github.event.schedule == '50 18 * * *' ||
       github.event.inputs.task == 'archiveCV'
+    concurrency:
+      group: bot-qw-archive-cv
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/archive-cv.ts
 
@@ -168,12 +265,25 @@ jobs:
     if: |
       github.event.schedule == '17 19 * * *' ||
       github.event.inputs.task == 'archiveNotability'
+    concurrency:
+      group: bot-qw-archive-notability
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/archive-notability.ts
 
@@ -182,12 +292,25 @@ jobs:
     if: |
       github.event.schedule == '49 19 * * *' ||
       github.event.inputs.task == 'archiveFileCSD'
+    concurrency:
+      group: bot-qw-archive-file-csd
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/archive-file-csd.ts
 
@@ -196,12 +319,25 @@ jobs:
     if: |
       github.event.schedule == '17 20 * * *' ||
       github.event.inputs.task == 'archiveFAC'
+    concurrency:
+      group: bot-qw-archive-fac
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/archive-fac.ts
 
@@ -210,12 +346,28 @@ jobs:
     if: |
       github.event.schedule == '49 20 * * *' ||
       github.event.inputs.task == 'lintFix'
+    concurrency:
+      group: bot-qw-lint-fix
+      queue: max
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/lint-fix.ts
 
@@ -226,14 +378,26 @@ jobs:
       github.event.inputs.task == 'isbnNormalise'
     permissions:
       contents: write
+    concurrency:
+      group: bot-qw-isbn-normalise
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
         env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/isbn-normalise.ts
 
@@ -242,11 +406,24 @@ jobs:
     if: |
       github.event.schedule == '13 22 * * *' ||
       github.event.inputs.task == 'emptyMultipleIssues'
+    concurrency:
+      group: bot-qw-empty-multiple-issues
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          QW_BOT: ${{ secrets.QW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/qw/empty-multiple-issues.ts

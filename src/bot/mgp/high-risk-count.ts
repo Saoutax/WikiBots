@@ -1,9 +1,12 @@
 import pMap from 'p-map';
 import Parser from 'wikiparser-node';
-import { zhapi as api } from '#api';
-import { createRateLimiter, logger, pluralize } from '#infra';
+import { createApi } from '#api';
+import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
+
+loadEnvironment();
+const api = createApi('zh');
 
 const bot = new BotInstance(api);
 

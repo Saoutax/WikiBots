@@ -1,10 +1,21 @@
 import { MediaWikiApiError } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
 import { createTidier } from 'wikitidy';
-import { qwapi as api } from '#api';
-import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '#infra';
+import { createApi } from '#api';
+import {
+    createRateLimiter,
+    dayjs,
+    getTimeData,
+    loadEnvironment,
+    logger,
+    pluralize,
+    updateTimeData,
+} from '#infra';
 import { BotInstance, collectRecentChanges } from '#lib';
 import { run } from '#runner';
+
+loadEnvironment();
+const api = createApi('qw');
 
 const bot = new BotInstance(api);
 

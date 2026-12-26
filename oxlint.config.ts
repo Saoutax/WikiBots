@@ -142,8 +142,8 @@ export default defineConfig({
             },
         },
         {
-            // 副作用导入（如 dotenv/config、类型扩展声明）是有意为之
-            files: ['src/api/config.ts', 'src/types/**/*.d.ts'],
+            // 副作用导入（如类型扩展声明）是有意为之
+            files: ['src/types/**/*.d.ts'],
             rules: {
                 'import/no-unassigned-import': 'off',
             },

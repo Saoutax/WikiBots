@@ -4,15 +4,38 @@ import { logger, readGHFile, writeGHFile } from '#infra';
 const mocks = vi.hoisted(() => {
     const getContent = vi.fn<(...args: unknown[]) => Promise<unknown>>();
     const createOrUpdateFileContents = vi.fn<(...args: unknown[]) => Promise<unknown>>();
+    const created = vi.fn<(options: unknown) => void>();
     class MockOctokit {
+        constructor(options: unknown) {
+            created(options);
+        }
         rest = { repos: { getContent, createOrUpdateFileContents } };
     }
-    return { getContent, createOrUpdateFileContents, MockOctokit };
+    return { created, getContent, createOrUpdateFileContents, MockOctokit };
 });
 
 vi.mock('octokit', () => ({ Octokit: mocks.MockOctokit }));
 
 const encode = (text: string) => Buffer.from(text, 'utf-8').toString('base64');
+
+it('导入时不创建客户端，按首次访问时的凭证初始化并在轮换后更新', async () => {
+    vi.resetModules();
+    mocks.created.mockClear();
+    const { readGHFile: read } = await import('#infra/github');
+    expect(mocks.created).not.toHaveBeenCalled();
+    mocks.getContent.mockResolvedValue({
+        data: { type: 'file', content: encode('test'), sha: 'sha' },
+    });
+    try {
+        for (const auth of ['first', 'second']) {
+            vi.stubEnv('GITHUB_TOKEN', auth);
+            await read('state.json');
+            expect(mocks.created).toHaveBeenLastCalledWith({ auth });
+        }
+    } finally {
+        vi.unstubAllEnvs();
+    }
+});
 
 describe('readGHFile', () => {
     it('读取 file 类型响应并解码 base64', async () => {

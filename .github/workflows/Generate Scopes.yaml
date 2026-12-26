@@ -8,8 +8,8 @@ on:
       - 'src/**'
   workflow_dispatch:
 
-env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+permissions:
+  contents: read
 
 concurrency:
   group: generated-files-${{ github.ref }}
@@ -33,7 +33,7 @@ jobs:
         uses: ./.github/actions/setup-bot
 
       - name: Run scope generator
-        run: npx tsx ./scripts/generate-conventional-commits-scopes.ts
+        run: pnpm exec tsx ./scripts/generate-conventional-commits-scopes.ts
 
       - name: Commit scopes
         uses: stefanzweifel/git-auto-commit-action@v7

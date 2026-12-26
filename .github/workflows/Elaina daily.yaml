@@ -12,13 +12,8 @@ on:
         options:
           - cleanSandbox
 
-env:
-  API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
-  MH_BOT: ${{ secrets.MH_BOT }}
-  FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
-  FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-  FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
-  FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
+permissions:
+  contents: read
 
 jobs:
   # 说明: 清理沙盒
@@ -26,11 +21,24 @@ jobs:
     if: |
       github.event.schedule == '10 16 * * *' ||
       github.event.inputs.task == 'cleanSandbox'
+    concurrency:
+      group: bot-elaina-clean-sandbox
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          MH_BOT: ${{ secrets.MH_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/elaina/clean-sandbox.ts

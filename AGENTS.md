@@ -38,13 +38,13 @@ pnpm test       # vitest run（离线单元测试）
 
 ## 站点映射
 
-| 脚本目录          | `site` 标识 | API 实例          | 站点                      |
-| :---------------- | :---------- | :---------------- | :------------------------ |
-| `src/bot/mgp/`    | `zh` / `cm` | `zhapi` / `cmapi` | 萌娘百科（主站 / 共享站） |
-| `src/bot/qw/`     | `qw`        | `qwapi`           | 求闻百科                  |
-| `src/bot/uew/`    | `uew`       | `uewapi`          | United Earth Wiki         |
-| `src/bot/vjp/`    | `vjp`       | `vjpapi`          | Vocawiki                  |
-| `src/bot/elaina/` | `elaina`    | `elainaapi`       | ElainaWiki（Miraheze）    |
+| 脚本目录          | `site` 标识 | API 实例                              | 站点                      |
+| :---------------- | :---------- | :------------------------------------ | :------------------------ |
+| `src/bot/mgp/`    | `zh` / `cm` | `createApi('zh')` / `createApi('cm')` | 萌娘百科（主站 / 共享站） |
+| `src/bot/qw/`     | `qw`        | `createApi('qw')`                     | 求闻百科                  |
+| `src/bot/uew/`    | `uew`       | `createApi('uew')`                    | United Earth Wiki         |
+| `src/bot/vjp/`    | `vjp`       | `createApi('vjp')`                    | Vocawiki                  |
+| `src/bot/elaina/` | `elaina`    | `createApi('elaina')`                 | ElainaWiki（Miraheze）    |
 
 ## 编码与类型约束
 
@@ -57,7 +57,7 @@ pnpm test       # vitest run（离线单元测试）
 
 ## 机器人脚本开发准则
 
-1. **统一入口**：站点脚本一律通过 `#runner` 的 `run(targets, task, notify?)` 在顶层异步 IIFE `(async () => { ... })();` 中启动；需要飞书运行报告时传入 `notify = true`。
+1. **统一入口**：站点脚本先调用 #infra 的 loadEnvironment()，再通过 #api 的 createApi(site) 为本次运行创建所需客户端。站点脚本一律通过 `#runner` 的 `run(targets, task, notify?)` 在顶层异步 IIFE `(async () => { ... })();` 中启动；需要飞书运行报告时传入 `notify = true`。
 2. **防编辑冲突**：基于已拉取内容全量写回页面时，必须传入 `baserevid`（来自 `getContent` 或 `batchQuery` 的 `revid`）。
 3. **请求限速**：批量编辑或高频请求必须使用 `#infra` 的 `createRateLimiter()`（默认并发 3、每秒最多 2 个任务），不要无限制 `Promise.all`。
 4. **统一时区**：时间处理一律从 `#infra` 导入预配置好的 `dayjs`（默认 `Asia/Shanghai`），不要直接导入原始 `dayjs`。
@@ -70,7 +70,7 @@ pnpm test       # vitest run（离线单元测试）
 - 测试位于 `test/`，目录结构与 `src/` 对应（站点脚本测试位于 `test/bot/scripts/<site>/<script>.test.ts`）。
 - **完全离线**：所有单元测试禁止发起真实 MediaWiki、GitHub 或飞书网络请求；禁止提交 `.only` 或无断言测试。
 - **公共库与任务测试**：使用 `test/helpers/api.ts` 的 `createApiStub()` mock `post`、`postWithToken` 与 `login`。
-- **站点脚本测试**：使用 `test/helpers/bot.ts` 的 `runtime`（已自动 mock `#api`、`#runner`、`#infra/logger`、`#infra/dry-run`、`#infra/rate-limit`、`#infra/state`）与 `editedPage`；在 `beforeEach` 中调用 `vi.resetModules()` 和 `runtime.reset()`，测试体中动态 `await import('#bot/<site>/<script>')`，通过 `await runtime.drain()` 断言结果。
+- **站点脚本测试**：使用 `test/helpers/bot.ts` 的 `runtime`（已自动 mock `#api`、`#runner`、`#infra/env`、`#infra/logger`、`#infra/dry-run`、`#infra/rate-limit`、`#infra/state`）与 `editedPage`；在 `beforeEach` 中调用 `vi.resetModules()` 和 `runtime.reset()`，测试体中动态 `await import('#bot/<site>/<script>')`，通过 `await runtime.drain()` 断言结果。
 - 新增或修改逻辑时，同步补充或更新对应测试。
 
 ## 自动生成文件与工作流约定
@@ -88,3 +88,9 @@ pnpm test       # vitest run（离线单元测试）
 - **Git Commit**：提交信息统一使用**英文**并遵循 Conventional Commits 规范，Scope 遵循 `scripts/lib/scopes.ts` 规则：
     - 核心模块用小写前缀：`api/<name>`、`infra/<name>`、`lib/<name>`、`notify/<name>`、`tasks/<name>`、`wikitext/<name>`。
     - 站点脚本用大写前缀：`MGP/<name>`、`QW/<name>`、`UEW/<name>`、`VJP/<name>`、`ELAINA/<name>`。
+
+## 运行环境与并发
+
+- 默认使用 .node-version 指定的 Node 24（至少 24.11）。MGP、UEW、Manually 和跨站模板同步因 TLS 指纹固定 24.4.1。修改依赖时验证两套运行环境。
+- 工作流默认 contents 只读，写入 bot-state 或自动提交的任务单独声明写权限。机器人检出时禁用凭证持久化，先执行 setup-bot，凭证仅注入 run-bot 或对应脚本步骤。模板同步新增站点时同步调整其凭证。
+- 修改同一状态文件的任务必须共用并发组并排队。updateTaskState 的回调可能因冲突重试，必须基于最新状态重放增删，禁止直接覆盖预先获取的完整快照。

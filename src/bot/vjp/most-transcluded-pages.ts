@@ -1,8 +1,11 @@
 import { keyBy } from 'es-toolkit';
-import { vjpapi as api } from '#api';
-import { logger, pluralize } from '#infra';
+import { createApi } from '#api';
+import { loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
+
+loadEnvironment();
+const api = createApi('vjp');
 
 interface PageInfo {
     title: string;

@@ -11,29 +11,37 @@ on:
           - linkModifier
           - monthly
 
-env:
-  API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  ZH_BOT: ${{ secrets.ZH_BOT }}
-  FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
-  FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-  FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
-  FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
+permissions:
+  contents: read
 
 jobs:
   # 说明: 根据配置文件替换页面中的链接目标
   linkModifier:
     if: |
       github.event.inputs.task == 'linkModifier'
+    concurrency:
+      group: bot-mgp-link-modifier
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/link-modifier.ts
-          node-version: '24.4.1'
 
   # 说明: 向订阅用户发送萌娘百科月报
   monthly:
@@ -47,8 +55,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/monthly.ts
-          node-version: '24.4.1'

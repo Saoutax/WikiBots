@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import config from '#api/config';
+import { readConfig } from '#api/config';
 import { logger } from '#infra';
 import { notifyRun } from '#notify';
 import type * as NotifyModule from '#notify';
@@ -112,8 +112,8 @@ describe('run', () => {
         await run({ api: stub.api, site: 'zh' }, task);
 
         expect(stub.login).toHaveBeenCalledWith(
-            config.zh.accounts.bot?.name,
-            config.zh.accounts.bot?.password,
+            readConfig().zh.accounts.bot?.name,
+            readConfig().zh.accounts.bot?.password,
             undefined,
             { retry: 25, noCache: true },
         );
@@ -152,8 +152,8 @@ describe('run', () => {
         expect(order).toEqual(['zh', 'vjp', 'task']);
         expect(zh.login).toHaveBeenCalledTimes(1);
         expect(vjp.login).toHaveBeenCalledWith(
-            config.vjp.accounts.main?.name,
-            config.vjp.accounts.main?.password,
+            readConfig().vjp.accounts.main?.name,
+            readConfig().vjp.accounts.main?.password,
             undefined,
             { retry: 25, noCache: true },
         );

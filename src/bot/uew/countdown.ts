@@ -1,7 +1,10 @@
-import { uewapi as api } from '#api';
-import { dayjs, logger, pluralize } from '#infra';
+import { createApi } from '#api';
+import { dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
+
+loadEnvironment();
+const api = createApi('uew');
 
 const bot = new BotInstance(api);
 

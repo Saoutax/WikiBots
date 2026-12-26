@@ -1,6 +1,10 @@
-import { elainaapi as api } from '#api';
+import { createApi } from '#api';
+import { loadEnvironment } from '#infra';
 import { run } from '#runner';
 import { CleanSandbox } from '#tasks';
+
+loadEnvironment();
+const api = createApi('elaina');
 
 (async () => {
     await run({ api, site: 'elaina' }, async () => {

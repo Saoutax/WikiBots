@@ -134,13 +134,9 @@ const runtime = vi.hoisted(() => {
     return state;
 });
 
+vi.mock('#infra/env', () => ({ loadEnvironment: () => undefined }));
 vi.mock('#api', () => ({
-    zhapi: runtime.stubs.zh.api,
-    cmapi: runtime.stubs.cm.api,
-    vjpapi: runtime.stubs.vjp.api,
-    uewapi: runtime.stubs.uew.api,
-    qwapi: runtime.stubs.qw.api,
-    elainaapi: runtime.stubs.elaina.api,
+    createApi: (site: keyof typeof runtime.stubs) => runtime.stubs[site].api,
     Login: class {
         login = () => Promise.resolve({ lgusername: 'Bot' });
     },

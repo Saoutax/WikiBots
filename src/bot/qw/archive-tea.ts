@@ -1,8 +1,8 @@
 import { isNotNil, partition } from 'es-toolkit';
 import Parser from 'wikiparser-node';
-import { qwapi as api } from '#api';
+import { createApi } from '#api';
 import qwTemplates from '#config/templates/qw.json';
-import { dayjs, logger, pluralize } from '#infra';
+import { dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 import { archiveDiscussion } from '#tasks';
@@ -13,6 +13,9 @@ import {
     parsedToString,
     parseThread,
 } from '#wikitext';
+
+loadEnvironment();
+const api = createApi('qw');
 
 const bot = new BotInstance(api);
 

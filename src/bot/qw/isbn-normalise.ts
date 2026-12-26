@@ -1,10 +1,21 @@
 import pRetry from 'p-retry';
 import { MediaWikiApiError, WikiSaikouError } from 'wiki-saikou';
-import { qwapi as api } from '#api';
-import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '#infra';
+import { createApi } from '#api';
+import {
+    createRateLimiter,
+    dayjs,
+    getTimeData,
+    loadEnvironment,
+    logger,
+    pluralize,
+    updateTimeData,
+} from '#infra';
 import { BotInstance, collectRecentChanges } from '#lib';
 import { run } from '#runner';
 import { normaliseIsbnInWikitext } from '#wikitext';
+
+loadEnvironment();
+const api = createApi('qw');
 
 const taskName = 'isbnNormaliseQW';
 const bot = new BotInstance(api);

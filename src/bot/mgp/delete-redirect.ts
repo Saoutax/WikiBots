@@ -1,11 +1,12 @@
 import { isEqual, partition } from 'es-toolkit';
 import type { ApiDeleteResponse, ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { cmapi, zhapi } from '#api';
+import { createApi } from '#api';
 import {
     createRateLimiter,
     dayjs,
     getTimeData,
+    loadEnvironment,
     logger,
     pluralize,
     readTaskState,
@@ -14,6 +15,10 @@ import {
 } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
+
+loadEnvironment();
+const cmapi = createApi('cm');
+const zhapi = createApi('zh');
 
 const inUsedRedirectSchema = z.record(z.string(), z.array(z.string()));
 
@@ -111,7 +116,7 @@ const processRecord = async (lestart: string, inUsed: string[]): Promise<void> =
         original = structuredClone(record);
 
     if (inUsed.length > 0) {
-        record[lestart] = inUsed;
+        record[lestart] = [...new Set([...(record[lestart] ?? []), ...inUsed])];
     }
 
     for (const [timestamp, files] of Object.entries(record)) {
@@ -135,17 +140,41 @@ const processRecord = async (lestart: string, inUsed: string[]): Promise<void> =
     }
 
     if (!isEqual(record, original)) {
-        await updateTaskState(
+        const updated = await updateTaskState(
             'deleteRedirect',
             'chore: auto update inUsedRedirect record',
-            currentState => ({
-                ...currentState,
-                inUsedRedirect: record,
-            }),
+            currentState => {
+                // 每次冲突重试都将本次增删应用于最新记录，避免恢复已清理的分组。
+                const latest = inUsedRedirectSchema.parse(currentState.inUsedRedirect ?? {});
+                const merged = { ...latest };
+                for (const key of new Set([...Object.keys(original), ...Object.keys(record)])) {
+                    const before = new Set(original[key]);
+                    const after = new Set(record[key]);
+                    const files = new Set(latest[key]);
+                    for (const file of before) {
+                        if (!after.has(file)) {
+                            files.delete(file);
+                        }
+                    }
+                    for (const file of after) {
+                        if (!before.has(file)) {
+                            files.add(file);
+                        }
+                    }
+                    if (files.size > 0) {
+                        merged[key] = [...files];
+                    } else {
+                        delete merged[key];
+                    }
+                }
+                return isEqual(latest, merged)
+                    ? undefined
+                    : { ...currentState, inUsedRedirect: merged };
+            },
         );
-        logger.success(
-            `Updated deleteRedirect state: tracking ${pluralize(Object.keys(record).length, 'timestamp group')}.`,
-        );
+        if (updated) {
+            logger.success('Updated the tracked redirect records.');
+        }
     }
 };
 

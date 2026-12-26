@@ -1,7 +1,7 @@
 import Parser from 'wikiparser-node';
-import { qwapi as api } from '#api';
+import { createApi } from '#api';
 import qwTemplates from '#config/templates/qw.json';
-import { createRateLimiter, dayjs, type Dayjs, logger, pluralize } from '#infra';
+import { createRateLimiter, dayjs, type Dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance, type PageContent } from '#lib';
 import { run } from '#runner';
 import {
@@ -13,6 +13,9 @@ import {
     sameTitle,
     toSimplified,
 } from '#wikitext';
+
+loadEnvironment();
+const api = createApi('qw');
 
 const bot = new BotInstance(api);
 const limiter = createRateLimiter();

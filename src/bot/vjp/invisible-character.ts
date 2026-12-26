@@ -1,6 +1,10 @@
-import { vjpapi as api } from '#api';
+import { createApi } from '#api';
+import { loadEnvironment } from '#infra';
 import { run } from '#runner';
 import { InvisibleCharacter } from '#tasks';
+
+loadEnvironment();
+const api = createApi('vjp');
 
 (async () => {
     await run(

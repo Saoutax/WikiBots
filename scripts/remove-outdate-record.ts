@@ -1,7 +1,8 @@
-import { logger, pluralize, updateTaskState } from '#infra';
+import { loadEnvironment, logger, pluralize, updateTaskState } from '#infra';
 import { filterOutdatedRecords } from './lib/outdated-records';
 
 (async () => {
+    loadEnvironment();
     const taskName = 'deleteRedirect';
     const updated = await updateTaskState(taskName, 'chore: auto remove outdate record', state => {
         const data = (state.inUsedRedirect ?? {}) as Record<string, string[]>;

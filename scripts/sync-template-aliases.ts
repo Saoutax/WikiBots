@@ -2,28 +2,28 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import process from 'node:process';
 import { format, type FormatConfig } from 'oxfmt';
-import type { MediaWikiApi } from 'wiki-saikou';
-import { cmapi, elainaapi, Login, qwapi, type SiteAccount, uewapi, vjpapi, zhapi } from '#api';
-import { logger, pluralize } from '#infra';
+import { createApi, Login, type SiteAccount } from '#api';
+import { loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { toTemplateTitle } from '#wikitext';
 import oxfmtConfig from '../oxfmt.config';
 import { mergeSiteAliases, templateAliasesSchema } from './lib/template-aliases';
 
+loadEnvironment();
 const TEMPLATES_DIR = resolve(process.cwd(), 'src/config/templates');
 const { ignorePatterns: _ignorePatterns, overrides: _overrides, ...formatConfig } = oxfmtConfig;
 const JSON_FORMAT_CONFIG: FormatConfig = formatConfig;
 
-const SITE_API_MAP: Record<SiteAccount['site'], MediaWikiApi> = {
-    zh: zhapi,
-    cm: cmapi,
-    vjp: vjpapi,
-    uew: uewapi,
-    qw: qwapi,
-    elaina: elainaapi,
-};
-
-const isSite = (value: string): value is SiteAccount['site'] => value in SITE_API_MAP;
+const supportedSites = {
+    zh: true,
+    cm: true,
+    vjp: true,
+    uew: true,
+    qw: true,
+    elaina: true,
+} satisfies Record<SiteAccount['site'], boolean>;
+const isSite = (value: string): value is SiteAccount['site'] =>
+    Object.hasOwn(supportedSites, value);
 
 const parseRequestedSites = (argv: readonly string[]): Set<string> | undefined => {
     const sites = new Set<string>();
@@ -86,7 +86,7 @@ const syncSite = async (site: SiteAccount['site'], filePath: string): Promise<bo
         return false;
     }
 
-    const api = SITE_API_MAP[site];
+    const api = createApi(site);
     logger.start(`[${site}] Syncing redirects for ${pluralize(keys.length, 'template')}...`);
 
     await new Login(api).login({ site, account: 'bot' });

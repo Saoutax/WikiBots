@@ -26,15 +26,8 @@ on:
           - removeExtraPipe
           - templateStyles
 
-env:
-  API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  ZH_BOT: ${{ secrets.ZH_BOT }}
-  CM_BOT: ${{ secrets.CM_BOT }}
-  FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
-  FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-  FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
-  FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
+permissions:
+  contents: read
 
 jobs:
   # 说明: 删除昨日无使用的共享站移动残留重定向
@@ -42,117 +35,241 @@ jobs:
     if: |
       github.event.schedule == '20 1,13 * * *' ||
       github.event.inputs.task == 'deleteRedirect'
+    concurrency:
+      group: bot-state-delete-redirect
+      queue: max
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          CM_BOT: ${{ secrets.CM_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/delete-redirect.ts
-          node-version: '24.4.1'
 
   # 说明: 根据`#疑似外链调用内部文件`为文件添加{{非链入使用}}模板
   markImg:
     if: |
       github.event.schedule == '00 20 * * *' ||
       github.event.inputs.task == 'markImg'
+    concurrency:
+      group: bot-mgp-mark-img
+      queue: max
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          CM_BOT: ${{ secrets.CM_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/mark-img.ts
-          node-version: '24.4.1'
 
   # 说明: 更新被标记{{Highrisk}}的模板使用数量
   highRiskCount:
     if: |
       github.event.schedule == '00 19 * * 3' ||
       github.event.inputs.task == 'highRiskCount'
+    concurrency:
+      group: bot-mgp-high-risk-count
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/high-risk-count.ts
-          node-version: '24.4.1'
 
   # 说明: 删除特定分类下的无使用文件
   deleteUnused:
     if: |
       github.event.schedule == '00 21 * * 5' ||
       github.event.inputs.task == 'deleteUnused'
+    concurrency:
+      group: bot-mgp-delete-unused
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          CM_BOT: ${{ secrets.CM_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/delete-unused.ts
-          node-version: '24.4.1'
 
   # 说明: 更新[萌娘百科:疑似链入消歧义页面的条目](https://mzh.moegirl.org.cn/_?curid=545554)
   disambigLinks:
     if: |
       github.event.schedule == '10 16 * * 5' ||
       github.event.inputs.task == 'disambigLinks'
+    concurrency:
+      group: bot-mgp-disambig-links
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/disambig-links.ts
-          node-version: '24.4.1'
 
   # 说明: 修复{{Navbox}}常见错误排版
   correctNavFormat:
     if: |
       github.event.schedule == '00 18 * * 2' ||
       github.event.inputs.task == 'correctNavFormat'
+    concurrency:
+      group: bot-mgp-correct-nav-format
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/correct-nav-format.ts
-          node-version: '24.4.1'
 
   # 说明: 扫描最近更改，移除多余的管道符
   removeExtraPipe:
     if: |
       github.event.schedule == '00 17 * * *' ||
       github.event.inputs.task == 'removeExtraPipe'
+    concurrency:
+      group: bot-mgp-remove-extra-pipe
+      queue: max
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/remove-extra-pipe.ts
-          node-version: '24.4.1'
 
   # 说明: 为使用模板样式表的模板补充{{TemplateStyles}}标记
   templateStyles:
     if: |
       github.event.schedule == '00 22 * * 6' ||
       github.event.inputs.task == 'templateStyles'
+    concurrency:
+      group: bot-mgp-template-styles
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          ZH_BOT: ${{ secrets.ZH_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/mgp/template-styles.ts
-          node-version: '24.4.1'

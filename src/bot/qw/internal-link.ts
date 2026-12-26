@@ -1,11 +1,14 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
-import { qwapi as api } from '#api';
+import { createApi } from '#api';
 import qwTemplates from '#config/templates/qw.json';
-import { createRateLimiter, logger, pluralize } from '#infra';
+import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 import { findTemplatesByTitle } from '#wikitext';
+
+loadEnvironment();
+const api = createApi('qw');
 
 const bot = new BotInstance(api);
 

@@ -1,7 +1,10 @@
-import { vjpapi as api } from '#api';
-import { dayjs, type Dayjs, logger, pluralize } from '#infra';
+import { createApi } from '#api';
+import { dayjs, type Dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance, collectRecentChanges } from '#lib';
 import { run } from '#runner';
+
+loadEnvironment();
+const api = createApi('vjp');
 
 const bot = new BotInstance(api);
 

@@ -1,9 +1,9 @@
 import type { ApiQueryResponseWithResult, InfoPage } from 'types-mediawiki-response';
 import type { MwApiParams } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
-import { zhapi as api } from '#api';
+import { createApi } from '#api';
 import zhTemplates from '#config/templates/zh.json';
-import { createRateLimiter, logger, pluralize } from '#infra';
+import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance, type PageContent, splitAndJoin } from '#lib';
 import { run } from '#runner';
 import {
@@ -14,6 +14,9 @@ import {
     syncTemplateStylesPage,
 } from '#tasks';
 import { normalizeTitleKey as keyOf } from '#wikitext';
+
+loadEnvironment();
+const api = createApi('zh');
 
 const bot = new BotInstance(api);
 

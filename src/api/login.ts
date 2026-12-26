@@ -1,6 +1,6 @@
 import type { MediaWikiApi } from 'wiki-saikou';
 import { logger } from '#infra';
-import config from './config';
+import { readConfig } from './config';
 import type { SiteAccount } from './types';
 
 const SITE_NAMES: Record<SiteAccount['site'], string> = {
@@ -16,6 +16,7 @@ class Login {
     constructor(private readonly api: MediaWikiApi) {}
 
     login({ site, account }: SiteAccount): ReturnType<MediaWikiApi['login']> {
+        const config = readConfig();
         const sitename = SITE_NAMES[site],
             siteConfig = config[site];
 

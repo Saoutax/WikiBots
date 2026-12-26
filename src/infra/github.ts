@@ -12,8 +12,16 @@ const isUnauthorized = (error: unknown): boolean =>
 
 const createOctokit = (auth?: string): Octokit => new Octokit(auth ? { auth } : {});
 
-const initialToken = getToken();
-const octokit = createOctokit(initialToken);
+let authenticated: { token: string; client: Octokit } | undefined;
+const getClient = (token?: string): Octokit => {
+    if (!token) {
+        return getAnonymousOctokit();
+    }
+    if (authenticated?.token !== token) {
+        authenticated = { token, client: createOctokit(token) };
+    }
+    return authenticated.client;
+};
 let anonymousOctokit: Octokit | undefined;
 
 const getAnonymousOctokit = (): Octokit => {
@@ -58,10 +66,11 @@ const readGHFile = async (
     path: string,
     ref?: string,
 ): Promise<{ content: string; sha: string }> => {
+    const token = getToken();
     try {
-        return await fetchFileContent(octokit, path, ref);
+        return await fetchFileContent(getClient(token), path, ref);
     } catch (error) {
-        if (isUnauthorized(error) && (initialToken !== undefined || getToken() !== undefined)) {
+        if (isUnauthorized(error) && token !== undefined) {
             logger.warn(`GITHUB_TOKEN was rejected while reading "${path}"; retrying anonymously.`);
             try {
                 return await fetchFileContent(getAnonymousOctokit(), path, ref);
@@ -92,7 +101,7 @@ const writeGHFile = async (
     branch?: string,
 ): Promise<void> => {
     try {
-        await octokit.rest.repos.createOrUpdateFileContents({
+        await getClient(getToken()).rest.repos.createOrUpdateFileContents({
             owner,
             repo,
             path,

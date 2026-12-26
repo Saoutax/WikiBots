@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import { z } from 'zod';
 import type { Config } from './types';
 
@@ -19,90 +18,91 @@ const envSchema = z.object({
     MH_MAIN: z.string().default(''),
 });
 
-const env = envSchema.parse(process.env);
+const readConfig = (): Config => {
+    const env = envSchema.parse(process.env);
 
-const config: Config = {
-    useragent: `${env.API_USER_AGENT} (Github Actions; Saoutax-bot) `,
-    zh: {
-        api: 'https://mzh.moegirl.org.cn/api.php',
-        accounts: {
-            bot: {
-                name: '机娘亚衣琴@saoutaxbot',
-                password: env.ZH_BOT,
-            },
-            main: {
-                name: 'SaoMikoto@SaoMikoto',
-                password: env.ZH_MAIN,
-            },
-        },
-    },
-    cm: {
-        api: 'https://commons.moegirl.org.cn/api.php',
-        accounts: {
-            bot: {
-                name: '机娘亚衣琴@saoutaxbot',
-                password: env.CM_BOT,
-            },
-            main: {
-                name: 'SaoMikoto@saomikoto',
-                password: env.CM_MAIN,
+    return {
+        useragent: `${env.API_USER_AGENT} (Github Actions; Saoutax-bot) `,
+        zh: {
+            api: 'https://mzh.moegirl.org.cn/api.php',
+            accounts: {
+                bot: {
+                    name: '机娘亚衣琴@saoutaxbot',
+                    password: env.ZH_BOT,
+                },
+                main: {
+                    name: 'SaoMikoto@SaoMikoto',
+                    password: env.ZH_MAIN,
+                },
             },
         },
-    },
-    vjp: {
-        api: 'https://voca.wiki/api.php',
-        accounts: {
-            bot: {
-                name: 'MisakaNetwork@MisakaNetwork',
-                password: env.VJP_BOT,
-            },
-            main: {
-                name: 'SaoMikoto@saomikoto',
-                password: env.VJP_MAIN,
-            },
-        },
-    },
-    uew: {
-        api: 'https://unitedearth.wiki/api.php',
-        ...(env.UEW_CF !== undefined ? { cf: env.UEW_CF } : {}),
-        accounts: {
-            bot: {
-                name: 'Saoutax-bot@saoutaxbot',
-                password: env.UEW_BOT,
-            },
-            main: {
-                name: 'SaoMikoto@SaoMikoto',
-                password: env.UEW_MAIN,
+        cm: {
+            api: 'https://commons.moegirl.org.cn/api.php',
+            accounts: {
+                bot: {
+                    name: '机娘亚衣琴@saoutaxbot',
+                    password: env.CM_BOT,
+                },
+                main: {
+                    name: 'SaoMikoto@saomikoto',
+                    password: env.CM_MAIN,
+                },
             },
         },
-    },
-    qw: {
-        api: 'https://www.qiuwenbaike.cn/api.php',
-        useragent: `${env.API_USER_AGENT} (Github Actions; Saoutax-bot; Qiuwen/1.1)`,
-        accounts: {
-            bot: {
-                name: 'Saoutax-bot@Saoutax-bot',
-                password: env.QW_BOT,
-            },
-            main: {
-                name: 'SaoMikoto@SaoMikoto',
-                password: env.QW_MAIN,
-            },
-        },
-    },
-    elaina: {
-        api: 'https://elaina.miraheze.org/w/api.php',
-        accounts: {
-            bot: {
-                name: 'MisakaNetwork@MisakaNetwork',
-                password: env.MH_BOT,
-            },
-            main: {
-                name: 'Saoutax@Saoutax',
-                password: env.MH_MAIN,
+        vjp: {
+            api: 'https://voca.wiki/api.php',
+            accounts: {
+                bot: {
+                    name: 'MisakaNetwork@MisakaNetwork',
+                    password: env.VJP_BOT,
+                },
+                main: {
+                    name: 'SaoMikoto@saomikoto',
+                    password: env.VJP_MAIN,
+                },
             },
         },
-    },
+        uew: {
+            api: 'https://unitedearth.wiki/api.php',
+            ...(env.UEW_CF !== undefined ? { cf: env.UEW_CF } : {}),
+            accounts: {
+                bot: {
+                    name: 'Saoutax-bot@saoutaxbot',
+                    password: env.UEW_BOT,
+                },
+                main: {
+                    name: 'SaoMikoto@SaoMikoto',
+                    password: env.UEW_MAIN,
+                },
+            },
+        },
+        qw: {
+            api: 'https://www.qiuwenbaike.cn/api.php',
+            useragent: `${env.API_USER_AGENT} (Github Actions; Saoutax-bot; Qiuwen/1.1)`,
+            accounts: {
+                bot: {
+                    name: 'Saoutax-bot@Saoutax-bot',
+                    password: env.QW_BOT,
+                },
+                main: {
+                    name: 'SaoMikoto@SaoMikoto',
+                    password: env.QW_MAIN,
+                },
+            },
+        },
+        elaina: {
+            api: 'https://elaina.miraheze.org/w/api.php',
+            accounts: {
+                bot: {
+                    name: 'MisakaNetwork@MisakaNetwork',
+                    password: env.MH_BOT,
+                },
+                main: {
+                    name: 'Saoutax@Saoutax',
+                    password: env.MH_MAIN,
+                },
+            },
+        },
+    };
 };
-
-export default config;
+export { readConfig };

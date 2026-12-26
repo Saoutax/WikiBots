@@ -26,14 +26,8 @@ on:
           - fixRedirects
           - nullEdit
 
-env:
-  API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
-  VJP_BOT: ${{ secrets.VJP_BOT }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
-  FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-  FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
-  FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
+permissions:
+  contents: read
 
 jobs:
   # 说明: 清理沙盒
@@ -41,12 +35,25 @@ jobs:
     if: |
       github.event.schedule == '30 20 * * *' ||
       github.event.inputs.task == 'cleanSandbox'
+    concurrency:
+      group: bot-vjp-clean-sandbox
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/clean-sandbox.ts
 
@@ -55,12 +62,28 @@ jobs:
     if: |
       github.event.schedule == '10 17 * * 1' ||
       github.event.inputs.task == 'invisibleCharacter'
+    concurrency:
+      group: bot-vjp-invisible-character
+      queue: max
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/invisible-character.ts
 
@@ -69,12 +92,25 @@ jobs:
     if: |
       github.event.schedule == '30 20 * * *' ||
       github.event.inputs.task == 'activeCount'
+    concurrency:
+      group: bot-vjp-active-count
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/active-count.ts
 
@@ -83,12 +119,25 @@ jobs:
     if: |
       github.event.schedule == '30 19 * * 2' ||
       github.event.inputs.task == 'mostTranscludedPages'
+    concurrency:
+      group: bot-vjp-most-transcluded-pages
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/most-transcluded-pages.ts
 
@@ -97,12 +146,25 @@ jobs:
     if: |
       github.event.schedule == '30 19 * * 2' ||
       github.event.inputs.task == 'editCount'
+    concurrency:
+      group: bot-vjp-edit-count
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/edit-count.ts
 
@@ -111,12 +173,25 @@ jobs:
     if: |
       github.event.schedule == '10 16 * * *' ||
       github.event.inputs.task == 'archiveThread'
+    concurrency:
+      group: bot-vjp-archive-thread
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/archive-thread.ts
 
@@ -125,12 +200,25 @@ jobs:
     if: |
       github.event.schedule == '10 16 * * *' ||
       github.event.inputs.task == 'siteStatistics'
+    concurrency:
+      group: bot-vjp-site-statistics
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/site-statistics.ts
 
@@ -139,12 +227,25 @@ jobs:
     if: |
       github.event.schedule == '30 20 * * *' ||
       github.event.inputs.task == 'doubleRedirects'
+    concurrency:
+      group: bot-vjp-double-redirects
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/double-redirects.ts
 
@@ -153,12 +254,25 @@ jobs:
     if: |
       github.event.schedule == '10 17 * * *' ||
       github.event.inputs.task == 'fixRedirects'
+    concurrency:
+      group: bot-vjp-fix-redirects
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/fix-redirects.ts
 
@@ -167,11 +281,24 @@ jobs:
     if: |
       github.event.schedule == '10 18 * * *' ||
       github.event.inputs.task == 'nullEdit'
+    concurrency:
+      group: bot-vjp-null-edit
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          VJP_BOT: ${{ secrets.VJP_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/vjp/null-edit.ts

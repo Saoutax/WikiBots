@@ -1,5 +1,5 @@
 import { MediaWikiApi } from 'wiki-saikou';
-import config from './config';
+import { readConfig } from './config';
 import { installDryRunInterceptor } from './dry-run-interceptor';
 import type { SiteAccount } from './types';
 
@@ -11,7 +11,8 @@ import type { SiteAccount } from './types';
  * @param site - 站点标识
  * @returns MediaWikiApi 实例
  */
-const createApi = (site: SiteAccount['site']) => {
+const createApi = (site: SiteAccount['site']): MediaWikiApi => {
+    const config = readConfig();
     const { api, cf, useragent } = config[site];
     const instance = new MediaWikiApi({
         baseURL: api,
@@ -25,11 +26,4 @@ const createApi = (site: SiteAccount['site']) => {
     return installDryRunInterceptor(instance);
 };
 
-const zhapi = createApi('zh'),
-    cmapi = createApi('cm'),
-    vjpapi = createApi('vjp'),
-    uewapi = createApi('uew'),
-    qwapi = createApi('qw'),
-    elainaapi = createApi('elaina');
-
-export { cmapi, zhapi, vjpapi, uewapi, qwapi, elainaapi };
+export { createApi };

@@ -4,11 +4,14 @@ import type {
     ApiProtectResponse,
     ApiQueryResponseWithResult,
 } from 'types-mediawiki-response';
-import { uewapi as api } from '#api';
-import { dayjs, isDryRun, logger, pluralize } from '#infra';
+import { createApi } from '#api';
+import { dayjs, isDryRun, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 import { parsedToString, parseThread } from '#wikitext';
+
+loadEnvironment();
+const api = createApi('uew');
 
 const bot = new BotInstance(api);
 

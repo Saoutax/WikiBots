@@ -11,6 +11,7 @@ permissions:
   contents: read
 
 jobs:
+  # 说明: 校验默认环境下的代码质量和离线测试
   lint-and-typecheck:
     name: Lint test
     runs-on: ubuntu-latest
@@ -29,3 +30,15 @@ jobs:
         run: pnpm run typecheck
       - name: Run Unit Tests
         run: pnpm test
+
+  # 说明: 验证 TLS 指纹限定环境下的离线测试
+  tls-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
+      - run: pnpm test

@@ -1,9 +1,12 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { vjpapi as api } from '#api';
-import { dayjs, logger } from '#infra';
+import { createApi } from '#api';
+import { dayjs, loadEnvironment, logger } from '#infra';
 import { BotInstance, collectRecentChanges } from '#lib';
 import { run } from '#runner';
+
+loadEnvironment();
+const api = createApi('vjp');
 
 const statisticsSchema = z
     .object({

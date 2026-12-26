@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import config from '#api/config';
+import { readConfig } from '#api/config';
 import { Login } from '#api/login';
 import { logger } from '#infra';
 import { createApiStub } from '../helpers/api';
 
-const zhBot = config.zh.accounts.bot;
+const zhBot = readConfig().zh.accounts.bot;
 
 describe('Login', () => {
     afterEach(() => {

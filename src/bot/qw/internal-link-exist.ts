@@ -1,12 +1,15 @@
 import pRetry from 'p-retry';
 import { MediaWikiApiError } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
-import { qwapi as api } from '#api';
+import { createApi } from '#api';
 import { names } from '#config/Internal_link_helper.json';
-import { createRateLimiter, logger, pluralize } from '#infra';
+import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance, type PageContent } from '#lib';
 import { run } from '#runner';
 import { findTemplates } from '#wikitext';
+
+loadEnvironment();
+const api = createApi('qw');
 
 const CATEGORY = 'Category:有蓝链却未移除内部链接助手模板的页面';
 const SUMMARY_REPLACE = '[Bot] 移除已有蓝链的内部链接助手模板';

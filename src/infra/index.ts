@@ -1,3 +1,4 @@
+export { loadEnvironment } from './env';
 export {
     getDryRunLimit,
     getDryRunSummary,

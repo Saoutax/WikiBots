@@ -104,3 +104,24 @@ it.each([{}, { globalusage: [{ wiki: 'zh' }] }])(
         expect(runtime.taskStateUpdates).toEqual([]);
     },
 );
+
+it('并发清理后不恢复旧分组，保留同组新增文件和最新水位线', async () => {
+    runtime.taskStates.deleteRedirect = { inUsedRedirect: { old: ['File:A'], recent: ['File:B'] } };
+    stub.post
+        .mockResolvedValueOnce({ data: { query: logs() } })
+        .mockImplementationOnce(() => {
+            runtime.taskStates.deleteRedirect = {
+                time: 'new',
+                inUsedRedirect: { recent: ['File:B', 'File:C'] },
+            };
+            return Promise.resolve(pages({ title: 'File:A', globalusage: [{ wiki: 'zh' }] }));
+        })
+        .mockResolvedValueOnce(pages({ title: 'File:B', ns: 6, globalusage: [] }))
+        .mockResolvedValueOnce(pages({ title: 'File:B', ns: 6, globalusage: [] }));
+    await import('#bot/mgp/delete-redirect');
+    expect((await runtime.drain()).errors).toEqual([]);
+    expect(runtime.taskStates.deleteRedirect).toEqual({
+        time: 'new',
+        inUsedRedirect: { recent: ['File:C'] },
+    });
+});

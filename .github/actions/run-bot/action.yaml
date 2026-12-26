@@ -1,19 +1,14 @@
 name: 'Run Bot'
-description: 'Install dependencies and run a bot script'
+description: 'Run a bot script'
 inputs:
   script:
     description: 'Path to the bot script to execute'
     required: true
-  node-version:
-    description: 'Node.js version'
-    default: '22.x'
 runs:
   using: 'composite'
   steps:
-    - name: Setup Bot
-      uses: ./.github/actions/setup-bot
-      with:
-        node-version: ${{ inputs.node-version }}
     - name: Run Script
-      run: npx tsx "${{ inputs.script }}"
+      env:
+        BOT_SCRIPT: ${{ inputs.script }}
+      run: pnpm exec tsx "$BOT_SCRIPT"
       shell: bash

@@ -18,15 +18,8 @@ on:
           - countdown
           - archiveThread
 
-env:
-  API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
-  UEW_CF: ${{ secrets.UEW_CF }}
-  UEW_BOT: ${{ secrets.UEW_BOT }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
-  FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-  FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
-  FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
+permissions:
+  contents: read
 
 jobs:
   # 说明: 清理沙盒
@@ -34,57 +27,120 @@ jobs:
     if: |
       github.event.schedule == '30 20 * * *' ||
       github.event.inputs.task == 'cleanSandbox'
+    concurrency:
+      group: bot-uew-clean-sandbox
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          UEW_CF: ${{ secrets.UEW_CF }}
+          UEW_BOT: ${{ secrets.UEW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/uew/clean-sandbox.ts
-          node-version: '24.4.1'
 
   # 说明: 移除不可见字符
   invisibleCharacter:
     if: |
       github.event.schedule == '30 16 * * 2' ||
       github.event.inputs.task == 'invisibleCharacter'
+    concurrency:
+      group: bot-uew-invisible-character
+      queue: max
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          UEW_CF: ${{ secrets.UEW_CF }}
+          UEW_BOT: ${{ secrets.UEW_BOT }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/uew/invisible-character.ts
-          node-version: '24.4.1'
 
   # 说明: 更新上映倒计时
   countdown:
     if: |
       github.event.schedule == '30 16 * * *' ||
       github.event.inputs.task == 'countdown'
+    concurrency:
+      group: bot-uew-countdown
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          UEW_CF: ${{ secrets.UEW_CF }}
+          UEW_BOT: ${{ secrets.UEW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/uew/countdown.ts
-          node-version: '24.4.1'
 
   # 说明: 每月 1 号存档会议大厅超过 5 天无回复的讨论串
   archiveThread:
     if: |
       github.event.schedule == '10 16 * * *' ||
       github.event.inputs.task == 'archiveThread'
+    concurrency:
+      group: bot-uew-archive-thread
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bot
+        with:
+          node-version: '24.4.1'
       - name: Run Bot
         uses: ./.github/actions/run-bot
+        env:
+          API_USER_AGENT: ${{ secrets.API_USER_AGENT }}
+          UEW_CF: ${{ secrets.UEW_CF }}
+          UEW_BOT: ${{ secrets.UEW_BOT }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECEIVE_ID: ${{ secrets.FEISHU_RECEIVE_ID }}
+          FEISHU_RECEIVE_ID_TYPE: ${{ secrets.FEISHU_RECEIVE_ID_TYPE }}
         with:
           script: src/bot/uew/archive-thread.ts
-          node-version: '24.4.1'
