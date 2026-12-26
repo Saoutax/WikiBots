@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractChineseDate } from '@/wikitext/extract-chinese-date';
+import { extractChineseDate } from '#wikitext';
 
 describe('extractChineseDate', () => {
     it('从句子中提取第一处中文日期', () => {

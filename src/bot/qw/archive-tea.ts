@@ -1,18 +1,18 @@
 import { isNotNil, partition } from 'es-toolkit';
 import Parser from 'wikiparser-node';
-import { qwapi as api } from '@/api';
-import qwTemplates from '@/config/templates/qw.json';
-import { dayjs, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
-import { archiveDiscussion } from '@/tasks';
+import { qwapi as api } from '#api';
+import qwTemplates from '#config/templates/qw.json';
+import { dayjs, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
+import { archiveDiscussion } from '#tasks';
 import {
     findTemplatesByTitle,
     getLatestTimestamp,
     normalizeTemplateName,
     parsedToString,
     parseThread,
-} from '@/wikitext';
+} from '#wikitext';
 
 const bot = new BotInstance(api);
 

@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
-import { logger } from '@/infra/logger';
 import {
     getTimeData,
+    logger,
     readTaskState,
     stateBranch,
     updateTaskState,
     updateTimeData,
-} from '@/infra/state';
+} from '#infra';
 
 const mocks = vi.hoisted(() => {
     const getContent = vi.fn<(...args: unknown[]) => Promise<unknown>>();

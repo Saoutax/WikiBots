@@ -1,7 +1,7 @@
 import { isEqual, partition } from 'es-toolkit';
 import type { ApiDeleteResponse, ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { cmapi, zhapi } from '@/api';
+import { cmapi, zhapi } from '#api';
 import {
     createRateLimiter,
     dayjs,
@@ -11,9 +11,9 @@ import {
     readTaskState,
     updateTaskState,
     updateTimeData,
-} from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+} from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 const inUsedRedirectSchema = z.record(z.string(), z.array(z.string()));
 

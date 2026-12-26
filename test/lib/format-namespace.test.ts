@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatNamespace } from '@/lib/format-namespace';
+import { formatNamespace } from '#lib/format-namespace';
 
 describe('formatNamespace', () => {
     it('空数组返回 *', () => {

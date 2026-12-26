@@ -1,10 +1,10 @@
 import { difference } from 'es-toolkit';
 import type { ApiDeleteResponse } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { cmapi, zhapi } from '@/api';
-import { createRateLimiter, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+import { cmapi, zhapi } from '#api';
+import { createRateLimiter, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 const configSchema = z.object({
     categories: z.array(z.string()),

@@ -1,7 +1,7 @@
-import { uewapi as api } from '@/api';
-import { dayjs, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+import { uewapi as api } from '#api';
+import { dayjs, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 const bot = new BotInstance(api);
 

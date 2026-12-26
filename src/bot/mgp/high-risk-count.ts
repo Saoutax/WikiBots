@@ -1,9 +1,9 @@
 import pMap from 'p-map';
 import Parser from 'wikiparser-node';
-import { zhapi as api } from '@/api';
-import { createRateLimiter, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+import { zhapi as api } from '#api';
+import { createRateLimiter, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 const bot = new BotInstance(api);
 

@@ -1,7 +1,7 @@
-import { qwapi as api } from '@/api';
-import { createRateLimiter, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+import { qwapi as api } from '#api';
+import { createRateLimiter, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 const bot = new BotInstance(api);
 

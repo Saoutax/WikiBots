@@ -1,7 +1,7 @@
 import { isEqual } from 'es-toolkit';
 import Parser from 'wikiparser-node';
-import zhTemplates from '@/config/templates/zh.json';
-import { findTemplates, normalizeTitleKey } from '@/wikitext';
+import zhTemplates from '#config/templates/zh.json';
+import { findTemplates, normalizeTitleKey } from '#wikitext';
 
 type AstNode = ReturnType<typeof Parser.parse>;
 

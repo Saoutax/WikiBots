@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayjs } from '@/infra/time';
+import { dayjs } from '#infra';
 import { filterOutdatedRecords } from '../../scripts/lib/outdated-records';
 
 /** Fixed reference time so the tests never depend on the clock. */

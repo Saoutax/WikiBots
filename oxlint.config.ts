@@ -3,17 +3,20 @@ import { defineConfig } from 'oxlint';
 
 const DAYJS_PATH_RULE = {
     name: 'dayjs',
-    message: 'Import dayjs or Dayjs from @/infra instead.',
+    message: 'Import dayjs or Dayjs from #infra instead.',
 };
 
 const CONSOLA_PATH_RULE = {
     name: 'consola',
-    message: 'Import logger from @/infra instead.',
+    message: 'Import logger from #infra instead.',
 };
 
+const BOT_IMPORTS = ['#bot', '#bot/**'];
+const BASE_LAYER_RESTRICTIONS = ['#lib', '#tasks', '#notify', '#runner', ...BOT_IMPORTS];
+
 const INTERNAL_SUBPATHS_PATTERN = {
-    group: ['@/api/*', '@/infra/*', '@/lib/*', '@/notify/*', '@/tasks/*', '@/wikitext/*'],
-    message: 'Import from the module index (e.g. @/infra, @/lib) instead of internal subpaths.',
+    group: ['#api/**', '#infra/**', '#lib/**', '#notify/**', '#tasks/**', '#wikitext/**'],
+    message: 'Import from the module index (e.g. #infra, #lib) instead of internal subpaths.',
 };
 
 interface RestrictedImportsOptions {
@@ -84,14 +87,7 @@ export default defineConfig({
             files: ['src/api/**/*.ts', 'src/wikitext/**/*.ts', 'src/infra/**/*.ts'],
             rules: {
                 'no-restricted-imports': createRestrictedImports({
-                    forbiddenLayers: [
-                        '@/lib',
-                        '@/tasks',
-                        '@/notify',
-                        '@/runner',
-                        '@/bot',
-                        '@/bot/*',
-                    ],
+                    forbiddenLayers: BASE_LAYER_RESTRICTIONS,
                 }),
             },
         },
@@ -100,14 +96,7 @@ export default defineConfig({
             rules: {
                 'no-restricted-imports': createRestrictedImports({
                     allowDayjs: true,
-                    forbiddenLayers: [
-                        '@/lib',
-                        '@/tasks',
-                        '@/notify',
-                        '@/runner',
-                        '@/bot',
-                        '@/bot/*',
-                    ],
+                    forbiddenLayers: BASE_LAYER_RESTRICTIONS,
                 }),
             },
         },
@@ -116,14 +105,7 @@ export default defineConfig({
             rules: {
                 'no-restricted-imports': createRestrictedImports({
                     allowConsola: true,
-                    forbiddenLayers: [
-                        '@/lib',
-                        '@/tasks',
-                        '@/notify',
-                        '@/runner',
-                        '@/bot',
-                        '@/bot/*',
-                    ],
+                    forbiddenLayers: BASE_LAYER_RESTRICTIONS,
                 }),
             },
         },
@@ -131,7 +113,7 @@ export default defineConfig({
             files: ['src/lib/**/*.ts'],
             rules: {
                 'no-restricted-imports': createRestrictedImports({
-                    forbiddenLayers: ['@/tasks', '@/notify', '@/runner', '@/bot', '@/bot/*'],
+                    forbiddenLayers: ['#tasks', '#notify', '#runner', ...BOT_IMPORTS],
                 }),
             },
         },
@@ -139,7 +121,7 @@ export default defineConfig({
             files: ['src/notify/**/*.ts'],
             rules: {
                 'no-restricted-imports': createRestrictedImports({
-                    forbiddenLayers: ['@/lib', '@/tasks', '@/runner', '@/bot', '@/bot/*'],
+                    forbiddenLayers: ['#lib', '#tasks', '#runner', ...BOT_IMPORTS],
                 }),
             },
         },
@@ -147,7 +129,7 @@ export default defineConfig({
             files: ['src/tasks/**/*.ts', 'src/runner.ts'],
             rules: {
                 'no-restricted-imports': createRestrictedImports({
-                    forbiddenLayers: ['@/bot', '@/bot/*'],
+                    forbiddenLayers: BOT_IMPORTS,
                 }),
             },
         },

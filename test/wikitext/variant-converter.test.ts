@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { variantConverter } from '@/wikitext/variant-converter';
+import { variantConverter } from '#wikitext';
 
 describe('variantConverter', () => {
     it('返回简繁变体且保持顺序与去重', () => {

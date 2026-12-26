@@ -2,7 +2,7 @@ import { glob, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { applyEdits, findNodeAtLocation, getNodeValue, modify, parseTree } from 'jsonc-parser';
-import { logger } from '@/infra';
+import { logger } from '#infra';
 import { isSourceFile, resolvePrefix, scopesChanged } from './lib/scopes';
 
 /** Path relative to the repository root. */

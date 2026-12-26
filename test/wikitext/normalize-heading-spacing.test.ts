@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeHeadingSpacing } from '@/wikitext/normalize-heading-spacing';
+import { normalizeHeadingSpacing } from '#wikitext';
 
 describe('normalizeHeadingSpacing', () => {
     it('仅修复二级标题前的间距，保留三级标题和标题后的空行', () => {

@@ -114,7 +114,7 @@ it('首行有 Find sources 模板时使用模板中的标题', async () => {
     routeQueries(stub, `${entry}\n`);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/archive-notability');
+    await import('#bot/qw/archive-notability');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -130,7 +130,7 @@ it('没有 Find sources 模板时取首个非用户/用户讨论命名空间的�
     routeQueries(stub, `${entry}\n`);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/archive-notability');
+    await import('#bot/qw/archive-notability');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -148,7 +148,7 @@ it('仅链接到用户页时回退到第一个链接', async () => {
     routeQueries(stub, `${entry}\n`);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/archive-notability');
+    await import('#bot/qw/archive-notability');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -165,7 +165,7 @@ it('存档页已存在时追加条目，无法解析目标的条目保留在讨�
     routeQueries(stub, `${entry}\n${kept}\n`, true);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/archive-notability');
+    await import('#bot/qw/archive-notability');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MwApiParams } from 'wiki-saikou';
-import { PageOps } from '@/lib/page';
+import { PageOps } from '#lib/page';
 import { createApiStub } from '../helpers/api';
 
 describe('PageOps', () => {

@@ -193,7 +193,7 @@ afterEach(() => {
 it('同步标记与样式页注释，跳过一致的裸标记与人工注释', async () => {
     const stub = configureStub();
 
-    await import('@/bot/mgp/template-styles');
+    await import('#bot/mgp/template-styles');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

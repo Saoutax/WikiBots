@@ -1,5 +1,5 @@
 import { GitPluginError } from 'simple-git';
-import { pluralize } from '@/infra';
+import { pluralize } from '#infra';
 
 /** 远程同步检查所需的最小 Git 客户端接口（兼容 SimpleGit）。 */
 export interface RemoteSyncGitClient {

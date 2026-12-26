@@ -26,7 +26,7 @@ it('剔除消歧义页互链并按首字母区间分组输出报告', async () =
     });
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/mgp/disambig-links');
+    await import('#bot/mgp/disambig-links');
     expect((await runtime.drain()).errors).toEqual([]);
 
     expect(postWithToken).toHaveBeenCalledTimes(1);

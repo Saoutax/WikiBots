@@ -1,7 +1,7 @@
 import { hostname } from 'node:os';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { logger } from '@/infra/logger';
-import { notifyRun, readFeishuConfig, redact } from '@/notify/feishu';
+import { logger } from '#infra';
+import { notifyRun, readFeishuConfig, redact } from '#notify';
 
 const baseEnv: NodeJS.ProcessEnv = {
     GITHUB_ACTIONS: 'true',

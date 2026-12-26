@@ -1,8 +1,8 @@
 import { keyBy } from 'es-toolkit';
-import { vjpapi as api } from '@/api';
-import { logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+import { vjpapi as api } from '#api';
+import { logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 interface PageInfo {
     title: string;

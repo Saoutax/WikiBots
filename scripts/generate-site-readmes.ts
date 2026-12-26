@@ -2,7 +2,7 @@ import { access, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { format, type FormatConfig } from 'oxfmt';
-import { logger, pluralize } from '@/infra';
+import { logger, pluralize } from '#infra';
 import oxfmtConfig from '../oxfmt.config';
 import { buildSiteReadmes, type WorkflowFile } from './lib/readmes';
 

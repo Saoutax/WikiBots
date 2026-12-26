@@ -80,7 +80,7 @@ it('分页查询 embeddedin，并把内部链接助手模板改写为内链', as
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/internal-link');
+    await import('#bot/qw/internal-link');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -153,7 +153,7 @@ it('页面没有内部链接助手模板时不编辑', async () => {
         return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
-    await import('@/bot/qw/internal-link');
+    await import('#bot/qw/internal-link');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

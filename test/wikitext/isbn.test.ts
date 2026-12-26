@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normaliseIsbnInWikitext } from '@/wikitext';
+import { normaliseIsbnInWikitext } from '#wikitext';
 
 describe('normaliseIsbnInWikitext', () => {
     it('规范化 {{ISBN}}、{{Isbn}}、{{ISBN2}}、{{ISBNT}} 的 1~9 位置参数并保持原位数', () => {

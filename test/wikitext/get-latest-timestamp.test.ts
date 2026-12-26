@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getLatestTimestamp } from '@/wikitext/get-latest-timestamp';
+import { getLatestTimestamp } from '#wikitext';
 
 describe('getLatestTimestamp', () => {
     it.each([

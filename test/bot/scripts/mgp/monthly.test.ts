@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
 const runMonthly = async () => {
-    await import('@/bot/mgp/monthly');
+    await import('#bot/mgp/monthly');
     return runtime.drain();
 };
 

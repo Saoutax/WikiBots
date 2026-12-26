@@ -1,6 +1,6 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import type { MediaWikiApi, MwApiParams } from 'wiki-saikou';
-import { isDryRun, printDryRunDiff, printDryRunHeader, recordDryRunAction } from '@/infra';
+import { isDryRun, printDryRunDiff, printDryRunHeader, recordDryRunAction } from '#infra';
 
 const WRITE_ACTIONS = new Set([
     'edit',

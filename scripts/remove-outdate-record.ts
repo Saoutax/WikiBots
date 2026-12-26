@@ -1,4 +1,4 @@
-import { logger, pluralize, updateTaskState } from '@/infra';
+import { logger, pluralize, updateTaskState } from '#infra';
 import { filterOutdatedRecords } from './lib/outdated-records';
 
 (async () => {

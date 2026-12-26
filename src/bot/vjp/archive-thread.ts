@@ -1,9 +1,9 @@
 import Parser from 'wikiparser-node';
-import { vjpapi as api } from '@/api';
-import { dayjs, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
-import { normalizeTemplateName, parsedToString, parseThread } from '@/wikitext';
+import { vjpapi as api } from '#api';
+import { dayjs, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
+import { normalizeTemplateName, parsedToString, parseThread } from '#wikitext';
 
 const bot = new BotInstance(api);
 

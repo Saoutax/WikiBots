@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readGHFile, writeGHFile } from '@/infra/github';
-import { logger } from '@/infra/logger';
+import { logger, readGHFile, writeGHFile } from '#infra';
 
 const mocks = vi.hoisted(() => {
     const getContent = vi.fn<(...args: unknown[]) => Promise<unknown>>();

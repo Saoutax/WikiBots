@@ -1,6 +1,6 @@
 import type { ApiQueryResponseWithResult, InfoPage, QueryPage } from 'types-mediawiki-response';
-import { createRateLimiter, dayjs, logger, pluralize } from '@/infra';
-import { BaseApi, BotInstance } from '@/lib';
+import { createRateLimiter, dayjs, logger, pluralize } from '#infra';
+import { BaseApi, BotInstance } from '#lib';
 
 interface PageMap {
     [title: string]: {

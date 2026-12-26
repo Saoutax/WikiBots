@@ -34,7 +34,7 @@ it('使用 keyBy 映射页面保护信息并仅统计引用量大于 100 的页�
     });
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/vjp/most-transcluded-pages');
+    await import('#bot/vjp/most-transcluded-pages');
     expect((await runtime.drain()).errors).toEqual([]);
 
     expect(postWithToken).toHaveBeenCalledTimes(1);

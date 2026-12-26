@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { startLogCapture, tailLog } from '@/infra/log-capture';
-import { logger } from '@/infra/logger';
+import { logger, startLogCapture, tailLog } from '#infra';
 
 describe('startLogCapture', () => {
     afterEach(() => {

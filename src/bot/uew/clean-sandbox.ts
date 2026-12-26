@@ -1,6 +1,6 @@
-import { uewapi as api } from '@/api';
-import { run } from '@/runner';
-import { CleanSandbox } from '@/tasks';
+import { uewapi as api } from '#api';
+import { run } from '#runner';
+import { CleanSandbox } from '#tasks';
 
 (async () => {
     await run({ api, site: 'uew' }, async () => {

@@ -1,9 +1,9 @@
 import Parser from 'wikiparser-node';
 import { z } from 'zod';
-import { zhapi as api } from '@/api';
-import { createRateLimiter, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+import { zhapi as api } from '#api';
+import { createRateLimiter, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 const configSchema = z.object({
     from: z.string(),

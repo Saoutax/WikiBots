@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsedToString, parseThread } from '@/wikitext/parse-thread';
+import { parsedToString, parseThread } from '#wikitext';
 
 const multiLevelText = [
     '== 甲 ==',

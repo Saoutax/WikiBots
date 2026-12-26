@@ -4,10 +4,10 @@ import pMap from 'p-map';
 import type { ApiQueryContinue, ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
 import { z } from 'zod';
-import { cmapi, zhapi } from '@/api';
-import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
-import { BotInstance, collectRecentChanges } from '@/lib';
-import { run } from '@/runner';
+import { cmapi, zhapi } from '#api';
+import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '#infra';
+import { BotInstance, collectRecentChanges } from '#lib';
+import { run } from '#runner';
 
 const configSchema = z.object({
     excludeCategory: z.array(z.string()),

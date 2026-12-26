@@ -1,12 +1,12 @@
 import pRetry from 'p-retry';
 import { MediaWikiApiError, WikiSaikouError } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
-import { qwapi as api } from '@/api';
-import qwTemplates from '@/config/templates/qw.json';
-import { createRateLimiter, logger, pluralize } from '@/infra';
-import { BotInstance, type PageContent } from '@/lib';
-import { run } from '@/runner';
-import { findTemplatesByTitle } from '@/wikitext';
+import { qwapi as api } from '#api';
+import qwTemplates from '#config/templates/qw.json';
+import { createRateLimiter, logger, pluralize } from '#infra';
+import { BotInstance, type PageContent } from '#lib';
+import { run } from '#runner';
+import { findTemplatesByTitle } from '#wikitext';
 
 const CATEGORY = 'Category:含有空的问题条目模板的条目';
 const SUMMARY = '[Bot] 移除空的问题条目模板';

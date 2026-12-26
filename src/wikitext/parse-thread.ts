@@ -1,5 +1,5 @@
 import Parser from 'wikiparser-node';
-import type { Dayjs } from '@/infra';
+import type { Dayjs } from '#infra';
 import { getLatestTimestamp } from './get-latest-timestamp';
 
 interface ParsedThread {

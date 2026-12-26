@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MediaWikiApiError } from 'wiki-saikou';
-import { logger } from '@/infra/logger';
-import { EditOps } from '@/lib/edit';
+import { logger } from '#infra';
+import { EditOps } from '#lib/edit';
 import { createApiStub } from '../helpers/api';
 
 const bodyOf = (postWithToken: ReturnType<typeof createApiStub>['postWithToken']) =>

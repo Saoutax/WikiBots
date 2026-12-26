@@ -3,10 +3,10 @@ import { basename, join, resolve } from 'node:path';
 import process from 'node:process';
 import { format, type FormatConfig } from 'oxfmt';
 import type { MediaWikiApi } from 'wiki-saikou';
-import { cmapi, elainaapi, Login, qwapi, type SiteAccount, uewapi, vjpapi, zhapi } from '@/api';
-import { logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { toTemplateTitle } from '@/wikitext';
+import { cmapi, elainaapi, Login, qwapi, type SiteAccount, uewapi, vjpapi, zhapi } from '#api';
+import { logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { toTemplateTitle } from '#wikitext';
 import oxfmtConfig from '../oxfmt.config';
 import { mergeSiteAliases, templateAliasesSchema } from './lib/template-aliases';
 

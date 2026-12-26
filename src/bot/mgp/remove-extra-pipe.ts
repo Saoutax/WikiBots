@@ -1,8 +1,8 @@
 import { createTidier } from 'wikitidy';
-import { zhapi as api } from '@/api';
-import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
-import { BotInstance, collectRecentChanges } from '@/lib';
-import { run } from '@/runner';
+import { zhapi as api } from '#api';
+import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '#infra';
+import { BotInstance, collectRecentChanges } from '#lib';
+import { run } from '#runner';
 
 const bot = new BotInstance(api);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { collectRecentChanges } from '@/lib/recent-changes';
+import { collectRecentChanges } from '#lib/recent-changes';
 import { type ApiStub, createApiStub } from '../helpers/api';
 
 interface Change {

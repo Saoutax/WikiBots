@@ -2,10 +2,10 @@ import { uniq } from 'es-toolkit';
 import type { ApiEditResponse } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
 import { z } from 'zod';
-import { zhapi as api } from '@/api';
-import { createRateLimiter, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+import { zhapi as api } from '#api';
+import { createRateLimiter, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 const configSchema = z.object({
     target: z.string().trim().min(1, 'Missing monthly target.'),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QueryOps } from '@/lib/query';
+import { QueryOps } from '#lib/query';
 import { createApiStub } from '../helpers/api';
 
 interface MWPage {

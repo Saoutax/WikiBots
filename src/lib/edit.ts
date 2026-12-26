@@ -2,7 +2,7 @@ import { isPlainObject } from 'es-toolkit';
 import type { ApiEditResponse } from 'types-mediawiki-response';
 import { type FexiosFinalContext, MediaWikiApiError, type MwApiParams } from 'wiki-saikou';
 import { z } from 'zod';
-import { logger } from '@/infra';
+import { logger } from '#infra';
 import { BaseApi } from './base';
 
 /** 编辑目标：标题与页面 ID 二选一 */

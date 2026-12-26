@@ -1,5 +1,5 @@
 import type { MediaWikiApi } from 'wiki-saikou';
-import { logger } from '@/infra';
+import { logger } from '#infra';
 import config from './config';
 import type { SiteAccount } from './types';
 

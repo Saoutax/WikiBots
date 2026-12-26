@@ -100,7 +100,7 @@ it('归档目标文件已不存在的条目，保留仍存在与无文件链接�
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/archive-file-csd');
+    await import('#bot/qw/archive-file-csd');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -139,7 +139,7 @@ it('存档页已存在时追加内容', async () => {
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/archive-file-csd');
+    await import('#bot/qw/archive-file-csd');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -171,7 +171,7 @@ it('没有需要存档的条目时不编辑', async () => {
         [ARCHIVE_TITLE]: { missing: true },
     });
 
-    await import('@/bot/qw/archive-file-csd');
+    await import('#bot/qw/archive-file-csd');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

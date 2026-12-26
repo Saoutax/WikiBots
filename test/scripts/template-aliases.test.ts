@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import Parser from 'wikiparser-node';
-import { findTemplatesByTitle, toTemplateTitle } from '@/wikitext';
+import { findTemplatesByTitle, toTemplateTitle } from '#wikitext';
 import {
     buildAliasList,
     mergeSiteAliases,

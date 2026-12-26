@@ -1,10 +1,10 @@
 import Parser from 'wikiparser-node';
-import { qwapi as api } from '@/api';
-import qwTemplates from '@/config/templates/qw.json';
-import { dayjs } from '@/infra';
-import { run } from '@/runner';
-import { archiveList } from '@/tasks';
-import { findTemplates } from '@/wikitext';
+import { qwapi as api } from '#api';
+import qwTemplates from '#config/templates/qw.json';
+import { dayjs } from '#infra';
+import { run } from '#runner';
+import { archiveList } from '#tasks';
+import { findTemplates } from '#wikitext';
 
 const TARGET = 'Qiuwen_talk:存废讨论/关注度提报';
 

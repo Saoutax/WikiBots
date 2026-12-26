@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseListEntries, removeListEntries } from '@/tasks/archive-list';
+import { parseListEntries, removeListEntries } from '#tasks/archive-list';
 
 describe('parseListEntries', () => {
     it('顶级列表行与其缩进回复归为一条提报', () => {

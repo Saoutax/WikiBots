@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MwApiParams } from 'wiki-saikou';
-import { PageOps } from '@/lib/page';
+import { PageOps } from '#lib/page';
 import { createApiStub, type MockFn } from '../helpers/api';
 
 const titlesOf = (post: MockFn) => post.mock.calls.map(call => (call[0] as MwApiParams).titles);

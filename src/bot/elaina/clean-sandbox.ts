@@ -1,6 +1,6 @@
-import { elainaapi as api } from '@/api';
-import { run } from '@/runner';
-import { CleanSandbox } from '@/tasks';
+import { elainaapi as api } from '#api';
+import { run } from '#runner';
+import { CleanSandbox } from '#tasks';
 
 (async () => {
     await run({ api, site: 'elaina' }, async () => {

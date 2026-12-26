@@ -35,7 +35,7 @@ it('合并去重分类页与指定页后执行零编辑', async () => {
     });
     postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/vjp/null-edit');
+    await import('#bot/vjp/null-edit');
     expect((await runtime.drain()).errors).toEqual([]);
 
     expect(postWithToken).toHaveBeenCalledTimes(2);

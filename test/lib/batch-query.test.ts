@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MwApiParams } from 'wiki-saikou';
-import { QueryOps } from '@/lib/query';
+import { QueryOps } from '#lib/query';
 import { createApiStub, type MockFn } from '../helpers/api';
 
 interface MWPage {

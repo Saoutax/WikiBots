@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stripInvisible } from '@/wikitext/invisible-character';
+import { stripInvisible } from '#wikitext';
 
 describe('stripInvisible', () => {
     describe('页首 BOM', () => {

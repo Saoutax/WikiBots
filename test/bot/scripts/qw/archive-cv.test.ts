@@ -129,7 +129,7 @@ afterEach(() => {
 it('归档整个到期日期区块并从讨论页删除该区块', async () => {
     const stub = configureStub({ content: CONTENT });
 
-    await import('@/bot/qw/archive-cv');
+    await import('#bot/qw/archive-cv');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -170,7 +170,7 @@ it('归档整个到期日期区块并从讨论页删除该区块', async () => {
 it('同一区块只有部分条目到期时，只归档到期条目并保留其余条目', async () => {
     const stub = configureStub({ content: CONTENT, existing: ['Page B'] });
 
-    await import('@/bot/qw/archive-cv');
+    await import('#bot/qw/archive-cv');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -198,7 +198,7 @@ it('同一区块只有部分条目到期时，只归档到期条目并保留其�
 it('目标页面仍然存在时不归档', async () => {
     const stub = configureStub({ content: CONTENT, existing: ['Page A', 'Page B'] });
 
-    await import('@/bot/qw/archive-cv');
+    await import('#bot/qw/archive-cv');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -211,7 +211,7 @@ it('目标页面仍然存在时不归档', async () => {
 it('签名时间戳不足 3 天时不归档', async () => {
     const stub = configureStub({ content: FRESH_CONTENT });
 
-    await import('@/bot/qw/archive-cv');
+    await import('#bot/qw/archive-cv');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -229,7 +229,7 @@ it('签名时间戳不足 3 天时不归档', async () => {
 it('缺少 CopyvioEntry 模板时不归档', async () => {
     const stub = configureStub({ content: NO_TEMPLATE_CONTENT });
 
-    await import('@/bot/qw/archive-cv');
+    await import('#bot/qw/archive-cv');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -244,7 +244,7 @@ it('缺少 CopyvioEntry 模板时不归档', async () => {
 it('没有日期区块时不归档', async () => {
     const stub = configureStub({ content: NO_SECTION_CONTENT });
 
-    await import('@/bot/qw/archive-cv');
+    await import('#bot/qw/archive-cv');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -256,7 +256,7 @@ it('没有日期区块时不归档', async () => {
 it('存档页已存在时追加到期内容', async () => {
     const stub = configureStub({ content: CONTENT, archiveExists: true });
 
-    await import('@/bot/qw/archive-cv');
+    await import('#bot/qw/archive-cv');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -275,7 +275,7 @@ it('存档页已存在时追加到期内容', async () => {
 it('目标页面标题无效时记警告并跳过，不误归档', async () => {
     const stub = configureStub({ content: CONTENT, invalid: ['Page A'], existing: ['Page B'] });
 
-    await import('@/bot/qw/archive-cv');
+    await import('#bot/qw/archive-cv');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

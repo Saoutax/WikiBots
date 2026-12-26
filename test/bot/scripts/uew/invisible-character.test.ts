@@ -40,7 +40,7 @@ it('部分失败时通知运行器并保留窗口，下次只重试仍需清理�
     postWithToken
         .mockResolvedValueOnce({ data: { edit: { result: 'Success' } } })
         .mockResolvedValueOnce({ data: { error: { code: 'editconflict' } } });
-    await import('@/bot/uew/invisible-character');
+    await import('#bot/uew/invisible-character');
     const first = await runtime.drain();
     expect(first.errors).toEqual([new Error('Failed to edit 1 page: B.')]);
     expect(first.updates).toEqual([]);
@@ -52,7 +52,7 @@ it('部分失败时通知运行器并保留窗口，下次只重试仍需清理�
     vi.setSystemTime(new Date(retryStart));
     post.mockResolvedValueOnce(changes).mockResolvedValueOnce(pages('aa'));
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
-    await import('@/bot/uew/invisible-character');
+    await import('#bot/uew/invisible-character');
     const second = await runtime.drain();
     expect(second.errors).toEqual([]);
     expect(post.mock.calls[0]?.[0]).toMatchObject({

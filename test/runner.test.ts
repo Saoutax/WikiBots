@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import config from '@/api/config';
-import { logger } from '@/infra/logger';
-import { notifyRun } from '@/notify';
-import type * as NotifyModule from '@/notify';
-import { run } from '@/runner';
+import config from '#api/config';
+import { logger } from '#infra';
+import { notifyRun } from '#notify';
+import type * as NotifyModule from '#notify';
+import { run } from '#runner';
 import { createApiStub } from './helpers/api';
 
-vi.mock('@/notify', async importOriginal => {
+vi.mock('#notify', async importOriginal => {
     const actual = await importOriginal<typeof NotifyModule>();
     return { ...actual, notifyRun: vi.fn<typeof notifyRun>(actual.notifyRun) };
 });

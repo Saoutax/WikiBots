@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archiveDiscussion } from '@/tasks/archive';
+import { archiveDiscussion } from '#tasks';
 import { type ApiStub, createApiStub } from '../helpers/api';
 
 const target = 'Talk:测试页面',

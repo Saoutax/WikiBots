@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRateLimiter } from '@/infra/rate-limit';
+import { createRateLimiter } from '#infra';
 
 describe('createRateLimiter', () => {
     it('按顺序映射所有元素并保留返回值', async () => {

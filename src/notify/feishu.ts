@@ -3,8 +3,8 @@ import { parse } from 'node:path';
 import pRetry, { AbortError } from 'p-retry';
 import prettyMilliseconds from 'pretty-ms';
 import { z } from 'zod';
-import type { SiteAccount } from '@/api';
-import { logger, tailLog } from '@/infra';
+import type { SiteAccount } from '#api';
+import { logger, tailLog } from '#infra';
 
 const receiveIdTypeSchema = z.enum(['open_id', 'chat_id', 'user_id', 'union_id', 'email']);
 type ReceiveIdType = z.infer<typeof receiveIdTypeSchema>;

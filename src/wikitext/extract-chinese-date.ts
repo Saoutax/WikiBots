@@ -1,4 +1,4 @@
-import { dayjs } from '@/infra';
+import { dayjs } from '#infra';
 
 const CHINESE_DATE_RE = /(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日/gu;
 

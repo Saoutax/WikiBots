@@ -1,5 +1,5 @@
 import type { MediaWikiApi } from 'wiki-saikou';
-import { BotInstance } from '@/lib';
+import { BotInstance } from '#lib';
 
 interface ArchiveParams {
     /** 讨论页标题 */

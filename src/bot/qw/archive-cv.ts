@@ -1,11 +1,11 @@
 import Parser from 'wikiparser-node';
-import { qwapi as api } from '@/api';
-import qwTemplates from '@/config/templates/qw.json';
-import { dayjs, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
-import { archiveDiscussion } from '@/tasks';
-import { getLatestTimestamp, normalizeHeadingSpacing, normalizeTemplateName } from '@/wikitext';
+import { qwapi as api } from '#api';
+import qwTemplates from '#config/templates/qw.json';
+import { dayjs, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
+import { archiveDiscussion } from '#tasks';
+import { getLatestTimestamp, normalizeHeadingSpacing, normalizeTemplateName } from '#wikitext';
 
 const bot = new BotInstance(api);
 

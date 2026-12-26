@@ -34,7 +34,7 @@ it('基于 AST 修复导航模板排版，不误改 nowiki 和注释内的文本
         });
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/mgp/correct-nav-format');
+    await import('#bot/mgp/correct-nav-format');
     expect((await runtime.drain()).errors).toEqual([]);
 
     expect(postWithToken.mock.calls[0]?.[1]).toEqual(

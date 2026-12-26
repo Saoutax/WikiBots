@@ -1,8 +1,8 @@
 import type { MediaWikiApi } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
-import { dayjs, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { getLatestTimestamp } from '@/wikitext';
+import { dayjs, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { getLatestTimestamp } from '#wikitext';
 import { archiveDiscussion } from './archive';
 
 interface ListLink {

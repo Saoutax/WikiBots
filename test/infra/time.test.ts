@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayjs } from '@/infra/time';
+import { dayjs } from '#infra';
 
 describe('time', () => {
     it('dayjs.tz 默认使用 Asia/Shanghai', () => {

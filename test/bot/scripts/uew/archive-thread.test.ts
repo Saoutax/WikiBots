@@ -79,7 +79,7 @@ it('每月 1 日归档过期讨论串并保护存档页', async () => {
         })
         .mockResolvedValueOnce(verifiedArchive(ARCHIVE_PAGE_AFTER));
 
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     const result = await runtime.drain();
     const stub = runtime.stubs.uew;
 
@@ -128,7 +128,7 @@ it('每月 1 日归档过期讨论串并保护存档页', async () => {
 it('超过月初恢复窗口时不发起任何请求', async () => {
     useNow('2026-01-03T04:00:00.000Z');
 
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     const result = await runtime.drain();
     const stub = runtime.stubs.uew;
 
@@ -142,7 +142,7 @@ it('每月 1 日但没有到期讨论串时不编辑', async () => {
     const content = '== 新讨论 ==\n内容 2026年1月1日 08:00 (CST)\n';
     mockHall(content, 8);
 
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     const result = await runtime.drain();
     const stub = runtime.stubs.uew;
 
@@ -161,14 +161,14 @@ const existingArchive = (content: string) => {
 
 it('已有不同内容的月存档时停止，不覆盖存档或移除讨论', async () => {
     existingArchive('另一个讨论');
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     expect((await runtime.drain()).errors).toHaveLength(1);
     expect(runtime.stubs.uew.postWithToken).not.toHaveBeenCalled();
 });
 
 it('存档已写入且内容一致时可重试，先保护再移除讨论', async () => {
     existingArchive(oldThread.trimEnd());
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     expect((await runtime.drain()).errors).toEqual([]);
     expect(writeBodies(runtime.stubs.uew)).toMatchObject([
         { action: 'protect' },
@@ -182,7 +182,7 @@ it('创建返回失败时不移除讨论', async () => {
     runtime.stubs.uew.postWithToken.mockResolvedValueOnce({
         data: { edit: { result: 'Failure' } },
     });
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     expect((await runtime.drain()).errors).toHaveLength(1);
     expect(runtime.stubs.uew.postWithToken).toHaveBeenCalledTimes(1);
 });
@@ -190,7 +190,7 @@ it('创建返回失败时不移除讨论', async () => {
 it('保护响应未确认时不移除讨论', async () => {
     existingArchive(oldThread);
     runtime.stubs.uew.postWithToken.mockResolvedValueOnce({ data: { error: { code: 'denied' } } });
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     expect((await runtime.drain()).errors).toHaveLength(1);
     expect(writeBodies(runtime.stubs.uew)).toMatchObject([{ action: 'protect' }]);
 });
@@ -201,7 +201,7 @@ it('保护期间内容被修改时停止', async () => {
         .mockResolvedValueOnce(verifiedArchive(oldThread))
         .mockResolvedValueOnce(verifiedArchive(oldThread))
         .mockResolvedValueOnce(verifiedArchive('已修改'));
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     expect((await runtime.drain()).errors).toHaveLength(1);
     expect(writeBodies(runtime.stubs.uew)).toMatchObject([{ action: 'protect' }]);
 });
@@ -209,7 +209,7 @@ it('保护期间内容被修改时停止', async () => {
 it('次日只续跑内容一致的已有存档', async () => {
     existingArchive(oldThread);
     vi.setSystemTime(new Date('2026-01-02T04:00:00Z'));
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     expect((await runtime.drain()).errors).toEqual([]);
     expect(writeBodies(runtime.stubs.uew)).toMatchObject([
         { action: 'protect' },
@@ -220,7 +220,7 @@ it('次日只续跑内容一致的已有存档', async () => {
 it('次日不新建存档', async () => {
     useNow('2026-01-02T04:00:00Z');
     mockHall(oldThread, 7);
-    await import('@/bot/uew/archive-thread');
+    await import('#bot/uew/archive-thread');
     expect((await runtime.drain()).errors).toEqual([]);
     expect(runtime.stubs.uew.postWithToken).not.toHaveBeenCalled();
 });

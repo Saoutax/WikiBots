@@ -75,7 +75,7 @@ afterEach(() => {
 it('分类为空时直接结束且不查询页面正文', async () => {
     const stub = configureStub([]);
 
-    await import('@/bot/qw/empty-multiple-issues');
+    await import('#bot/qw/empty-multiple-issues');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -116,7 +116,7 @@ it('识别全部 8 个模板名称（含首字母大小写、下划线与 Templa
         })),
     );
 
-    await import('@/bot/qw/empty-multiple-issues');
+    await import('#bot/qw/empty-multiple-issues');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -136,7 +136,7 @@ it('保留首字母之外大小写不同或位于主命名空间的同名引用'
         { title: '混用同名引用', content: `{{Multiple issues}}\n${kept}`, revid: 99 },
     ]);
 
-    await import('@/bot/qw/empty-multiple-issues');
+    await import('#bot/qw/empty-multiple-issues');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -190,7 +190,7 @@ it('忽略空白、HTML 注释与纯展示/元参数，同时保留含有效参�
         },
     ]);
 
-    await import('@/bot/qw/empty-multiple-issues');
+    await import('#bot/qw/empty-multiple-issues');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -247,7 +247,7 @@ it('遇到受保护页面时记录 warn 并跳过，不中断任务', async () =
         return Promise.resolve({ data: { edit: { result: 'Success' } } });
     });
 
-    await import('@/bot/qw/empty-multiple-issues');
+    await import('#bot/qw/empty-multiple-issues');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -303,7 +303,7 @@ it('遇到编辑冲突时重新拉取最新版本并重试一次', async () => {
         return Promise.resolve({ data: { edit: { result: 'Success' } } });
     });
 
-    await import('@/bot/qw/empty-multiple-issues');
+    await import('#bot/qw/empty-multiple-issues');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

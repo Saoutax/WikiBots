@@ -1,6 +1,6 @@
-import { vjpapi as api } from '@/api';
-import { run } from '@/runner';
-import { InvisibleCharacter } from '@/tasks';
+import { vjpapi as api } from '#api';
+import { run } from '#runner';
+import { InvisibleCharacter } from '#tasks';
 
 (async () => {
     await run(

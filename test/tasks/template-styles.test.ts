@@ -5,7 +5,7 @@ import {
     syncStylePageComment,
     syncTemplateStylesDoc,
     syncTemplateStylesPage,
-} from '@/tasks/template-styles';
+} from '#tasks';
 
 describe('extractTemplateStyles', () => {
     it('提取 includeonly 中的样式', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitAndJoin } from '@/lib/split-and-join';
+import { splitAndJoin } from '#lib/split-and-join';
 
 const makeItems = (count: number) => Array.from({ length: count }, (_, index) => `item${index}`);
 

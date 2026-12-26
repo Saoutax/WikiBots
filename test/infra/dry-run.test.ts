@@ -4,12 +4,12 @@ import {
     getDryRunLimit,
     getDryRunSummary,
     isDryRun,
+    logger,
     printDryRunDiff,
     printDryRunHeader,
     recordDryRunAction,
     resetDryRunCounter,
-} from '@/infra/dry-run';
-import { logger } from '@/infra/logger';
+} from '#infra';
 
 const originalArgv = [...process.argv];
 const originalEnv = { ...process.env };

@@ -1,8 +1,8 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
-import { vjpapi as api } from '@/api';
-import { logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+import { vjpapi as api } from '#api';
+import { logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 const bot = new BotInstance(api);
 

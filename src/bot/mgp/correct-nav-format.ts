@@ -1,10 +1,10 @@
 import { union } from 'es-toolkit';
 import Parser from 'wikiparser-node';
-import { zhapi as api } from '@/api';
-import { createRateLimiter, logger, pluralize } from '@/infra';
-import { BotInstance, type PageContent } from '@/lib';
-import { run } from '@/runner';
-import { normalizeTemplateName } from '@/wikitext';
+import { zhapi as api } from '#api';
+import { createRateLimiter, logger, pluralize } from '#infra';
+import { BotInstance, type PageContent } from '#lib';
+import { run } from '#runner';
+import { normalizeTemplateName } from '#wikitext';
 
 const bot = new BotInstance(api);
 

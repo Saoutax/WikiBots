@@ -12,6 +12,21 @@
     "url": "git+https://github.com/Saoutax/WikiBots.git"
   },
   "type": "module",
+  "imports": {
+    "#api": "./src/api/index.ts",
+    "#infra": "./src/infra/index.ts",
+    "#lib": "./src/lib/index.ts",
+    "#notify": "./src/notify/index.ts",
+    "#runner": "./src/runner.ts",
+    "#tasks": "./src/tasks/index.ts",
+    "#wikitext": "./src/wikitext/index.ts",
+    "#config/*": "./src/config/*",
+    "#api/*": "./src/api/*.ts",
+    "#bot/*": "./src/bot/*.ts",
+    "#infra/*": "./src/infra/*.ts",
+    "#lib/*": "./src/lib/*.ts",
+    "#tasks/*": "./src/tasks/*.ts"
+  },
   "scripts": {
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",

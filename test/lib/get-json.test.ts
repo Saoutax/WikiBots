@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { PageOps } from '@/lib/page';
+import { PageOps } from '#lib/page';
 import { createApiStub } from '../helpers/api';
 
 describe('PageOps', () => {

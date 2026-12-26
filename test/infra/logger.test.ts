@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { logger, pluralize } from '@/infra/logger';
+import { logger, pluralize } from '#infra';
 
 describe('pluralize', () => {
     it('按数量返回自然英语单复数短语', () => {

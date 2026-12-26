@@ -127,7 +127,7 @@ it('替换正文中的链接目标，保留显示文本与锚点，并跳过排�
         ],
     });
 
-    await import('@/bot/mgp/link-modifier');
+    await import('#bot/mgp/link-modifier');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -183,7 +183,7 @@ it('没有可替换的链接时不编辑', async () => {
         pages: [{ title: 'Page A', revisions: [{ content: '[[Other]] [[Bar]]', revid: 21 }] }],
     });
 
-    await import('@/bot/mgp/link-modifier');
+    await import('#bot/mgp/link-modifier');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -208,7 +208,7 @@ it('未配置扩展摘要时摘要不带冒号后缀', async () => {
         pages: [{ title: 'Page A', revisions: [{ content: '[[Foo]]', revid: 31 }] }],
     });
 
-    await import('@/bot/mgp/link-modifier');
+    await import('#bot/mgp/link-modifier');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

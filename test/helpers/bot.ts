@@ -134,7 +134,7 @@ const runtime = vi.hoisted(() => {
     return state;
 });
 
-vi.mock('@/api', () => ({
+vi.mock('#api', () => ({
     zhapi: runtime.stubs.zh.api,
     cmapi: runtime.stubs.cm.api,
     vjpapi: runtime.stubs.vjp.api,
@@ -146,7 +146,7 @@ vi.mock('@/api', () => ({
     },
 }));
 
-vi.mock('@/runner', () => ({
+vi.mock('#runner', () => ({
     // 与真实 run 的差异：不登录、不打印起止时间、不设置 process.exitCode，
     // 只登记任务执行结果，便于测试断言脚本行为。
     run: (targets: unknown, task: () => Promise<void>) => {
@@ -154,7 +154,7 @@ vi.mock('@/runner', () => ({
     },
 }));
 
-vi.mock('@/infra/rate-limit', () => ({
+vi.mock('#infra/rate-limit', () => ({
     createRateLimiter: () => ({
         run: <T>(fn: () => Promise<T>) => fn(),
         map: <T, R>(items: readonly T[], fn: (item: T, index: number) => Promise<R>) =>
@@ -162,13 +162,13 @@ vi.mock('@/infra/rate-limit', () => ({
     }),
 }));
 
-vi.mock('@/infra/logger', () => ({
+vi.mock('#infra/logger', () => ({
     logger: runtime.logger,
     pluralize: (count: number, singular: string, plural = `${singular}s`): string =>
         `${count} ${count === 1 ? singular : plural}`,
 }));
 
-vi.mock('@/infra/dry-run', () => ({
+vi.mock('#infra/dry-run', () => ({
     isDryRun: () => false,
     getDryRunLimit: () => undefined,
     resetDryRunCounter: () => undefined,
@@ -178,7 +178,7 @@ vi.mock('@/infra/dry-run', () => ({
     printDryRunDiff: () => undefined,
 }));
 
-vi.mock('@/infra/state', () => ({
+vi.mock('#infra/state', () => ({
     stateBranch: 'bot-state',
     getTimeData: () => Promise.resolve(runtime.timeData),
     updateTimeData: (name: string, time: string) => {

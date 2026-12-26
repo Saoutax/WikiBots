@@ -94,7 +94,7 @@ it('归档已完成且到期的提报，保留未到期与非白名单状态的�
     routeQueries(stub, content, false);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/archive-rfrd');
+    await import('#bot/qw/archive-rfrd');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -134,7 +134,7 @@ it('没有到期提报时不编辑', async () => {
 
     routeQueries(stub, content, false);
 
-    await import('@/bot/qw/archive-rfrd');
+    await import('#bot/qw/archive-rfrd');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -158,7 +158,7 @@ it('存档页已存在时追加内容而不是重建', async () => {
     routeQueries(stub, content, true);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/archive-rfrd');
+    await import('#bot/qw/archive-rfrd');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

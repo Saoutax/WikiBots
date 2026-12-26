@@ -77,7 +77,7 @@ it('基于水位线查询主命名空间更改并应用 lint 与 hygiene/redunda
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/lint-fix');
+    await import('#bot/qw/lint-fix');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -147,7 +147,7 @@ it('窗口内无更改时不查询页面内容也不编辑，但仍推进水位�
         return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
-    await import('@/bot/qw/lint-fix');
+    await import('#bot/qw/lint-fix');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -187,7 +187,7 @@ it('跳过受保护页、继续编辑其余页面并推进到实际查询截止�
         .mockResolvedValueOnce({ data: { errors: [{ code: 'protectedpage' }] } })
         .mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/qw/lint-fix');
+    await import('#bot/qw/lint-fix');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -245,7 +245,7 @@ it.each(['editconflict', 'permissiondenied', 'transport'])(
             stub.postWithToken.mockResolvedValue({ data: { error: { code } } });
         }
 
-        await import('@/bot/qw/lint-fix');
+        await import('#bot/qw/lint-fix');
         const result = await runtime.drain();
 
         expect(result.errors).toHaveLength(1);

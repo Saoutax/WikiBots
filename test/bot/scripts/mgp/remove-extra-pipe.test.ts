@@ -41,7 +41,7 @@ it('去除同目标链接的多余管道符并写回', async () => {
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('@/bot/mgp/remove-extra-pipe');
+    await import('#bot/mgp/remove-extra-pipe');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -94,7 +94,7 @@ it('没有可修正的链接时不编辑，但仍更新时间记录', async () =
         return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
-    await import('@/bot/mgp/remove-extra-pipe');
+    await import('#bot/mgp/remove-extra-pipe');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

@@ -1,9 +1,8 @@
 import process from 'node:process';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MediaWikiApi } from 'wiki-saikou';
-import { installDryRunInterceptor } from '@/api/dry-run-interceptor';
-import { getDryRunSummary, resetDryRunCounter } from '@/infra/dry-run';
-import { logger } from '@/infra/logger';
+import { installDryRunInterceptor } from '#api/dry-run-interceptor';
+import { getDryRunSummary, logger, resetDryRunCounter } from '#infra';
 
 const originalEnv = { ...process.env };
 const originalArgv = [...process.argv];

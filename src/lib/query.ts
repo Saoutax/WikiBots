@@ -1,6 +1,6 @@
 import pMap from 'p-map';
 import type { QueryPage } from 'types-mediawiki-response';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter } from '#infra';
 import { BaseApi } from './base';
 import { formatNamespace } from './format-namespace';
 import { splitAndJoin } from './split-and-join';

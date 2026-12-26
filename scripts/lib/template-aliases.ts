@@ -1,6 +1,6 @@
 import { isEqual } from 'es-toolkit';
 import { z } from 'zod';
-import { normalizeTitleKey, toTemplateTitle } from '@/wikitext';
+import { normalizeTitleKey, toTemplateTitle } from '#wikitext';
 
 const TEMPLATE_NS_PREFIX = /^(?:template|模板|範本):/iu;
 

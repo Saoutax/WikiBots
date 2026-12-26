@@ -100,7 +100,7 @@ afterEach(() => {
 it('归档状态在白名单内且已满 3 天的申请段', async () => {
     const stub = configureStub({ content: CONTENT });
 
-    await import('@/bot/qw/archive-rfes');
+    await import('#bot/qw/archive-rfes');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -132,7 +132,7 @@ it('归档状态在白名单内且已满 3 天的申请段', async () => {
 it('存档页已存在时追加到期内容而不是重建', async () => {
     const stub = configureStub({ content: CONTENT, archiveExists: true });
 
-    await import('@/bot/qw/archive-rfes');
+    await import('#bot/qw/archive-rfes');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -154,7 +154,7 @@ it('存档页已存在时追加到期内容而不是重建', async () => {
 it('没有到期申请段时不编辑', async () => {
     const stub = configureStub({ content: KEEP_CONTENT });
 
-    await import('@/bot/qw/archive-rfes');
+    await import('#bot/qw/archive-rfes');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

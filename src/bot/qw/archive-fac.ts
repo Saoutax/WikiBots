@@ -1,9 +1,9 @@
 import Parser from 'wikiparser-node';
-import { qwapi as api } from '@/api';
-import qwTemplates from '@/config/templates/qw.json';
-import { createRateLimiter, dayjs, type Dayjs, logger, pluralize } from '@/infra';
-import { BotInstance, type PageContent } from '@/lib';
-import { run } from '@/runner';
+import { qwapi as api } from '#api';
+import qwTemplates from '#config/templates/qw.json';
+import { createRateLimiter, dayjs, type Dayjs, logger, pluralize } from '#infra';
+import { BotInstance, type PageContent } from '#lib';
+import { run } from '#runner';
 import {
     deriveTalkPage,
     extractChineseDate,
@@ -12,7 +12,7 @@ import {
     normalizeHeadingSpacing,
     sameTitle,
     toSimplified,
-} from '@/wikitext';
+} from '#wikitext';
 
 const bot = new BotInstance(api);
 const limiter = createRateLimiter();

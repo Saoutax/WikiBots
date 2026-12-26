@@ -2,7 +2,7 @@ import { chunk } from 'es-toolkit';
 import pMap from 'p-map';
 import type { InfoPage, QueryPage } from 'types-mediawiki-response';
 import type { z } from 'zod';
-import { createRateLimiter } from '@/infra';
+import { createRateLimiter } from '#infra';
 import { BaseApi } from './base';
 import { splitAndJoin } from './split-and-join';
 import type { CheckExistOptions, PageContent } from './types';

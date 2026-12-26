@@ -12,10 +12,6 @@
         "noEmit": true,
         "resolveJsonModule": true,
 
-        "paths": {
-            "@/*": ["./src/*"]
-        },
-
         "noImplicitOverride": true,
         "noUnusedLocals": true,
         "noUnusedParameters": true,

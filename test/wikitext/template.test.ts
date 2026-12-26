@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import Parser from 'wikiparser-node';
-import { findTemplates, findTemplatesByTitle, normalizeTemplateName } from '@/wikitext/template';
+import { findTemplates, findTemplatesByTitle, normalizeTemplateName } from '#wikitext';
 
 describe('normalizeTemplateName', () => {
     it('去掉 Template: 前缀并转小写', () => {

@@ -25,7 +25,7 @@ const second = { from: 'B', to: 'C' };
 const target = { title: 'C', pageid: 3, ns: 0 };
 
 const runScript = async () => {
-    await import('@/bot/vjp/double-redirects');
+    await import('#bot/vjp/double-redirects');
     return runtime.drain();
 };
 

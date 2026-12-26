@@ -108,7 +108,7 @@ afterEach(() => {
 it('只编辑存在到期 h4 段的目标页，其余目标不编辑', async () => {
     const stub = configureStub();
 
-    await import('@/bot/qw/archive-rfr');
+    await import('#bot/qw/archive-rfr');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);
@@ -152,7 +152,7 @@ it('只编辑存在到期 h4 段的目标页，其余目标不编辑', async () 
 it('某个目标页读取正文失败时记录日志并继续处理其他目标', async () => {
     const stub = configureStub({ failingTarget: FAILING_TARGET });
 
-    await import('@/bot/qw/archive-rfr');
+    await import('#bot/qw/archive-rfr');
     const result = await runtime.drain();
 
     // 错误在脚本内部捕获，不会冒泡到 run()
@@ -176,7 +176,7 @@ it('某个目标页读取正文失败时记录日志并继续处理其他目标'
 it('存档页已存在时追加到期内容', async () => {
     const stub = configureStub({ archiveExists: true });
 
-    await import('@/bot/qw/archive-rfr');
+    await import('#bot/qw/archive-rfr');
     const result = await runtime.drain();
 
     expect(result.errors).toEqual([]);

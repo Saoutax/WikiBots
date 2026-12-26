@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveTalkPage, normalizeTitleKey, sameTitle } from '@/wikitext/title';
+import { deriveTalkPage, normalizeTitleKey, sameTitle } from '#wikitext';
 
 describe('sameTitle', () => {
     it('忽略下划线、空格与首尾空白', () => {

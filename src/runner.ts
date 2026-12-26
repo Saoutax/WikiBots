@@ -1,5 +1,5 @@
 import type { MediaWikiApi } from 'wiki-saikou';
-import { Login, type SiteAccount } from '@/api';
+import { Login, type SiteAccount } from '#api';
 import {
     getDryRunSummary,
     isDryRun,
@@ -7,8 +7,8 @@ import {
     pluralize,
     resetDryRunCounter,
     startLogCapture,
-} from '@/infra';
-import { notifyRun } from '@/notify';
+} from '#infra';
+import { notifyRun } from '#notify';
 
 interface BotTarget {
     api: MediaWikiApi;

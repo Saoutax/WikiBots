@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 import { simpleGit } from 'simple-git';
-import { logger } from '@/infra';
+import { logger } from '#infra';
 import { parseLockfileSyncArgs, syncLockfileIfNeeded } from './lib/git-hooks';
 
 const installFrozen = () => {

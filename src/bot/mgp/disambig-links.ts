@@ -1,10 +1,10 @@
 import { groupBy, mapValues, omitBy } from 'es-toolkit';
 import { pinyin } from 'pinyin-pro';
 import { toRomaji } from 'wanakana';
-import { zhapi as api } from '@/api';
-import { createRateLimiter, logger, pluralize } from '@/infra';
-import { BotInstance } from '@/lib';
-import { run } from '@/runner';
+import { zhapi as api } from '#api';
+import { createRateLimiter, logger, pluralize } from '#infra';
+import { BotInstance } from '#lib';
+import { run } from '#runner';
 
 const bot = new BotInstance(api);
 

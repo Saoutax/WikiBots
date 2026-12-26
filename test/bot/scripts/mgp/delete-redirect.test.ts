@@ -21,7 +21,7 @@ it('历史记录中的文件不再是重定向时移除记录而不删除文件�
         .mockResolvedValueOnce({ data: { query: logs() } })
         .mockResolvedValueOnce(pages(file))
         .mockResolvedValueOnce(pages(file));
-    await import('@/bot/mgp/delete-redirect');
+    await import('#bot/mgp/delete-redirect');
     const result = await runtime.drain();
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
@@ -46,7 +46,7 @@ it('收齐所有移动日志再去重，仅删除复核后仍未使用的重定�
         .mockResolvedValueOnce(pages({ title: 'File:A' }, file))
         .mockResolvedValueOnce(pages(file))
         .mockResolvedValueOnce(pages(file));
-    await import('@/bot/mgp/delete-redirect');
+    await import('#bot/mgp/delete-redirect');
     const result = await runtime.drain();
     expect(result.errors).toEqual([]);
     expect(stub.post.mock.calls[0]?.[0]).toStrictEqual({
@@ -77,7 +77,7 @@ it('续查失败时不处理部分结果，也不推进水位线', async () => {
     stub.post
         .mockResolvedValueOnce({ data: { query: logs('File:A'), continue: cursor } })
         .mockRejectedValueOnce(error);
-    await import('@/bot/mgp/delete-redirect');
+    await import('#bot/mgp/delete-redirect');
     const result = await runtime.drain();
     expect(result.errors).toEqual([error]);
     expect(result.updates).toEqual([]);
@@ -96,7 +96,7 @@ it.each([{}, { globalusage: [{ wiki: 'zh' }] }])(
             .mockResolvedValueOnce({ data: { query: logs() } })
             .mockResolvedValueOnce(pages({ ...file, globalusage: [] }))
             .mockResolvedValueOnce(pages({ ...file, ...extra }));
-        await import('@/bot/mgp/delete-redirect');
+        await import('#bot/mgp/delete-redirect');
         const result = await runtime.drain();
         expect(result.errors).toHaveLength(1);
         expect(result.updates).toEqual([]);

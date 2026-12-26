@@ -1,6 +1,6 @@
-import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '@/infra';
-import { BaseApi, BotInstance, collectRecentChanges } from '@/lib';
-import { bump, formatCounts, stripInvisible } from '@/wikitext';
+import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '#infra';
+import { BaseApi, BotInstance, collectRecentChanges } from '#lib';
+import { bump, formatCounts, stripInvisible } from '#wikitext';
 
 interface PageMap {
     title: string;

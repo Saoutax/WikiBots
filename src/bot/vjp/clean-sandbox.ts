@@ -1,6 +1,6 @@
-import { vjpapi as api } from '@/api';
-import { run } from '@/runner';
-import { CleanSandbox } from '@/tasks';
+import { vjpapi as api } from '#api';
+import { run } from '#runner';
+import { CleanSandbox } from '#tasks';
 
 (async () => {
     await run({ api, site: 'vjp' }, async () => {
