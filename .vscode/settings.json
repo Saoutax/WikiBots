@@ -45,6 +45,7 @@
         "api/login",
         "api/types",
         "infra/dry-run",
+        "infra/env",
         "infra/github",
         "infra/log-capture",
         "infra/logger",
