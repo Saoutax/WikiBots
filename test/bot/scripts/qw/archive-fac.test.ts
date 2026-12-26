@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { editedPage, runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/qw/archive-fac');
-
 const TARGET = 'Qiuwen_talk:内容评选';
 const ARCHIVE_TITLE = 'Qiuwen_talk:内容评选/存档/2026年11月';
 const OCTOBER = 'Qiuwen_talk:内容评选/存档/2026年10月';
@@ -202,7 +200,7 @@ it('存档已结案讨论串，移除提名模板并补写 Article history', asy
         },
     });
 
-    await main();
+    await import('#bot/qw/archive-fac');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -270,7 +268,7 @@ it('存档页已存在时追加，支持繁体存檔至与无链接的重选类�
         archiveExists: true,
     });
 
-    await main();
+    await import('#bot/qw/archive-fac');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -298,7 +296,7 @@ it('存档页已存在时追加，支持繁体存檔至与无链接的重选类�
 it('没有已结案讨论串时不产生编辑', async () => {
     const stub = setup({ mainContent: `${HEADER}\n\n${THREAD_D}\n`, archiveExists: true });
 
-    await main();
+    await import('#bot/qw/archive-fac');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -314,7 +312,7 @@ it('空存档至与无法判定的类型只写当月存档页', async () => {
 
     const stub = setup({ mainContent: `${HEADER}\n\n${thread}\n` });
 
-    await main();
+    await import('#bot/qw/archive-fac');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -337,7 +335,7 @@ it('重试时跳过已存档的讨论页，仍补齐条目模板', async () => {
         },
     });
 
-    await main();
+    await import('#bot/qw/archive-fac');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -373,7 +371,7 @@ it('同一目标页的两条讨论串合并写入并依次续号', async () => {
         },
     });
 
-    await main();
+    await import('#bot/qw/archive-fac');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -404,7 +402,7 @@ it('status 缺失时按 result 文本判定结果', async () => {
 
     const stub = setup({ mainContent: `${HEADER}\n\n${thread}\n` });
 
-    await main();
+    await import('#bot/qw/archive-fac');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -423,7 +421,7 @@ it('无法判定评选类型时仍存档讨论串但不写 Article history', asy
 
     const stub = setup({ mainContent: `${HEADER}\n\n${thread}\n` });
 
-    await main();
+    await import('#bot/qw/archive-fac');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -451,7 +449,7 @@ it('已登记相同评选链接时不再新增 action 参数', async () => {
         pages: { 'Talk:条目甲': { content: page, revid: PAGE_A_REVID } },
     });
 
-    await main();
+    await import('#bot/qw/archive-fac');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -468,7 +466,7 @@ it('两个讨论共用同一条目版本时仍分别登记，其他讨论页不�
         'Talk:条目甲|Talk:其他',
     );
     const stub = setup({ mainContent: [HEADER, THREAD_A, second].join('\n\n') });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const edits = stub.postWithToken.mock.calls;
     expect(edits[0]![1].text).toContain('|action1oldid=801');
@@ -481,7 +479,7 @@ it('结案时间只有日期时不使用提名签名或当前版本', async () =
     const stub = setup({
         mainContent: `${HEADER}\n\n${THREAD_B.replace(' (二) 12:00（CST）', '')}`,
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const text = stub.postWithToken.mock.calls[0]![1].text;
     expect(text).toContain('|action1date=2026-11-10');
@@ -490,7 +488,7 @@ it('结案时间只有日期时不使用提名签名或当前版本', async () =
 
 it('条目版本查询出错时不写入或移除讨论', async () => {
     const stub = setup({ mainContent: `${HEADER}\n\n${THREAD_A}`, revisionError: true });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toHaveLength(1);
     expect(stub.postWithToken).not.toHaveBeenCalled();
 });
@@ -502,7 +500,7 @@ it('本批重名或含模板的标题只链接至当月存档', async () => {
         '已通过。',
     );
     const stub = setup({ mainContent: [HEADER, THREAD_A, second, third].join('\n\n') });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(stub.postWithToken.mock.calls[0]![1].text.split(`{{移动自|${OCTOBER}}}`)).toHaveLength(
         4,
@@ -520,7 +518,7 @@ it.each([
         mainContent: closedThread('特色条目', result),
         pages: { 测试条目: { content: '正文', revid: 506 } },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const edits = stub.postWithToken.mock.calls;
     expect(edits[0]![1].text).toContain('|action1=FAC');
@@ -546,7 +544,7 @@ it.each([
         mainContent: closedThread(type, result),
         pages: { 测试条目: { content: '正文', revid: 507 } },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(stub.postWithToken.mock.calls.map(([, edit]) => edit.title)).toEqual([
         'Talk:测试条目',
@@ -569,7 +567,7 @@ it.each([
         mainContent: closedThread(type, 'status=+'),
         pages: { 测试条目: { content, revid: 508 } },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledWith(expect.objectContaining({ titles: '测试条目' }));
     expect(stub.postWithToken.mock.calls.map(([, edit]) => edit.title)).not.toContain('测试条目');
@@ -580,7 +578,7 @@ it('结案提及过去的好文章资格时仍以本次特色当选为准', asyn
         mainContent: closedThread('特色条目', 'status=+|result=已入选好文章，现当选特色条目。'),
         pages: { 测试条目: { content: '正文\n{{GA}}\n{{Featured article}}', revid: 511 } },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(stub.postWithToken.mock.calls[1]![1]).toMatchObject({
         title: '测试条目',
@@ -597,7 +595,7 @@ it('同一条目只写一次且 FA 优先，保留示例和分类', async () => 
         ].join('\n\n'),
         pages: { '测试 条目': { content: `${body}\n{{GA}}`, revid: 509 } },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const articles = stub.postWithToken.mock.calls.filter(([, edit]) => edit.title === '测试 条目');
     expect(articles).toHaveLength(1);
@@ -616,7 +614,7 @@ it('正文写入冲突时保留原评选供下次重试', async () => {
     stub.postWithToken
         .mockResolvedValueOnce({ data: { edit: { result: 'Success' } } })
         .mockResolvedValueOnce({ data: { error: { code: 'editconflict' } } });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toHaveLength(1);
     expect(stub.postWithToken.mock.calls.map(([, edit]) => edit.title)).toEqual([
         'Talk:条目甲',
@@ -641,7 +639,7 @@ it.each([
             },
         },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const text = editedPage(stub.postWithToken.mock.calls[0]![1]);
     expect(text).toContain(`|action1=${code}\n`);
@@ -679,7 +677,7 @@ it.each([
         `:${notice}——示例 2026年10月28日 (三) 17:26 (CST)\n{{Archive bottom}}`,
     );
     const stub = setup({ mainContent: thread });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const talk = editedPage(stub.postWithToken.mock.calls[0]![1]);
     expect(talk).toContain('|action1date=2026-10-31');
@@ -727,7 +725,7 @@ it.each([
         `${deadline}\n{{Archive bottom}}`,
     );
     const stub = setup({ mainContent: thread });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(editedPage(stub.postWithToken.mock.calls[0]![1])).toContain(`|action1date=${date}`);
     expect(stub.post).toHaveBeenCalledWith(
@@ -742,7 +740,7 @@ it('跨年确认通过时，月档与里程碑均按北京时间的公示截止�
         '公示3日，2026年12月31日 23:59结束。\n{{Archive bottom}}',
     );
     const stub = setup({ mainContent: thread });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const [talk, archive] = stub.postWithToken.mock.calls.map(([, edit]) => edit);
     expect(talk.text).toContain('|action1date=2026-12-31');
@@ -764,7 +762,7 @@ it('跨月重试复用已写入的无日期月档与里程碑，新的评选使�
                 : { data: { edit: { result: 'Success' } } },
         ),
     );
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toHaveLength(1);
     const [talk, archive, cleanup] = stub.postWithToken.mock.calls.map(([, edit]) => edit);
     expect(talk.text).toContain('|action1date=2026-10-31');
@@ -782,7 +780,7 @@ it('跨月重试复用已写入的无日期月档与里程碑，新的评选使�
             [OCTOBER]: { content: archive.text, revid: 602 },
         },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const edits = stub.postWithToken.mock.calls.map(([, edit]) => edit);
     expect(edits.map(edit => edit.title)).toEqual(['Talk:条目乙', ARCHIVE_TITLE, TARGET]);
@@ -800,7 +798,7 @@ it('重试时只有讨论页已写入则校正来源，不重复登记历史', a
             条目甲: { content: '正文\n{{GA}}', revid: 605 },
         },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const edits = stub.postWithToken.mock.calls.map(([, edit]) => edit);
     expect(edits[0]).toMatchObject({
@@ -821,7 +819,7 @@ it('旧月档与讨论页原文均匹配时沿用已经写入的月份', async (
             条目甲: { content: '正文\n{{GA}}', revid: 608 },
         },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(stub.postWithToken.mock.calls.map(([, edit]) => edit.title)).toEqual([TARGET]);
 });
@@ -836,7 +834,7 @@ it('月档已收录相同章节时只补齐同名的另一次提名，不重复�
             条目甲: { content: '正文\n{{GA}}', revid: 611 },
         },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const edits = stub.postWithToken.mock.calls.map(([, edit]) => edit);
     expect(edits[0].text).toContain('|action3=GA');
@@ -858,7 +856,7 @@ it('提名签名未注明时区时按北京时间区分同名的两次评选', a
             'Talk:条目甲': { content: BLOCK_A, revid: 622 },
         },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const edits = stub.postWithToken.mock.calls.map(([, edit]) => edit);
     expect(edits[0].text).toContain('12:30');
@@ -880,7 +878,7 @@ it('同一次提名新增回复时保留原串并告警，共用讨论页的其�
             条目乙: { content: '正文乙', revid: 615 },
         },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(runtime.logger.warn).toHaveBeenCalledWith(expect.stringContaining('条目甲'));
     const edits = stub.postWithToken.mock.calls.map(([, edit]) => edit);
@@ -905,7 +903,7 @@ it('同一次提名新增回复时保留原串并告警，共用讨论页的其�
             条目乙: { content: edits[1].text, revid: 625 },
         },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(runtime.logger.warn).toHaveBeenCalledWith(expect.stringContaining('条目甲'));
     expect(stub.postWithToken).toHaveBeenCalledTimes(1);
@@ -929,7 +927,7 @@ it('撤销后重新公示只采用最后一次有效日期，缺少时刻时不�
         ].join('\n'),
     );
     const stub = setup({ mainContent: thread });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     const talk = editedPage(stub.postWithToken.mock.calls[0]![1]);
     expect(talk).toContain('|action1date=2026-10-30');
@@ -942,7 +940,7 @@ it('月档已写入而结案文字被修改时不覆盖、不清源', async () =
         mainContent: THREAD_A.replace('status=+|result=当选', 'status=-|result=落选'),
         pages: { [OCTOBER]: { content: THREAD_A, revid: 616 } },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(runtime.logger.warn).toHaveBeenCalledWith(expect.stringContaining('条目甲'));
     expect(stub.postWithToken).not.toHaveBeenCalled();
@@ -958,7 +956,7 @@ it('某月存档写入失败时不清理源页，重试只写缺失的月份', a
                 : { data: { edit: { result: 'Success' } } },
         ),
     );
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toHaveLength(1);
     const edits = stub.postWithToken.mock.calls.map(([, edit]) => edit);
     expect(edits.map(edit => edit.title)).toEqual([
@@ -977,7 +975,7 @@ it('某月存档写入失败时不清理源页，重试只写缺失的月份', a
             [OCTOBER]: { content: edits[2].text, revid: 619 },
         },
     });
-    await main();
+    await import('#bot/qw/archive-fac');
     expect(runtime.result().errors).toEqual([]);
     expect(stub.postWithToken.mock.calls.map(([, edit]) => edit.title)).toEqual([
         ARCHIVE_TITLE,

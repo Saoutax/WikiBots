@@ -1,19 +1,28 @@
 import type { MediaWikiApi } from 'wiki-saikou';
-import { Login, type SiteAccount } from '#api';
+import { createApi, Login, type SiteAccount, type SiteId } from '#api';
 import {
     getDryRunSummary,
     isDryRun,
+    loadEnvironment,
     logger,
     pluralize,
     resetDryRunCounter,
     startLogCapture,
 } from '#infra';
+import { BotInstance } from '#lib';
 import { notifyRun } from '#notify';
 
-interface BotTarget {
+interface Context {
     api: MediaWikiApi;
-    site: SiteAccount['site'];
-    account?: SiteAccount['account'];
+    bot: BotInstance;
+}
+type SiteList = readonly [SiteId, ...SiteId[]];
+type Targets = SiteId | SiteList;
+type Selected<T extends Targets> = T extends readonly SiteId[] ? T[number] : T;
+type TaskContext<T extends Targets> = T extends SiteId ? Context : Record<Selected<T>, Context>;
+interface RunOptions<T extends Targets> {
+    notify?: boolean;
+    accounts?: Partial<Record<Selected<T>, SiteAccount['account']>>;
 }
 
 const formatDryRunSummary = (): string => {
@@ -28,39 +37,46 @@ const formatDryRunSummary = (): string => {
 };
 
 /**
- * 统一机器人脚本入口
- *
- * @param targets - 单个或多个登录目标
- * @param task - 任务体
- * @param notify - 是否在任务成功时推送飞书通知，默认 false；失败时始终推送
+ * 为每个站点创建独立会话。单站直接提供上下文，多站以站点标识为键。
+ * 默认使用 bot 账号，失败时始终通知，模拟运行时跳过通知。
  */
-const run = async (
-    targets: BotTarget | BotTarget[],
-    task: () => Promise<void>,
-    notify = false,
+const run = async <const T extends Targets>(
+    targets: T,
+    task: (context: TaskContext<T>) => Promise<void>,
+    options: RunOptions<T> = {},
 ): Promise<void> => {
-    const list = Array.isArray(targets) ? targets : [targets];
+    const sites: SiteList = typeof targets === 'string' ? [targets] : targets;
+    const accounts: Partial<Record<SiteId, SiteAccount['account']>> = options.accounts ?? {};
     const capture = startLogCapture();
     const startedAt = Date.now();
-    const dryRun = isDryRun();
+    let dryRun = false;
     let ok = true;
 
-    if (dryRun) {
-        resetDryRunCounter();
-        logger.info(
-            'Dry-run mode enabled: writes, state updates, and notifications are suppressed.',
-        );
-    }
-    logger.start(`Task started at ${new Date().toISOString()}.`);
-
     try {
-        for (const { api, site, account = 'bot' } of list) {
-            await new Login(api).login({ site, account });
+        loadEnvironment();
+        dryRun = isDryRun();
+        if (dryRun) {
+            resetDryRunCounter();
+            logger.info(
+                'Dry-run mode enabled: writes, state updates, and notifications are suppressed.',
+            );
         }
-        await task();
+        logger.start(`Task started at ${new Date().toISOString()}.`);
+
+        if (new Set(sites).size !== sites.length) {
+            throw new Error('Each site can only be selected once.');
+        }
+        const sessions: Partial<Record<SiteId, Context>> = {};
+        for (const site of sites) {
+            const api = createApi(site);
+            await new Login(api).login({ site, account: accounts[site] ?? 'bot' });
+            sessions[site] = { api, bot: new BotInstance(api) };
+        }
+        // 所有目标登录成功后才调用任务，此时每个请求的站点都已有上下文。
+        await task((typeof targets === 'string' ? sessions[sites[0]] : sessions) as TaskContext<T>);
     } catch (error) {
         ok = false;
-        logger.error(`Failed to run task on ${list.map(({ site }) => site).join(', ')}:`, error);
+        logger.error(`Failed to run task on ${sites.join(', ')}:`, error);
         process.exitCode = 1;
     } finally {
         try {
@@ -68,10 +84,10 @@ const run = async (
                 logger.info(formatDryRunSummary());
             }
             logger.info(`Task finished at ${new Date().toISOString()}.`);
-            if (!dryRun && (notify || !ok)) {
+            if (!dryRun && (options.notify || !ok)) {
                 await notifyRun({
                     ok,
-                    sites: list.map(({ site }) => site),
+                    sites: [...sites],
                     durationMs: Date.now() - startedAt,
                     log: capture.text(),
                 });

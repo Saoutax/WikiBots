@@ -1,7 +1,5 @@
 import Parser from 'wikiparser-node';
-import { createTarget } from '#api';
-import { dayjs, loadEnvironment, logger, pluralize } from '#infra';
-import { BotInstance } from '#lib';
+import { dayjs, logger, pluralize } from '#infra';
 import { run } from '#runner';
 import { normalizeTemplateName, parsedToString, parseThread } from '#wikitext';
 
@@ -30,100 +28,87 @@ const isOnlyMovedto = (content: string): boolean => {
     return hasTemplate;
 };
 
-export const main = async (): Promise<void> => {
-    loadEnvironment();
-    const loginTarget = createTarget('vjp');
-    const { api } = loginTarget;
+await run(
+    'vjp',
+    async ({ bot }) => {
+        const getParsedThread = async () => {
+            const { content, revid } = await bot.page.getContent('Vocawiki:讨论版');
+            return { thread: parseThread(content), revid };
+        };
 
-    const bot = new BotInstance(api);
+        const { thread: discussionThread, revid } = await getParsedThread();
 
-    const getParsedThread = async () => {
-        const { content, revid } = await bot.page.getContent('Vocawiki:讨论版');
-        return { thread: parseThread(content), revid };
-    };
+        const today = dayjs().tz(),
+            midnight = today.startOf('day').utc(),
+            currentYear = today.format('YYYY年');
 
-    await run(
-        loginTarget,
-        async () => {
-            const { thread: discussionThread, revid } = await getParsedThread();
-
-            const today = dayjs().tz(),
-                midnight = today.startOf('day').utc(),
-                currentYear = today.format('YYYY年');
-
-            logger.start(
-                `Checking Vocawiki:讨论版 (${pluralize(discussionThread.sections.length, 'thread')})...`,
+        logger.start(
+            `Checking Vocawiki:讨论版 (${pluralize(discussionThread.sections.length, 'thread')})...`,
+        );
+        let archive = '';
+        let archivedCount = 0,
+            removedCount = 0;
+        const discussion = {
+            ...discussionThread,
+            sections: discussionThread.sections.map(section => ({ ...section })),
+        };
+        discussion.sections = discussion.sections.filter(section => {
+            const parsedSection = Parser.parse(section.thread);
+            const saved = parsedSection.querySelector('template#Template:Saved');
+            if (saved && today.day() === 1) {
+                removedCount++;
+                logger.info(`Removed previously archived thread on Monday: ${section.title}.`);
+                return false;
+            }
+            const mar = parsedSection.querySelector<Parser.TranscludeToken>(
+                'template#Template:MarkAsResolved',
             );
-            let archive = '';
-            let archivedCount = 0,
-                removedCount = 0;
-            const discussion = {
-                ...discussionThread,
-                sections: discussionThread.sections.map(section => ({ ...section })),
-            };
-            discussion.sections = discussion.sections.filter(section => {
-                const parsedSection = Parser.parse(section.thread);
-                const saved = parsedSection.querySelector('template#Template:Saved');
-                if (saved && today.day() === 1) {
-                    removedCount++;
-                    logger.info(`Removed previously archived thread on Monday: ${section.title}.`);
-                    return false;
-                }
-                const mar = parsedSection.querySelector<Parser.TranscludeToken>(
-                    'template#Template:MarkAsResolved',
-                );
-                let shouldArchive = isOnlyMovedto(section.content);
-                if (!shouldArchive && mar) {
-                    const longerType = ['s', 'suspended', 'n', 'noreply'],
-                        defaultOffset = longerType.includes(mar.getValue().status!) ? 10 : 3,
-                        rawOffset = mar.getValue()['archive-offset'],
-                        offset = Number(
-                            rawOffset && rawOffset.length > 0 ? rawOffset : defaultOffset,
-                        );
-                    const archiveDate = dayjs
-                        .utc(mar.getValue('time')?.trim() ?? '', 'YYYYMMDD', true)
-                        .tz()
-                        .add(offset, 'day');
-                    shouldArchive = archiveDate.isValid() && !today.isBefore(archiveDate, 'day');
-                } else if (
-                    !shouldArchive &&
-                    !mar &&
-                    section.timestamp &&
-                    midnight.diff(section.timestamp, 'day') >= 10
-                ) {
-                    shouldArchive = true;
-                }
-                if (shouldArchive) {
-                    archive += section.thread;
-                    archivedCount++;
-                    section.thread = `== ${section.title} ==\n{{Saved|link=Vocawiki:讨论版/存档/${currentYear}|title=${section.title}}}\n\n`;
-                    logger.info(`Queued thread for archive: ${section.title}.`);
-                }
-                return true;
-            });
+            let shouldArchive = isOnlyMovedto(section.content);
+            if (!shouldArchive && mar) {
+                const longerType = ['s', 'suspended', 'n', 'noreply'],
+                    defaultOffset = longerType.includes(mar.getValue().status!) ? 10 : 3,
+                    rawOffset = mar.getValue()['archive-offset'],
+                    offset = Number(rawOffset && rawOffset.length > 0 ? rawOffset : defaultOffset);
+                const archiveDate = dayjs
+                    .utc(mar.getValue('time')?.trim() ?? '', 'YYYYMMDD', true)
+                    .tz()
+                    .add(offset, 'day');
+                shouldArchive = archiveDate.isValid() && !today.isBefore(archiveDate, 'day');
+            } else if (
+                !shouldArchive &&
+                !mar &&
+                section.timestamp &&
+                midnight.diff(section.timestamp, 'day') >= 10
+            ) {
+                shouldArchive = true;
+            }
+            if (shouldArchive) {
+                archive += section.thread;
+                archivedCount++;
+                section.thread = `== ${section.title} ==\n{{Saved|link=Vocawiki:讨论版/存档/${currentYear}|title=${section.title}}}\n\n`;
+                logger.info(`Queued thread for archive: ${section.title}.`);
+            }
+            return true;
+        });
 
-            const newDiscussion = parsedToString(discussion);
+        const newDiscussion = parsedToString(discussion);
 
-            await bot.edit({
-                title: `Vocawiki:讨论版/存档/${currentYear}`,
-                appendtext: archive ? `\n\n${archive}` : '',
-                summary: '存档过期讨论串',
-                tags: 'Bot',
-            });
-            await bot.edit({
-                title: 'Vocawiki:讨论版',
-                text: newDiscussion,
-                baserevid: revid,
-                summary: '存档过期讨论串',
-                tags: 'Bot',
-            });
-            logger.success(
-                `Archived ${pluralize(archivedCount, 'thread')} to Vocawiki:讨论版/存档/${currentYear} and removed ${pluralize(removedCount, 'saved thread')}.`,
-            );
-        },
-        true,
-    );
-};
-if (import.meta.main) {
-    await main();
-}
+        await bot.edit({
+            title: `Vocawiki:讨论版/存档/${currentYear}`,
+            appendtext: archive ? `\n\n${archive}` : '',
+            summary: '存档过期讨论串',
+            tags: 'Bot',
+        });
+        await bot.edit({
+            title: 'Vocawiki:讨论版',
+            text: newDiscussion,
+            baserevid: revid,
+            summary: '存档过期讨论串',
+            tags: 'Bot',
+        });
+        logger.success(
+            `Archived ${pluralize(archivedCount, 'thread')} to Vocawiki:讨论版/存档/${currentYear} and removed ${pluralize(removedCount, 'saved thread')}.`,
+        );
+    },
+    { notify: true },
+);

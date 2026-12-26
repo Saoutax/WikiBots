@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/vjp/fix-redirects');
-
 const LIST_CATEGORY = 'Category:尚未清空的已重定向分类',
     OLD_CATEGORY = 'Category:V flower',
     NEW_CATEGORY = 'Category:flower',
@@ -92,7 +90,7 @@ it('把含空格的旧分类名（含大小写变体）改为重定向目标，�
         ],
     });
 
-    await main();
+    await import('#bot/vjp/fix-redirects');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -171,7 +169,7 @@ it('分类名不含空格时同样匹配，且简繁变体都能识别', async (
         ],
     });
 
-    await main();
+    await import('#bot/vjp/fix-redirects');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -191,7 +189,7 @@ it('正文没有旧分类名时不编辑，并记录可能由模板引入的提�
         ],
     });
 
-    await main();
+    await import('#bot/vjp/fix-redirects');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -204,7 +202,7 @@ it('正文没有旧分类名时不编辑，并记录可能由模板引入的提�
 it('分类本身已空时不编辑，也不提示', async () => {
     const stub = configureStub({ pages: [] });
 
-    await main();
+    await import('#bot/vjp/fix-redirects');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -220,7 +218,7 @@ it('分类本身已空时不编辑，也不提示', async () => {
 it('已重定向分类列表为空时不查询分类重定向，也不编辑', async () => {
     const stub = configureStub({ categories: [] });
 
-    await main();
+    await import('#bot/vjp/fix-redirects');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);

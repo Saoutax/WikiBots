@@ -1,8 +1,6 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
-import { createTarget } from '#api';
-import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
-import { BotInstance } from '#lib';
+import { createRateLimiter, logger, pluralize } from '#infra';
 import { run } from '#runner';
 import { findTemplates } from '#wikitext';
 
@@ -19,13 +17,7 @@ const updateCategory = (root: ReturnType<typeof Parser.parse>, category: string)
     template.setValue('1', category);
 };
 
-export const main = async (): Promise<void> => {
-    loadEnvironment();
-    const loginTarget = createTarget('vjp');
-    const { api } = loginTarget;
-
-    const bot = new BotInstance(api);
-
+await run('vjp', async ({ api, bot }) => {
     // 特殊页面可能有缓存，只接受当前恰好两跳且最终页面存在的站内重定向。
     const resolveTarget = async (title: string) => {
         const {
@@ -68,54 +60,47 @@ export const main = async (): Promise<void> => {
         return { destination, category };
     };
 
-    await run(loginTarget, async () => {
-        const {
-            data: {
-                query: {
-                    querypage: { results },
-                },
+    const {
+        data: {
+            query: {
+                querypage: { results },
             },
-        } = await api.post<{ query: { querypage: { results: Array<{ title: string }> } } }>({
-            action: 'query',
-            list: 'querypage',
-            qppage: 'DoubleRedirects',
-            qplimit: 'max',
-        });
-        logger.info(`Found ${pluralize(results.length, 'double redirect')}.`);
-
-        const sources = await bot.query.batchPages(
-            results.map(({ title }) => title).filter(Boolean),
-        );
-        const limiter = createRateLimiter();
-        for (const [title, { content, revid }] of Object.entries(sources)) {
-            const root = Parser.parse(content);
-            const link = root.querySelector('redirect-target');
-            if (!link || !revid || root.toString() !== content) {
-                continue;
-            }
-            const resolved = await limiter.run(() => resolveTarget(title));
-            if (!resolved) {
-                continue;
-            }
-            const { destination, category } = resolved;
-            link.setTarget(`:${destination}`);
-            if (category) {
-                updateCategory(root, category);
-            }
-            await limiter.run(() =>
-                bot.edit({
-                    title,
-                    text: root.toString(),
-                    baserevid: revid,
-                    nocreate: true,
-                    tags: 'Bot',
-                    summary: '修复双重重定向',
-                }),
-            );
-            logger.success(`Fixed double redirect: ${title} -> ${destination}.`);
-        }
+        },
+    } = await api.post<{ query: { querypage: { results: Array<{ title: string }> } } }>({
+        action: 'query',
+        list: 'querypage',
+        qppage: 'DoubleRedirects',
+        qplimit: 'max',
     });
-};
-if (import.meta.main) {
-    await main();
-}
+    logger.info(`Found ${pluralize(results.length, 'double redirect')}.`);
+
+    const sources = await bot.query.batchPages(results.map(({ title }) => title).filter(Boolean));
+    const limiter = createRateLimiter();
+    for (const [title, { content, revid }] of Object.entries(sources)) {
+        const root = Parser.parse(content);
+        const link = root.querySelector('redirect-target');
+        if (!link || !revid || root.toString() !== content) {
+            continue;
+        }
+        const resolved = await limiter.run(() => resolveTarget(title));
+        if (!resolved) {
+            continue;
+        }
+        const { destination, category } = resolved;
+        link.setTarget(`:${destination}`);
+        if (category) {
+            updateCategory(root, category);
+        }
+        await limiter.run(() =>
+            bot.edit({
+                title,
+                text: root.toString(),
+                baserevid: revid,
+                nocreate: true,
+                tags: 'Bot',
+                summary: '修复双重重定向',
+            }),
+        );
+        logger.success(`Fixed double redirect: ${title} -> ${destination}.`);
+    }
+});

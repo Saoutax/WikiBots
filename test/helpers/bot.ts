@@ -3,6 +3,9 @@ import type { MediaWikiApi } from 'wiki-saikou';
 import type { SiteId as Site } from '#api';
 import type * as EnvModule from '#infra/env';
 
+// 仅站点脚本测试按用例重新加载模块，并行冷启动可能超过默认的 5 秒。
+vi.setConfig({ testTimeout: 15_000 });
+
 /** 模拟可返回任意响应的异步 API 方法签名 */
 type MockProcedure = (...args: Parameters<Mock>) => Promise<unknown>;
 
@@ -89,6 +92,7 @@ const runtime = vi.hoisted(() => {
             }
         },
         reset(): void {
+            vi.resetModules();
             state.targets.length = 0;
             state.errors.length = 0;
             state.timeDataUpdates.length = 0;
@@ -123,18 +127,23 @@ vi.mock('#infra/env', async original => ({
     ...(await original<typeof EnvModule>()),
     loadEnvironment: () => undefined,
 }));
-vi.mock('#api', () => ({
-    createTarget: (site: Site) => ({ site, api: runtime.stubs[site].api }),
-    Login: class {
-        login = () => Promise.resolve({ lgusername: 'Bot' });
-    },
-}));
-
-vi.mock('#runner', () => ({
-    // 与真实 run 的差异：不登录、不打印起止时间、不设置 process.exitCode，
-    // 只登记任务执行结果，便于测试断言脚本行为。
-    run: runtime.execute,
-}));
+vi.mock('#runner', async () => {
+    const { BotInstance } = await import('#lib');
+    const context = (site: Site) => {
+        const api = runtime.stubs[site].api;
+        return { api, bot: new BotInstance(api) };
+    };
+    return {
+        run: (targets: Site | Site[], task: (ctx: unknown) => Promise<void>) =>
+            runtime.execute(targets, () =>
+                task(
+                    typeof targets === 'string'
+                        ? context(targets)
+                        : Object.fromEntries(targets.map(site => [site, context(site)])),
+                ),
+            ),
+    };
+});
 
 vi.mock('#infra/rate-limit', () => ({
     createRateLimiter: () => ({

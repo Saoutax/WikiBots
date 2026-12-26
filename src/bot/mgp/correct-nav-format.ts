@@ -1,18 +1,11 @@
 import { union } from 'es-toolkit';
 import Parser from 'wikiparser-node';
-import { createTarget } from '#api';
-import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
-import { BotInstance, type PageContent } from '#lib';
+import { createRateLimiter, logger, pluralize } from '#infra';
+import type { PageContent } from '#lib';
 import { run } from '#runner';
 import { normalizeTemplateName } from '#wikitext';
 
-export const main = async (): Promise<void> => {
-    loadEnvironment();
-    const loginTarget = createTarget('zh');
-    const { api } = loginTarget;
-
-    const bot = new BotInstance(api);
-
+await run('zh', async ({ bot }) => {
     interface EditTask {
         title: string;
         text: string;
@@ -76,33 +69,28 @@ export const main = async (): Promise<void> => {
         return tasks;
     };
 
-    await run(loginTarget, async () => {
-        const navTemplates = await bot.query.getEmbedded('Template:Navbox', [10]),
-            navModules = await bot.query.getLinked('Module:Nav', [10]),
-            allTemplates = union(navTemplates, Object.values(navModules)[0] ?? []);
-        logger.info(`Found ${pluralize(allTemplates.length, 'transcluding template')}.`);
+    const navTemplates = await bot.query.getEmbedded('Template:Navbox', [10]),
+        navModules = await bot.query.getLinked('Module:Nav', [10]),
+        allTemplates = union(navTemplates, Object.values(navModules)[0] ?? []);
+    logger.info(`Found ${pluralize(allTemplates.length, 'transcluding template')}.`);
 
-        const tasks = collectFixes(await bot.query.batchPages(allTemplates));
-        logger.info(`Found ${pluralize(tasks.length, 'template')} requiring formatting fixes.`);
+    const tasks = collectFixes(await bot.query.batchPages(allTemplates));
+    logger.info(`Found ${pluralize(tasks.length, 'template')} requiring formatting fixes.`);
 
-        const limiter = createRateLimiter();
-        await limiter.map(tasks, async ({ title, text, revid }) => {
-            await bot.edit({
-                title,
-                text,
-                baserevid: revid,
-                summary: '自动修复格式排版',
-                tags: 'Bot',
-            });
-            logger.success(`Fixed navbox formatting in ${title}.`);
+    const limiter = createRateLimiter();
+    await limiter.map(tasks, async ({ title, text, revid }) => {
+        await bot.edit({
+            title,
+            text,
+            baserevid: revid,
+            summary: '自动修复格式排版',
+            tags: 'Bot',
         });
-        if (tasks.length > 0) {
-            logger.success(`Completed: fixed ${pluralize(tasks.length, 'template')}.`);
-        } else {
-            logger.info('No templates need formatting fixes.');
-        }
+        logger.success(`Fixed navbox formatting in ${title}.`);
     });
-};
-if (import.meta.main) {
-    await main();
-}
+    if (tasks.length > 0) {
+        logger.success(`Completed: fixed ${pluralize(tasks.length, 'template')}.`);
+    } else {
+        logger.info('No templates need formatting fixes.');
+    }
+});

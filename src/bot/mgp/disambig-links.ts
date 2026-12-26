@@ -1,9 +1,7 @@
 import { groupBy, mapValues, omitBy } from 'es-toolkit';
 import { pinyin } from 'pinyin-pro';
 import { toRomaji } from 'wanakana';
-import { createTarget } from '#api';
-import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
-import { BotInstance } from '#lib';
+import { createRateLimiter, logger, pluralize } from '#infra';
 import { run } from '#runner';
 
 const processObject = (arr: string[], obj: Record<string, string[]>): Record<string, string[]> => {
@@ -40,13 +38,7 @@ const generateReport = (
     return reports;
 };
 
-export const main = async (): Promise<void> => {
-    loadEnvironment();
-    const loginTarget = createTarget('zh');
-    const { api } = loginTarget;
-
-    const bot = new BotInstance(api);
-
+await run('zh', async ({ bot }) => {
     const LETTER_RANGES = [
         ['A', 'C', 'A-C'],
         ['D', 'F', 'D-F'],
@@ -72,32 +64,27 @@ export const main = async (): Promise<void> => {
         return mapValues(grouped, entries => Object.fromEntries(entries));
     };
 
-    await run(loginTarget, async () => {
-        const disambig = await bot.query.categoryMembers('Category:消歧义页', false, ['page']);
-        logger.info(`Found ${pluralize(disambig.length, 'disambiguation page')}.`);
+    const disambig = await bot.query.categoryMembers('Category:消歧义页', false, ['page']);
+    logger.info(`Found ${pluralize(disambig.length, 'disambiguation page')}.`);
 
-        const linkPages = await bot.query.getLinked(disambig, [0], false);
+    const linkPages = await bot.query.getLinked(disambig, [0], false);
 
-        const deDuplicate = processObject(disambig, linkPages);
-        logger.info(
-            `Found ${pluralize(Object.keys(deDuplicate).length, 'disambiguation page')} with incoming links.`,
-        );
+    const deDuplicate = processObject(disambig, linkPages);
+    logger.info(
+        `Found ${pluralize(Object.keys(deDuplicate).length, 'disambiguation page')} with incoming links.`,
+    );
 
-        const reports = generateReport(grouping(deDuplicate));
-        logger.info(`Generated ${pluralize(reports.length, 'report page')} to update.`);
-        const limiter = createRateLimiter();
+    const reports = generateReport(grouping(deDuplicate));
+    logger.info(`Generated ${pluralize(reports.length, 'report page')} to update.`);
+    const limiter = createRateLimiter();
 
-        await limiter.map(reports, async ({ title, text }) => {
-            await bot.edit({
-                title: `萌娘百科:疑似链入消歧义页面的条目/${title}`,
-                text,
-                summary: '更新数据报告',
-                tags: 'Bot',
-            });
-            logger.success(`Updated report page: ${title}.`);
+    await limiter.map(reports, async ({ title, text }) => {
+        await bot.edit({
+            title: `萌娘百科:疑似链入消歧义页面的条目/${title}`,
+            text,
+            summary: '更新数据报告',
+            tags: 'Bot',
         });
+        logger.success(`Updated report page: ${title}.`);
     });
-};
-if (import.meta.main) {
-    await main();
-}
+});

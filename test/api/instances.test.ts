@@ -30,11 +30,10 @@ it('导入公共入口不创建客户端，按需读取配置并隔离会话', a
 });
 
 it('站点映射拒绝原型属性并创建对应 API', async () => {
-    const { isSite, createTarget } = await import('#api');
+    const { isSite, createApi } = await import('#api');
     expect(isSite('toString')).toBe(false);
     expect(isSite('qw')).toBe(true);
-    const target = createTarget('qw');
-    expect(target.site).toBe('qw');
+    createApi('qw');
     expect(created.mock.calls.at(-1)?.[0]).toMatchObject({
         baseURL: 'https://www.qiuwenbaike.cn/api.php',
     });

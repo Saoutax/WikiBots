@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/qw/internal-link');
-
 const EDIT_SUMMARY = '[Bot] 移除已弃用模板';
 
 interface PostParams {
@@ -81,7 +79,7 @@ it('分页查询 embeddedin，并把内部链接助手模板改写为内链', as
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/qw/internal-link');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -154,7 +152,7 @@ it('页面没有内部链接助手模板时不编辑', async () => {
         return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
-    await main();
+    await import('#bot/qw/internal-link');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);

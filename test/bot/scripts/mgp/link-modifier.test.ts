@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/mgp/link-modifier');
-
 const CONFIG_TITLE = 'User:SaoMikoto/Bot/config/linkModifier.json',
     CONTENT =
         '[[Foo]] [[Foo|Foo]] [[Foo|other]] [[Foo#frag]] [[Foo#frag|Foo]] [[Foo#frag|other]] [[Other]]',
@@ -128,7 +126,7 @@ it('替换正文中的链接目标，保留显示文本与锚点，并跳过排�
         ],
     });
 
-    await main();
+    await import('#bot/mgp/link-modifier');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -184,7 +182,7 @@ it('没有可替换的链接时不编辑', async () => {
         pages: [{ title: 'Page A', revisions: [{ content: '[[Other]] [[Bar]]', revid: 21 }] }],
     });
 
-    await main();
+    await import('#bot/mgp/link-modifier');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -209,7 +207,7 @@ it('未配置扩展摘要时摘要不带冒号后缀', async () => {
         pages: [{ title: 'Page A', revisions: [{ content: '[[Foo]]', revid: 31 }] }],
     });
 
-    await main();
+    await import('#bot/mgp/link-modifier');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);

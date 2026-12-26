@@ -1,8 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/vjp/most-transcluded-pages');
-
 beforeEach(() => {
     runtime.reset();
 });
@@ -35,7 +33,7 @@ it('使用 keyBy 映射页面保护信息并仅统计引用量大于 100 的页�
     });
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/vjp/most-transcluded-pages');
     expect(runtime.result().errors).toEqual([]);
 
     expect(postWithToken).toHaveBeenCalledTimes(1);

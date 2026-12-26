@@ -1,9 +1,7 @@
 import { isEqual, partition } from 'es-toolkit';
 import type { ApiDeleteResponse, ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { createTarget } from '#api';
-import { createRateLimiter, dayjs, loadEnvironment, logger, pluralize } from '#infra';
-import { BotInstance } from '#lib';
+import { createRateLimiter, dayjs, logger, pluralize } from '#infra';
 import { run } from '#runner';
 import { getTimeData, readTaskState, updateTaskState, updateTimeData } from '#state';
 
@@ -12,15 +10,8 @@ const partitionFlags = (flags: Record<string, boolean>): [string[], string[]] =>
 
 const marked = (value: unknown) => value === true || value === '';
 
-export const main = async (): Promise<void> => {
-    loadEnvironment();
-    const cmTarget = createTarget('cm');
-    const cmapi = cmTarget.api;
-    const zhTarget = createTarget('zh');
-
+await run(['zh', 'cm'], async ({ cm }) => {
     const inUsedRedirectSchema = z.record(z.string(), z.array(z.string()));
-
-    const cmbot = new BotInstance(cmapi);
 
     const getRecentMoves = async (
         lestart: string,
@@ -29,7 +20,7 @@ export const main = async (): Promise<void> => {
         const files = new Set<string>();
         let cursor: ApiQueryResponseWithResult['continue'];
         do {
-            const { data } = await cmapi.post<ApiQueryResponseWithResult>({
+            const { data } = await cm.api.post<ApiQueryResponseWithResult>({
                 action: 'query',
                 list: 'logevents',
                 letype: 'move',
@@ -64,7 +55,7 @@ export const main = async (): Promise<void> => {
         const limiter = createRateLimiter();
         await limiter.map(titles, async title => {
             // 历史记录中的标题可能已被重新上传；在限速队列出队后核实当前页面。
-            const { data } = await cmapi.post<ApiQueryResponseWithResult>(
+            const { data } = await cm.api.post<ApiQueryResponseWithResult>(
                 {
                     action: 'query',
                     prop: 'info|globalusage',
@@ -89,7 +80,7 @@ export const main = async (): Promise<void> => {
             ) {
                 throw new Error(`Unable to verify redirect usage: ${title}.`);
             }
-            const { data: result } = await cmapi.postWithToken<ApiDeleteResponse>(
+            const { data: result } = await cm.api.postWithToken<ApiDeleteResponse>(
                 'csrf',
                 {
                     action: 'delete',
@@ -122,7 +113,7 @@ export const main = async (): Promise<void> => {
                 continue;
             }
 
-            const usage = await cmbot.query.checkGlobalUsage(files),
+            const usage = await cm.bot.query.checkGlobalUsage(files),
                 [stillInUsed, notInUsed] = partitionFlags(usage);
 
             if (notInUsed.length > 0) {
@@ -175,42 +166,35 @@ export const main = async (): Promise<void> => {
         }
     };
 
-    await run([zhTarget, cmTarget], async () => {
-        const now = dayjs.tz(),
-            lestart = now.toISOString(),
-            leend = await getTimeData('deleteRedirect');
+    const now = dayjs.tz(),
+        lestart = now.toISOString(),
+        leend = await getTimeData('deleteRedirect');
 
-        const movedFiles = await getRecentMoves(lestart, leend);
-        logger.info(
-            `Move log window ${leend ?? 'initial'} ~ ${lestart}: found ${pluralize(movedFiles.length, 'moved file')}.`,
-        );
+    const movedFiles = await getRecentMoves(lestart, leend);
+    logger.info(
+        `Move log window ${leend ?? 'initial'} ~ ${lestart}: found ${pluralize(movedFiles.length, 'moved file')}.`,
+    );
 
-        const redirects = await cmbot.page.checkRedirect(movedFiles),
-            [isRedirect] = partitionFlags(redirects);
+    const redirects = await cm.bot.page.checkRedirect(movedFiles),
+        [isRedirect] = partitionFlags(redirects);
 
-        const usage = await cmbot.query.checkGlobalUsage(isRedirect),
-            [isTrue, isFalse] = partitionFlags(usage);
-        logger.info(
-            `Checked ${pluralize(isRedirect.length, 'redirect')}: ${isFalse.length} unused, ${isTrue.length} still in use.`,
-        );
+    const usage = await cm.bot.query.checkGlobalUsage(isRedirect),
+        [isTrue, isFalse] = partitionFlags(usage);
+    logger.info(
+        `Checked ${pluralize(isRedirect.length, 'redirect')}: ${isFalse.length} unused, ${isTrue.length} still in use.`,
+    );
 
-        if (isTrue.length > 0) {
-            logger.warn(
-                `${pluralize(isTrue.length, 'redirect')} still in use:\n${isTrue.join('\n')}`,
-            );
-        }
+    if (isTrue.length > 0) {
+        logger.warn(`${pluralize(isTrue.length, 'redirect')} still in use:\n${isTrue.join('\n')}`);
+    }
 
-        if (isFalse.length > 0) {
-            await deleteRedirect(isFalse);
-        } else {
-            logger.info('No unused redirects need to be deleted.');
-        }
+    if (isFalse.length > 0) {
+        await deleteRedirect(isFalse);
+    } else {
+        logger.info('No unused redirects need to be deleted.');
+    }
 
-        await processRecord(lestart, isTrue);
+    await processRecord(lestart, isTrue);
 
-        await updateTimeData('deleteRedirect', lestart);
-    });
-};
-if (import.meta.main) {
-    await main();
-}
+    await updateTimeData('deleteRedirect', lestart);
+});

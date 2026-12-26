@@ -1,8 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/mgp/disambig-links');
-
 beforeEach(() => {
     runtime.reset();
 });
@@ -27,7 +25,7 @@ it('剔除消歧义页互链并按首字母区间分组输出报告', async () =
     });
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/mgp/disambig-links');
     expect(runtime.result().errors).toEqual([]);
 
     expect(postWithToken).toHaveBeenCalledTimes(1);

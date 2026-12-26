@@ -2,8 +2,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MediaWikiApiError } from 'wiki-saikou';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/qw/internal-link-exist');
-
 const CATEGORY = 'Category:有蓝链却未移除内部链接助手模板的页面';
 const SUMMARY_REPLACE = '[Bot] 移除已有蓝链的内部链接助手模板';
 const SUMMARY_NULL_EDIT = '[Bot] 零编辑';
@@ -97,7 +95,7 @@ afterEach(() => {
 it('分类为空时直接结束且不发起正文与存在性查询', async () => {
     const stub = configureStub({ pages: [] });
 
-    await main();
+    await import('#bot/qw/internal-link-exist');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -120,7 +118,7 @@ it('正文没有内部链接助手模板时执行零编辑', async () => {
         pages: [{ title: 'Page A', content: '正文没有模板，仅有 [[目标]] 链接。', revid: 31 }],
     });
 
-    await main();
+    await import('#bot/qw/internal-link-exist');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -159,7 +157,7 @@ it('仅替换目标已存在的蓝链模板，保留红链模板，支持带空�
         },
     });
 
-    await main();
+    await import('#bot/qw/internal-link-exist');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -214,7 +212,7 @@ it('支持简繁转换与重定向解析，同时排除断链重定向', async (
         },
     });
 
-    await main();
+    await import('#bot/qw/internal-link-exist');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -250,7 +248,7 @@ it('处理 #章节 锚点、Category/File 前导冒号，并安全跳过空目�
         },
     });
 
-    await main();
+    await import('#bot/qw/internal-link-exist');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -293,7 +291,7 @@ it('页面中所有内部链接助手模板均为红链时执行零编辑', asyn
         },
     });
 
-    await main();
+    await import('#bot/qw/internal-link-exist');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -309,7 +307,7 @@ it('模板位于 nowiki 内时解析器不可见，只执行零编辑而不改�
         pages: [{ title: 'Page C', content: '<nowiki>{{Ilh|目标}}</nowiki>', revid: 33 }],
     });
 
-    await main();
+    await import('#bot/qw/internal-link-exist');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -399,7 +397,7 @@ it('遇到受保护页面时跳过不中断，遇到编辑冲突时重新拉取�
         return Promise.reject(new Error(`Unexpected edit: ${params.title}`));
     });
 
-    await main();
+    await import('#bot/qw/internal-link-exist');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);

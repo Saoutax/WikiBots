@@ -1,8 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { editedPage, runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/vjp/double-redirects');
-
 const { post, postWithToken } = runtime.stubs.vjp;
 
 beforeEach(() => {
@@ -26,7 +24,7 @@ const second = { from: 'B', to: 'C' };
 const target = { title: 'C', pageid: 3, ns: 0 };
 
 const runScript = async () => {
-    await main();
+    await import('#bot/vjp/double-redirects');
     return runtime.result();
 };
 

@@ -1,15 +1,10 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { createTarget } from '#api';
-import { dayjs, loadEnvironment, logger } from '#infra';
-import { BotInstance, collectRecentChanges } from '#lib';
+import { dayjs, logger } from '#infra';
+import { collectRecentChanges } from '#lib';
 import { run } from '#runner';
 
-export const main = async (): Promise<void> => {
-    loadEnvironment();
-    const loginTarget = createTarget('vjp');
-    const { api } = loginTarget;
-
+await run('vjp', async ({ api, bot }) => {
     const statisticsSchema = z
         .object({
             dataset: z
@@ -19,8 +14,6 @@ export const main = async (): Promise<void> => {
                 .loose(),
         })
         .loose();
-
-    const bot = new BotInstance(api);
 
     const getLastDayEditCount = async () => {
         const end = dayjs().tz().startOf('day').toISOString(),
@@ -44,46 +37,41 @@ export const main = async (): Promise<void> => {
         return count;
     };
 
-    await run(loginTarget, async () => {
-        const {
-            data: {
-                query: { statistics: siteStats },
-            },
-        } = await api.get<ApiQueryResponseWithResult>({
-            meta: 'siteinfo',
-            siprop: 'statistics',
-        });
-        const { articles, edits, users, activeusers } = siteStats!;
-
-        const editCount = await getLastDayEditCount(),
-            title = 'Template:站点数据.json',
-            statistics = await bot.page.getJson(title, statisticsSchema);
-
-        statistics.dataset.source.push([
-            dayjs().tz().subtract(1, 'day').format('YYYY-MM-DD'),
-            users,
-            activeusers,
-            editCount,
-            articles,
-            edits,
-        ]);
-        const statDate = statistics.dataset.source.at(-1)?.[0];
-        logger.info(
-            `Site statistics (${statDate}): users=${users}, activeUsers=${activeusers}, dailyEdits=${editCount}, articles=${articles}, totalEdits=${edits}.`,
-        );
-
-        const text = JSON.stringify(statistics, null, 4);
-
-        await bot.edit({
-            title,
-            text,
-            summary: '更新统计数据',
-            tags: 'Bot',
-            nocreate: true,
-        });
-        logger.success(`Updated statistics page: ${title}.`);
+    const {
+        data: {
+            query: { statistics: siteStats },
+        },
+    } = await api.get<ApiQueryResponseWithResult>({
+        meta: 'siteinfo',
+        siprop: 'statistics',
     });
-};
-if (import.meta.main) {
-    await main();
-}
+    const { articles, edits, users, activeusers } = siteStats!;
+
+    const editCount = await getLastDayEditCount(),
+        title = 'Template:站点数据.json',
+        statistics = await bot.page.getJson(title, statisticsSchema);
+
+    statistics.dataset.source.push([
+        dayjs().tz().subtract(1, 'day').format('YYYY-MM-DD'),
+        users,
+        activeusers,
+        editCount,
+        articles,
+        edits,
+    ]);
+    const statDate = statistics.dataset.source.at(-1)?.[0];
+    logger.info(
+        `Site statistics (${statDate}): users=${users}, activeUsers=${activeusers}, dailyEdits=${editCount}, articles=${articles}, totalEdits=${edits}.`,
+    );
+
+    const text = JSON.stringify(statistics, null, 4);
+
+    await bot.edit({
+        title,
+        text,
+        summary: '更新统计数据',
+        tags: 'Bot',
+        nocreate: true,
+    });
+    logger.success(`Updated statistics page: ${title}.`);
+});

@@ -1,8 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/mgp/correct-nav-format');
-
 beforeEach(() => {
     runtime.reset();
 });
@@ -35,7 +33,7 @@ it('基于 AST 修复导航模板排版，不误改 nowiki 和注释内的文本
         });
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/mgp/correct-nav-format');
     expect(runtime.result().errors).toEqual([]);
 
     expect(postWithToken.mock.calls[0]?.[1]).toEqual(

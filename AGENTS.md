@@ -21,29 +21,29 @@ pnpm test       # vitest run（离线单元测试）
 
 `oxlint.config.ts` 通过 `no-restricted-imports` 强制单向分层与入口收敛：生产模块间通过一级入口导入，模块内部使用 `./`。禁止通过父目录或内部子路径绕过分层。仅测试可使用子路径和加载站点入口。静态 JSON 由任务或站点通过 `#config/*` 读取。
 
-| 目录          | 职责                             | 允许依赖的源码模块                              |
-| ------------- | -------------------------------- | ----------------------------------------------- |
-| src/infra     | 时间、日志、限速、环境与模拟运行 | 无                                              |
-| src/api       | 站点注册表、会话、登录           | infra                                           |
-| src/state     | GitHub 存储、状态更新与冲突重试  | infra                                           |
-| src/wikitext  | 纯文本、AST 和日期处理           | infra                                           |
-| src/lib       | MediaWiki 操作                   | infra、api                                      |
-| src/notify    | 飞书通知和脱敏                   | infra、api                                      |
-| src/tasks     | 跨站点任务编排                   | infra、state、lib、wikitext                     |
-| src/runner.ts | 登录、任务执行与通知             | infra、api、notify                              |
-| src/bot       | 站点入口                         | infra、state、api、lib、tasks、wikitext、runner |
+| 目录          | 职责                               | 允许依赖的源码模块                         |
+| ------------- | ---------------------------------- | ------------------------------------------ |
+| src/infra     | 时间、日志、限速、环境与模拟运行   | 无                                         |
+| src/api       | 站点注册表、会话、登录             | infra                                      |
+| src/state     | GitHub 存储、状态更新与冲突重试    | infra                                      |
+| src/wikitext  | 纯文本、AST 和日期处理             | infra                                      |
+| src/lib       | MediaWiki 操作                     | infra、api                                 |
+| src/notify    | 飞书通知和脱敏                     | infra、api                                 |
+| src/tasks     | 跨站点任务编排                     | infra、state、lib、wikitext                |
+| src/runner.ts | 环境初始化、会话、登录、执行与通知 | infra、api、lib、notify                    |
+| src/bot       | 站点入口                           | infra、state、lib、tasks、wikitext、runner |
 
 `scripts/` 用于仓库维护，禁止依赖机器人脚本。`src/types/` 提供类型声明，`src/bot/tmp/` 仅供本地调试。
 
 ## 站点映射
 
-| 脚本目录          | `site` 标识 | 登录目标                                    | 站点                      |
-| :---------------- | :---------- | :------------------------------------------ | :------------------------ |
-| `src/bot/mgp/`    | `zh` / `cm` | `createTarget('zh')` / `createTarget('cm')` | 萌娘百科（主站 / 共享站） |
-| `src/bot/qw/`     | `qw`        | `createTarget('qw')`                        | 求闻百科                  |
-| `src/bot/uew/`    | `uew`       | `createTarget('uew')`                       | United Earth Wiki         |
-| `src/bot/vjp/`    | `vjp`       | `createTarget('vjp')`                       | Vocawiki                  |
-| `src/bot/elaina/` | `elaina`    | `createTarget('elaina')`                    | ElainaWiki（Miraheze）    |
+| 脚本目录          | `site` 标识 | run 的第一个参数         | 站点                      |
+| :---------------- | :---------- | :----------------------- | :------------------------ |
+| `src/bot/mgp/`    | `zh` / `cm` | `'zh'` 或 `['zh', 'cm']` | 萌娘百科（主站 / 共享站） |
+| `src/bot/qw/`     | `qw`        | `'qw'`                   | 求闻百科                  |
+| `src/bot/uew/`    | `uew`       | `'uew'`                  | United Earth Wiki         |
+| `src/bot/vjp/`    | `vjp`       | `'vjp'`                  | Vocawiki                  |
+| `src/bot/elaina/` | `elaina`    | `'elaina'`               | ElainaWiki（Miraheze）    |
 
 ## 编码与类型约束
 
@@ -56,7 +56,7 @@ pnpm test       # vitest run（离线单元测试）
 
 ## 机器人脚本开发准则
 
-1. **统一入口**：导出异步 `main()`，仅在 `if (import.meta.main) { await main(); }` 中直接启动。`main` 内调用 `#infra` 的 `loadEnvironment()`，通过 `#api` 的 `createTarget(site)` 获取目标，传给 `#runner` 的 `run(targets, task, notify?)`。任务复用目标的 `api`。成功时也需要通知则传 `true`。
+1. **统一入口**：站点脚本直接在顶层 `await run('qw', async ({ api, bot }) => { ... });`。多站点使用 `await run(['zh', 'cm'], async ({ zh, cm }) => { ... });`。`#runner` 负责加载环境、创建会话、按顺序登录和通知。成功也要通知时传第三个参数 `{ notify: true }`。导入站点脚本即执行任务，可复用的逻辑应放在公共模块。
 2. **防编辑冲突**：基于已拉取内容全量写回页面时，必须传入 `baserevid`（来自 `getContent` 或 `bot.query.batchPages` 的 `revid`）。
 3. **请求限速**：批量编辑或高频请求必须使用 `#infra` 的 `createRateLimiter()`（默认并发 3、每秒最多 2 个任务），不要无限制 `Promise.all`。
 4. **统一时区**：时间处理一律从 `#infra` 导入预配置好的 `dayjs`（默认 `Asia/Shanghai`），不要直接导入原始 `dayjs`。
@@ -69,7 +69,7 @@ pnpm test       # vitest run（离线单元测试）
 - 测试位于 `test/`，目录结构与 `src/` 对应（站点脚本测试位于 `test/bot/scripts/<site>/<script>.test.ts`）。
 - **完全离线**：所有单元测试禁止发起真实 MediaWiki、GitHub 或飞书网络请求；禁止提交 `.only` 或无断言测试。
 - **公共库与任务测试**：使用 `test/helpers/api.ts` 的 `createApiStub()` mock `post`、`postWithToken` 与 `login`。
-- **站点脚本测试**：先导入 `test/helpers/bot.ts` 的 `runtime`，再在测试模块顶层动态导入一次站点 `main`。`beforeEach` 调用 `runtime.reset()`，用例内 `await main()` 后通过 `runtime.result()` 断言。辅助模块模拟 `#api`、`#runner`、`#state` 及环境加载、日志和限速，dry-run 使用真实参数解析。
+- **站点脚本测试**：导入 `test/helpers/bot.ts` 的 `runtime`，在 `beforeEach` 调用 `runtime.reset()`，它会重置模块缓存与模拟数据。用例内先配置模拟请求，再 `await import('#bot/<site>/<script>')`，完成后通过 `runtime.result()` 断言。禁止静态导入站点脚本。
 - 新增或修改逻辑时，同步补充或更新对应测试。
 
 ## 自动生成文件与工作流约定

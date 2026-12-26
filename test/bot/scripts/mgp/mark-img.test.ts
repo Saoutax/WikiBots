@@ -1,8 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/mgp/mark-img');
-
 beforeEach(() => {
     runtime.reset();
 });
@@ -80,7 +78,7 @@ it('提取 filepath 与外链图片并批量查询分类后添加标记', async 
     });
     cmPostWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/mgp/mark-img');
     expect(runtime.result().errors).toEqual([]);
 
     expect(cmPost).toHaveBeenCalledTimes(1);
@@ -110,7 +108,7 @@ it('按 API 规范化结果关联来源，并且只为同一文件添加一次�
     });
     postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/mgp/mark-img');
     expect(runtime.result().errors).toEqual([]);
     expect(postWithToken).toHaveBeenCalledTimes(1);
     expect(postWithToken.mock.calls[0]?.[1]).toMatchObject({
@@ -144,7 +142,7 @@ it('跟随分类续页，只标记所有响应中都缺少目标分类的文件'
     });
     postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/mgp/mark-img');
     expect(runtime.result().errors).toEqual([]);
     expect(post).toHaveBeenCalledTimes(2);
     expect(post).toHaveBeenNthCalledWith(

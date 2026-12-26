@@ -32,8 +32,8 @@ const allowed: Record<Layer, Layer[]> = {
     lib: ['infra', 'api'],
     notify: ['infra', 'api'],
     tasks: ['infra', 'state', 'lib', 'wikitext'],
-    runner: ['infra', 'api', 'notify'],
-    bot: ['infra', 'state', 'lib', 'api', 'runner', 'tasks', 'wikitext'],
+    runner: ['infra', 'api', 'lib', 'notify'],
+    bot: ['infra', 'state', 'lib', 'runner', 'tasks', 'wikitext'],
 };
 const forbidden = (layer: Layer): string[] => [
     '../**',

@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/mgp/template-styles');
-
 interface PostParams {
     list?: string;
     prop?: string;
@@ -196,7 +194,7 @@ afterEach(() => {
 it('同步标记与样式页注释，跳过一致的裸标记与人工注释', async () => {
     const stub = configureStub();
 
-    await main();
+    await import('#bot/mgp/template-styles');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -299,7 +297,7 @@ it('同步标记与样式页注释，跳过一致的裸标记与人工注释', a
 it('入口读取统一的 dry-run 配置，只计划变更', async () => {
     vi.stubEnv('DRY_RUN', 'true');
     const stub = configureStub();
-    await main();
+    await import('#bot/mgp/template-styles');
     expect(runtime.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalled();
     expect(stub.postWithToken).not.toHaveBeenCalled();

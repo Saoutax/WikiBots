@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { type ApiStub, editedPage, runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/qw/archive-rfrd');
-
 const TARGET = 'Qiuwen_talk:版本删除提报';
 const ARCHIVE_TITLE = 'Qiuwen_talk:版本删除提报/存档/2026年';
 const REVID = 123;
@@ -95,7 +93,7 @@ it('归档已完成且到期的提报，保留未到期与非白名单状态的�
     routeQueries(stub, content, false);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/qw/archive-rfrd');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -135,7 +133,7 @@ it('没有到期提报时不编辑', async () => {
 
     routeQueries(stub, content, false);
 
-    await main();
+    await import('#bot/qw/archive-rfrd');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -159,7 +157,7 @@ it('存档页已存在时追加内容而不是重建', async () => {
     routeQueries(stub, content, true);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/qw/archive-rfrd');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);

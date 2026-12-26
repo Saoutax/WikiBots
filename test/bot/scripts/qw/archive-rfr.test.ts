@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { editedPage, runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/qw/archive-rfr');
-
 const TARGETS = [
     'Qiuwen_talk:权限申请/申请巡查回退权',
     'Qiuwen_talk:权限申请/申请巡查豁免权',
@@ -109,7 +107,7 @@ afterEach(() => {
 it('只编辑存在到期 h4 段的目标页，其余目标不编辑', async () => {
     const stub = configureStub();
 
-    await main();
+    await import('#bot/qw/archive-rfr');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);
@@ -153,7 +151,7 @@ it('只编辑存在到期 h4 段的目标页，其余目标不编辑', async () 
 it('某个目标页读取正文失败时记录日志并继续处理其他目标', async () => {
     const stub = configureStub({ failingTarget: FAILING_TARGET });
 
-    await main();
+    await import('#bot/qw/archive-rfr');
     const result = runtime.result();
 
     // 错误在脚本内部捕获，不会冒泡到 run()
@@ -177,7 +175,7 @@ it('某个目标页读取正文失败时记录日志并继续处理其他目标'
 it('存档页已存在时追加到期内容', async () => {
     const stub = configureStub({ archiveExists: true });
 
-    await main();
+    await import('#bot/qw/archive-rfr');
     const result = runtime.result();
 
     expect(result.errors).toEqual([]);

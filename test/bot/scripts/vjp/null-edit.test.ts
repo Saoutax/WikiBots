@@ -1,8 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/vjp/null-edit');
-
 beforeEach(() => {
     runtime.reset();
 });
@@ -36,7 +34,7 @@ it('合并去重分类页与指定页后执行零编辑', async () => {
     });
     postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await main();
+    await import('#bot/vjp/null-edit');
     expect(runtime.result().errors).toEqual([]);
 
     expect(postWithToken).toHaveBeenCalledTimes(2);

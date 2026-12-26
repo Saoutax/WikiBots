@@ -1,10 +1,8 @@
 import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
-const { main } = await import('#bot/mgp/monthly');
-
 const runMonthly = async () => {
-    await main();
+    await import('#bot/mgp/monthly');
     return runtime.result();
 };
 

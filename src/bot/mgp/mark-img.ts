@@ -4,9 +4,8 @@ import pMap from 'p-map';
 import type { ApiQueryContinue, ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
 import { z } from 'zod';
-import { createTarget } from '#api';
-import { createRateLimiter, dayjs, loadEnvironment, logger, pluralize } from '#infra';
-import { BotInstance, collectRecentChanges } from '#lib';
+import { createRateLimiter, dayjs, logger, pluralize } from '#infra';
+import { collectRecentChanges } from '#lib';
 import { run } from '#runner';
 import { getTimeData, updateTimeData } from '#state';
 
@@ -30,13 +29,7 @@ const extractFilenameFromUrl = (rawUrl: string): string | undefined => {
     }
 };
 
-export const main = async (): Promise<void> => {
-    loadEnvironment();
-    const cmTarget = createTarget('cm');
-    const cmapi = cmTarget.api;
-    const zhTarget = createTarget('zh');
-    const zhapi = zhTarget.api;
-
+await run(['zh', 'cm'], async ({ zh, cm }) => {
     const configSchema = z.object({
         excludeCategory: z.array(z.string()),
         excludePrefix: z.array(z.string()),
@@ -72,9 +65,6 @@ export const main = async (): Promise<void> => {
     const MOEGIRL_URL_RE =
         /https?:\/\/(?:(?:img|commons)\.moegirl\.org\.cn\/(?:common|thumb)\/[^\s"'<>|[\]{}]+|storage\.moegirl\.org\.cn\/moegirl\/commons\/[^\s"'<>|[\]{}?!#]+)/giu;
 
-    const zhbot = new BotInstance(zhapi),
-        cmbot = new BotInstance(cmapi);
-
     const hasAllowedExtension = (file: string): boolean =>
         ALLOWED_EXTENSIONS.has(posix.extname(file).toLowerCase());
 
@@ -82,7 +72,7 @@ export const main = async (): Promise<void> => {
         const pages = new Set<string>();
 
         await collectRecentChanges<{ title: string }>(
-            zhapi,
+            zh.api,
             {
                 rcprop: 'title|timestamp',
                 rctype: 'edit|new',
@@ -106,11 +96,11 @@ export const main = async (): Promise<void> => {
         const matches = new Map<string, string>();
 
         const { excludeCategory, excludePrefix, excludeTitle, excludeFile } =
-            await zhbot.page.getJson('User:SaoMikoto/Bot/config/markImg.json', configSchema);
+            await zh.bot.page.getJson('User:SaoMikoto/Bot/config/markImg.json', configSchema);
 
         const excludeFiles = new Set(excludeFile);
         const exclude = new Set([
-            ...(await zhbot.query.categoryMembers(excludeCategory, false, ['page'])),
+            ...(await zh.bot.query.categoryMembers(excludeCategory, false, ['page'])),
             ...excludeTitle,
         ]);
 
@@ -118,7 +108,7 @@ export const main = async (): Promise<void> => {
             title => !exclude.has(title) && !excludePrefix.some(prefix => title.startsWith(prefix)),
         );
 
-        const pages = await zhbot.query.batchPages(filteredTitles);
+        const pages = await zh.bot.query.batchPages(filteredTitles);
 
         const record = (file: string, title: string): void => {
             if (!hasAllowedExtension(file)) {
@@ -170,7 +160,7 @@ export const main = async (): Promise<void> => {
                 let continuation: ApiQueryContinue | undefined;
                 do {
                     const { data } = await limiter.run(() =>
-                        cmapi.post<ApiQueryResponseWithResult>({
+                        cm.api.post<ApiQueryResponseWithResult>({
                             action: 'query',
                             prop: 'categories',
                             titles,
@@ -211,7 +201,7 @@ export const main = async (): Promise<void> => {
     };
 
     const addTemplate = async (file: string, pageName: string): Promise<void> => {
-        await cmbot.edit({
+        await cm.bot.edit({
             title: file,
             appendtext: `\n{{非链入使用|[[zhmoe:${pageName}]]}}`,
             summary: '标记存在非链入使用的文件',
@@ -221,29 +211,24 @@ export const main = async (): Promise<void> => {
         logger.success(`Marked file with non-linked usage template: ${file}.`);
     };
 
-    await run([zhTarget, cmTarget], async () => {
-        const now = dayjs.tz(),
-            rcstart = now.toISOString(),
-            rcend = await getTimeData('markImg');
+    const now = dayjs.tz(),
+        rcstart = now.toISOString(),
+        rcend = await getTimeData('markImg');
 
-        const pages = await getPages(rcstart, rcend);
-        const fileList = await matchFiles(pages);
-        const needMark = await notInCat(fileList, '非链入使用的文件');
-        logger.info(
-            `Window ${rcend ?? 'initial'} ~ ${rcstart}: scanned ${pluralize(pages.length, 'candidate page')}, matched ${pluralize(fileList.size, 'file')}, ${needMark.size} to mark.`,
-        );
-        const limiter = createRateLimiter();
+    const pages = await getPages(rcstart, rcend);
+    const fileList = await matchFiles(pages);
+    const needMark = await notInCat(fileList, '非链入使用的文件');
+    logger.info(
+        `Window ${rcend ?? 'initial'} ~ ${rcstart}: scanned ${pluralize(pages.length, 'candidate page')}, matched ${pluralize(fileList.size, 'file')}, ${needMark.size} to mark.`,
+    );
+    const limiter = createRateLimiter();
 
-        await limiter.map([...needMark], ([file, source]) => addTemplate(file, source));
-        if (needMark.size > 0) {
-            logger.success(`Completed: marked ${pluralize(needMark.size, 'file')}.`);
-        } else {
-            logger.info('No files need to be marked.');
-        }
+    await limiter.map([...needMark], ([file, source]) => addTemplate(file, source));
+    if (needMark.size > 0) {
+        logger.success(`Completed: marked ${pluralize(needMark.size, 'file')}.`);
+    } else {
+        logger.info('No files need to be marked.');
+    }
 
-        await updateTimeData('markImg', rcstart);
-    });
-};
-if (import.meta.main) {
-    await main();
-}
+    await updateTimeData('markImg', rcstart);
+});

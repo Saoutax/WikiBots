@@ -27,8 +27,4 @@ const createApi = (site: SiteId): MediaWikiApi => {
     return installDryRunInterceptor(instance);
 };
 
-const createTarget = (site: SiteId): { api: MediaWikiApi; site: SiteId } => ({
-    site,
-    api: createApi(site),
-});
-export { createApi, createTarget };
+export { createApi };

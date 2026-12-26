@@ -1,9 +1,7 @@
 import { partition } from 'es-toolkit';
 import Parser from 'wikiparser-node';
-import { createTarget } from '#api';
 import qwTemplates from '#config/templates/qw.json';
-import { dayjs, loadEnvironment, logger, pluralize } from '#infra';
-import { BotInstance } from '#lib';
+import { dayjs, logger, pluralize } from '#infra';
 import { run } from '#runner';
 import { archiveDiscussion, statusList } from '#tasks';
 import { findTemplatesByTitle, getLatestTimestamp } from '#wikitext';
@@ -37,56 +35,41 @@ const parseSignatureRequests = (text: string): ParsedResult => {
     };
 };
 
-export const main = async (): Promise<void> => {
-    loadEnvironment();
-    const loginTarget = createTarget('qw');
-    const { api } = loginTarget;
+await run(
+    'qw',
+    async ({ api, bot }) => {
+        const target = 'Qiuwen_talk:条目署名申请';
 
-    const bot = new BotInstance(api);
+        const { content, revid } = await bot.page.getContent(target);
+        const parsed = parseSignatureRequests(content);
+        logger.start(`Checking ${target} (${pluralize(parsed.requests.length, 'request')})...`);
+        const currentTime = dayjs().tz();
 
-    await run(
-        loginTarget,
-        async () => {
-            const target = 'Qiuwen_talk:条目署名申请';
+        const [archiveArr, remaining] = partition(parsed.requests, request => {
+            const root = Parser.parse(request),
+                template = findTemplatesByTitle(root, ...qwTemplates.Status)[0],
+                status = template?.getValue('1');
+            return Boolean(
+                status &&
+                statusList.includes(status) &&
+                currentTime.utc().diff(getLatestTimestamp(request), 'day') >= 3,
+            );
+        });
 
-            const { content, revid } = await bot.page.getContent(target);
-            const parsed = parseSignatureRequests(content);
-            logger.start(`Checking ${target} (${pluralize(parsed.requests.length, 'request')})...`);
-            const currentTime = dayjs().tz();
-
-            const [archiveArr, remaining] = partition(parsed.requests, request => {
-                const root = Parser.parse(request),
-                    template = findTemplatesByTitle(root, ...qwTemplates.Status)[0],
-                    status = template?.getValue('1');
-                return Boolean(
-                    status &&
-                    statusList.includes(status) &&
-                    currentTime.utc().diff(getLatestTimestamp(request), 'day') >= 3,
-                );
+        if (archiveArr.length > 0) {
+            logger.info(`Archiving ${pluralize(archiveArr.length, 'request')} from ${target}...`);
+            await archiveDiscussion(api, {
+                target,
+                archiveTitle: `${target}/存档/${currentTime.format('YYYY年')}`,
+                discussion: `${parsed.preface}\n${remaining.join('')}`,
+                archive: archiveArr.join(''),
+                summary: '[Bot] 存档讨论',
+                baserevid: revid,
             });
-
-            if (archiveArr.length > 0) {
-                logger.info(
-                    `Archiving ${pluralize(archiveArr.length, 'request')} from ${target}...`,
-                );
-                await archiveDiscussion(api, {
-                    target,
-                    archiveTitle: `${target}/存档/${currentTime.format('YYYY年')}`,
-                    discussion: `${parsed.preface}\n${remaining.join('')}`,
-                    archive: archiveArr.join(''),
-                    summary: '[Bot] 存档讨论',
-                    baserevid: revid,
-                });
-                logger.success(
-                    `Archived ${pluralize(archiveArr.length, 'request')} from ${target}.`,
-                );
-            } else {
-                logger.info(`No requests need to be archived in ${target}.`);
-            }
-        },
-        true,
-    );
-};
-if (import.meta.main) {
-    await main();
-}
+            logger.success(`Archived ${pluralize(archiveArr.length, 'request')} from ${target}.`);
+        } else {
+            logger.info(`No requests need to be archived in ${target}.`);
+        }
+    },
+    { notify: true },
+);
