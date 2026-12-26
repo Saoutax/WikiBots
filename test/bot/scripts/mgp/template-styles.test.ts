@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/mgp/template-styles');
+
 interface PostParams {
     list?: string;
     prop?: string;
@@ -179,8 +181,8 @@ const configureStub = () => {
 };
 
 beforeEach(() => {
-    delete process.env.DRY_RUN;
-    vi.resetModules();
+    vi.stubEnv('DRY_RUN', undefined);
+
     runtime.reset();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -188,13 +190,14 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
 });
 
 it('同步标记与样式页注释，跳过一致的裸标记与人工注释', async () => {
     const stub = configureStub();
 
-    await import('#bot/mgp/template-styles');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
 
@@ -291,4 +294,14 @@ it('同步标记与样式页注释，跳过一致的裸标记与人工注释', a
     expect(byTitle.has('Template:BareCase/styles.css')).toBe(false);
 
     expect(bodies).toHaveLength(9);
+});
+
+it('入口读取统一的 dry-run 配置，只计划变更', async () => {
+    vi.stubEnv('DRY_RUN', 'true');
+    const stub = configureStub();
+    await main();
+    expect(runtime.errors).toEqual([]);
+    expect(stub.post).toHaveBeenCalled();
+    expect(stub.postWithToken).not.toHaveBeenCalled();
+    expect(runtime.logger.info).toHaveBeenCalledWith(expect.stringContaining('9 planned'));
 });

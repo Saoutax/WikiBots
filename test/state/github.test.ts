@@ -1,5 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { logger, readGHFile, writeGHFile } from '#infra';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { logger } from '#infra';
+import { readGHFile, writeGHFile } from '#state';
+
+beforeEach(() => {
+    vi.stubEnv('GITHUB_TOKEN', 'test');
+});
 
 const mocks = vi.hoisted(() => {
     const getContent = vi.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -21,7 +26,7 @@ const encode = (text: string) => Buffer.from(text, 'utf-8').toString('base64');
 it('导入时不创建客户端，按首次访问时的凭证初始化并在轮换后更新', async () => {
     vi.resetModules();
     mocks.created.mockClear();
-    const { readGHFile: read } = await import('#infra/github');
+    const { readGHFile: read } = await import('#state/github');
     expect(mocks.created).not.toHaveBeenCalled();
     mocks.getContent.mockResolvedValue({
         data: { type: 'file', content: encode('test'), sha: 'sha' },
@@ -195,5 +200,14 @@ describe('writeGHFile', () => {
 });
 
 afterEach(() => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
+});
+
+it('写入凭证缺失时不发起请求', async () => {
+    vi.stubEnv('GITHUB_TOKEN', '');
+    mocks.createOrUpdateFileContents.mockClear();
+    vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    await expect(writeGHFile('file', 'content', 'message')).rejects.toThrow('GITHUB_TOKEN');
+    expect(mocks.createOrUpdateFileContents).not.toHaveBeenCalled();
 });

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/mgp/remove-extra-pipe');
+
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -41,8 +42,8 @@ it('去除同目标链接的多余管道符并写回', async () => {
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/mgp/remove-extra-pipe');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(1);
@@ -94,8 +95,8 @@ it('没有可修正的链接时不编辑，但仍更新时间记录', async () =
         return Promise.reject(new Error(`Unexpected request: ${JSON.stringify(params)}`));
     });
 
-    await import('#bot/mgp/remove-extra-pipe');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();

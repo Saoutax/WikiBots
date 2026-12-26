@@ -12,10 +12,47 @@ const CONSOLA_PATH_RULE = {
 };
 
 const BOT_IMPORTS = ['#bot', '#bot/**'];
-const BASE_LAYER_RESTRICTIONS = ['#lib', '#tasks', '#notify', '#runner', ...BOT_IMPORTS];
+const layers = [
+    'api',
+    'infra',
+    'state',
+    'lib',
+    'wikitext',
+    'tasks',
+    'notify',
+    'runner',
+    'bot',
+] as const;
+type Layer = (typeof layers)[number];
+const allowed: Record<Layer, Layer[]> = {
+    infra: [],
+    api: ['infra'],
+    state: ['infra'],
+    wikitext: ['infra'],
+    lib: ['infra', 'api'],
+    notify: ['infra', 'api'],
+    tasks: ['infra', 'state', 'lib', 'wikitext'],
+    runner: ['infra', 'api', 'notify'],
+    bot: ['infra', 'state', 'lib', 'api', 'runner', 'tasks', 'wikitext'],
+};
+const forbidden = (layer: Layer): string[] => [
+    '../**',
+    './**/../**',
+    ...layers.filter(name => !allowed[layer].includes(name)).map(name => `#${name}`),
+    '#bot/**',
+    ...(['tasks', 'bot'].includes(layer) ? [] : ['#config/**']),
+];
 
 const INTERNAL_SUBPATHS_PATTERN = {
-    group: ['#api/**', '#infra/**', '#lib/**', '#notify/**', '#tasks/**', '#wikitext/**'],
+    group: [
+        '#state/**',
+        '#api/**',
+        '#infra/**',
+        '#lib/**',
+        '#notify/**',
+        '#tasks/**',
+        '#wikitext/**',
+    ],
     message: 'Import from the module index (e.g. #infra, #lib) instead of internal subpaths.',
 };
 
@@ -69,7 +106,7 @@ export default defineConfig({
     rules: {
         ...oxlintConfig.rules,
         'no-restricted-imports': createRestrictedImports(),
-        'typescript/no-floating-promises': ['error', { ignoreIIFE: true }],
+        'typescript/no-floating-promises': 'error',
         'typescript/no-misused-promises': 'error',
         'typescript/no-base-to-string': ['error', { ignoredTypeNames: ['Token'] }],
         'typescript/no-unnecessary-type-assertion': 'error',
@@ -83,53 +120,29 @@ export default defineConfig({
     },
     overrides: [
         ...(oxlintConfig.overrides ?? []),
-        {
-            files: ['src/api/**/*.ts', 'src/wikitext/**/*.ts', 'src/infra/**/*.ts'],
+        ...layers.map(layer => ({
+            files: [layer === 'runner' ? 'src/runner.ts' : `src/${layer}/**/*.ts`],
             rules: {
                 'no-restricted-imports': createRestrictedImports({
-                    forbiddenLayers: BASE_LAYER_RESTRICTIONS,
+                    forbiddenLayers: forbidden(layer),
                 }),
             },
-        },
-        {
-            files: ['src/infra/time.ts'],
+        })),
+        ...['time', 'logger'].map(name => ({
+            files: [`src/infra/${name}.ts`],
             rules: {
                 'no-restricted-imports': createRestrictedImports({
-                    allowDayjs: true,
-                    forbiddenLayers: BASE_LAYER_RESTRICTIONS,
+                    allowDayjs: name === 'time',
+                    allowConsola: name === 'logger',
+                    forbiddenLayers: forbidden('infra'),
                 }),
             },
-        },
+        })),
         {
-            files: ['src/infra/logger.ts'],
+            files: ['scripts/**/*.ts'],
             rules: {
                 'no-restricted-imports': createRestrictedImports({
-                    allowConsola: true,
-                    forbiddenLayers: BASE_LAYER_RESTRICTIONS,
-                }),
-            },
-        },
-        {
-            files: ['src/lib/**/*.ts'],
-            rules: {
-                'no-restricted-imports': createRestrictedImports({
-                    forbiddenLayers: ['#tasks', '#notify', '#runner', ...BOT_IMPORTS],
-                }),
-            },
-        },
-        {
-            files: ['src/notify/**/*.ts'],
-            rules: {
-                'no-restricted-imports': createRestrictedImports({
-                    forbiddenLayers: ['#lib', '#tasks', '#runner', ...BOT_IMPORTS],
-                }),
-            },
-        },
-        {
-            files: ['src/tasks/**/*.ts', 'src/runner.ts'],
-            rules: {
-                'no-restricted-imports': createRestrictedImports({
-                    forbiddenLayers: BOT_IMPORTS,
+                    forbiddenLayers: [...BOT_IMPORTS, '**/src/**'],
                 }),
             },
         },

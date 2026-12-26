@@ -1,13 +1,14 @@
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { loadEnvironment } from '#infra';
 import { run } from '#runner';
 import { CleanSandbox } from '#tasks';
 
-loadEnvironment();
-const api = createApi('elaina');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('elaina');
+    const { api } = loginTarget;
 
-(async () => {
-    await run({ api, site: 'elaina' }, async () => {
+    await run(loginTarget, async () => {
         await new CleanSandbox(api).main({
             'Help:沙盒': {
                 content:
@@ -38,4 +39,7 @@ const api = createApi('elaina');
             },
         });
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

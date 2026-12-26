@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/mgp/link-modifier');
+
 const CONFIG_TITLE = 'User:SaoMikoto/Bot/config/linkModifier.json',
     CONTENT =
         '[[Foo]] [[Foo|Foo]] [[Foo|other]] [[Foo#frag]] [[Foo#frag|Foo]] [[Foo#frag|other]] [[Other]]',
@@ -91,7 +93,6 @@ const configureStub = ({ config, linkshere, pages, categoryMembers = [] }: StubO
 };
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -127,8 +128,8 @@ it('替换正文中的链接目标，保留显示文本与锚点，并跳过排�
         ],
     });
 
-    await import('#bot/mgp/link-modifier');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
 
@@ -183,8 +184,8 @@ it('没有可替换的链接时不编辑', async () => {
         pages: [{ title: 'Page A', revisions: [{ content: '[[Other]] [[Bar]]', revid: 21 }] }],
     });
 
-    await import('#bot/mgp/link-modifier');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
@@ -208,8 +209,8 @@ it('未配置扩展摘要时摘要不带冒号后缀', async () => {
         pages: [{ title: 'Page A', revisions: [{ content: '[[Foo]]', revid: 31 }] }],
     });
 
-    await import('#bot/mgp/link-modifier');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(1);

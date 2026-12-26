@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { type ApiStub, editedPage, runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/qw/archive-notability');
+
 const TARGET = 'Qiuwen_talk:存废讨论/关注度提报';
 const ARCHIVE_TITLE = 'Qiuwen_talk:存废讨论/关注度提报/存档/2026年';
 const REVID = 321;
@@ -95,7 +97,6 @@ const expectArchived = (entry: string, infoTitles: string[]) => {
 };
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -114,8 +115,8 @@ it('首行有 Find sources 模板时使用模板中的标题', async () => {
     routeQueries(stub, `${entry}\n`);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-notability');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expectArchived(entry, ['Page X', ARCHIVE_TITLE]);
@@ -130,8 +131,8 @@ it('没有 Find sources 模板时取首个非用户/用户讨论命名空间的�
     routeQueries(stub, `${entry}\n`);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-notability');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
 
@@ -148,8 +149,8 @@ it('仅链接到用户页时回退到第一个链接', async () => {
     routeQueries(stub, `${entry}\n`);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-notability');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expectArchived(entry, ['User:Only', ARCHIVE_TITLE]);
@@ -165,8 +166,8 @@ it('存档页已存在时追加条目，无法解析目标的条目保留在讨�
     routeQueries(stub, `${entry}\n${kept}\n`, true);
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-notability');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);

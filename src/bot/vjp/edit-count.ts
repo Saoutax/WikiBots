@@ -1,16 +1,17 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 
-loadEnvironment();
-const api = createApi('vjp');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('vjp');
+    const { api } = loginTarget;
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-(async () => {
-    await run({ api, site: 'vjp' }, async () => {
+    await run(loginTarget, async () => {
         const {
             data: {
                 query: { allusers = [] },
@@ -43,4 +44,7 @@ const bot = new BotInstance(api);
         });
         logger.success('Updated Vocawiki:全站累计编辑报告.');
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

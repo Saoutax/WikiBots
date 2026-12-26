@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/uew/invisible-character');
+
 const pages = (first: string) => ({
     data: {
         query: {
@@ -13,7 +15,6 @@ const pages = (first: string) => ({
 });
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
 });
 
@@ -40,20 +41,19 @@ it('部分失败时通知运行器并保留窗口，下次只重试仍需清理�
     postWithToken
         .mockResolvedValueOnce({ data: { edit: { result: 'Success' } } })
         .mockResolvedValueOnce({ data: { error: { code: 'editconflict' } } });
-    await import('#bot/uew/invisible-character');
-    const first = await runtime.drain();
+    await main();
+    const first = runtime.result();
     expect(first.errors).toEqual([new Error('Failed to edit 1 page: B.')]);
     expect(first.updates).toEqual([]);
     expect(postWithToken).toHaveBeenCalledTimes(2);
 
-    vi.resetModules();
     runtime.reset();
     const retryStart = '2026-01-03T00:00:00.000Z';
     vi.setSystemTime(new Date(retryStart));
     post.mockResolvedValueOnce(changes).mockResolvedValueOnce(pages('aa'));
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
-    await import('#bot/uew/invisible-character');
-    const second = await runtime.drain();
+    await main();
+    const second = runtime.result();
     expect(second.errors).toEqual([]);
     expect(post.mock.calls[0]?.[0]).toMatchObject({
         list: 'recentchanges',

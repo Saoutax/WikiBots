@@ -4,23 +4,24 @@ import type {
     ApiProtectResponse,
     ApiQueryResponseWithResult,
 } from 'types-mediawiki-response';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { dayjs, isDryRun, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 import { parsedToString, parseThread } from '#wikitext';
 
-loadEnvironment();
-const api = createApi('uew');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('uew');
+    const { api } = loginTarget;
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-(async () => {
-    await run({ api, site: 'uew' }, async () => {
+    await run(loginTarget, async () => {
         const now = dayjs.tz();
         const cutoff = now.startOf('month');
         if (now.date() <= 2) {
-            const { content, revid } = await bot.getContent('地球联合百科讨论:会议大厅');
+            const { content, revid } = await bot.page.getContent('地球联合百科讨论:会议大厅');
 
             const currentThread = parseThread(content);
             const { sections } = currentThread;
@@ -49,12 +50,12 @@ const bot = new BotInstance(api);
                     archiveTitle = `地球联合百科讨论:会议大厅/存档/${cutoff.subtract(1, 'month').format('YYYY年MM月')}`;
 
                 // 只允许新建。若上次写入后中断，核实存档与待移除内容一致才续跑。
-                const archiveExists = (await bot.checkExist([archiveTitle]))[archiveTitle];
+                const archiveExists = (await bot.page.checkExist([archiveTitle]))[archiveTitle];
                 if (archiveExists === undefined) {
                     throw new Error(`Cannot determine whether page exists: ${archiveTitle}`);
                 }
                 if (archiveExists) {
-                    const saved = await bot.getContent(archiveTitle);
+                    const saved = await bot.page.getContent(archiveTitle);
                     if (saved.content.trimEnd() !== archive.trimEnd()) {
                         throw new Error(
                             `Archive content mismatch for ${archiveTitle}. Please review manually, preserve any new replies, move the old archive to a backup page, and retry at the start of the month.`,
@@ -145,4 +146,7 @@ const bot = new BotInstance(api);
             logger.info('Today is not an archive day; skipping.');
         }
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

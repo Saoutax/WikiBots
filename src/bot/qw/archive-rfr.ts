@@ -1,18 +1,13 @@
 import { partition } from 'es-toolkit';
 import pMap from 'p-map';
 import Parser from 'wikiparser-node';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import qwTemplates from '#config/templates/qw.json';
 import { dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 import { archiveDiscussion, statusList } from '#tasks';
 import { findTemplatesByTitle, getLatestTimestamp } from '#wikitext';
-
-loadEnvironment();
-const api = createApi('qw');
-
-const bot = new BotInstance(api);
 
 interface RFRResult {
     preface: string;
@@ -40,58 +35,64 @@ const parseRFRRequests = (wikitext: string): RFRResult => {
     };
 };
 
-const main = async (targets: string[]) => {
-    await pMap(
-        targets,
-        async target => {
-            try {
-                const { content, revid } = await bot.getContent(target);
-                const parsed = parseRFRRequests(content);
-                logger.start(
-                    `Checking ${target} (${pluralize(parsed.sections.length, 'thread')})...`,
-                );
-                const currentTime = dayjs().tz();
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('qw');
+    const { api } = loginTarget;
 
-                const [archiveArr, remaining] = partition(parsed.sections, section => {
-                    const root = Parser.parse(section),
-                        template = findTemplatesByTitle(root, ...qwTemplates.Status)[0],
-                        status = template?.getValue('1');
-                    return Boolean(
-                        status &&
-                        statusList.includes(status) &&
-                        currentTime.utc().diff(getLatestTimestamp(section), 'day') >= 3,
+    const bot = new BotInstance(api);
+
+    const archivePages = async (targets: string[]) => {
+        await pMap(
+            targets,
+            async target => {
+                try {
+                    const { content, revid } = await bot.page.getContent(target);
+                    const parsed = parseRFRRequests(content);
+                    logger.start(
+                        `Checking ${target} (${pluralize(parsed.sections.length, 'thread')})...`,
                     );
-                });
+                    const currentTime = dayjs().tz();
 
-                if (archiveArr.length > 0) {
-                    await archiveDiscussion(api, {
-                        target,
-                        archiveTitle: `${target}/存档/${currentTime.format('YYYY年')}`,
-                        discussion: parsed.preface.replace(/\n*$/, '\n\n') + remaining.join(''),
-                        archive: archiveArr.join(''),
-                        summary: '[Bot] 存档讨论',
-                        baserevid: revid,
+                    const [archiveArr, remaining] = partition(parsed.sections, section => {
+                        const root = Parser.parse(section),
+                            template = findTemplatesByTitle(root, ...qwTemplates.Status)[0],
+                            status = template?.getValue('1');
+                        return Boolean(
+                            status &&
+                            statusList.includes(status) &&
+                            currentTime.utc().diff(getLatestTimestamp(section), 'day') >= 3,
+                        );
                     });
-                    logger.success(
-                        `Archived ${pluralize(archiveArr.length, 'thread')} in ${target}.`,
-                    );
-                } else {
-                    logger.info(`No threads need to be archived in ${target}.`);
-                }
-            } catch (error) {
-                logger.error(`Failed to archive ${target}: ${String(error)}`);
-            }
-        },
-        { concurrency: 3 },
-    );
-};
 
-(async () => {
+                    if (archiveArr.length > 0) {
+                        await archiveDiscussion(api, {
+                            target,
+                            archiveTitle: `${target}/存档/${currentTime.format('YYYY年')}`,
+                            discussion: parsed.preface.replace(/\n*$/, '\n\n') + remaining.join(''),
+                            archive: archiveArr.join(''),
+                            summary: '[Bot] 存档讨论',
+                            baserevid: revid,
+                        });
+                        logger.success(
+                            `Archived ${pluralize(archiveArr.length, 'thread')} in ${target}.`,
+                        );
+                    } else {
+                        logger.info(`No threads need to be archived in ${target}.`);
+                    }
+                } catch (error) {
+                    logger.error(`Failed to archive ${target}: ${String(error)}`);
+                }
+            },
+            { concurrency: 3 },
+        );
+    };
+
     await run(
-        { api, site: 'qw' },
+        loginTarget,
         async () => {
             // 由于部分板块长期无使用，为减少不必要的请求而暂时禁用
-            await main([
+            await archivePages([
                 'Qiuwen_talk:权限申请/申请巡查回退权',
                 'Qiuwen_talk:权限申请/申请巡查豁免权',
                 'Qiuwen_talk:权限申请/申请确认用户权',
@@ -111,4 +112,7 @@ const main = async (targets: string[]) => {
         },
         true,
     );
-})();
+};
+if (import.meta.main) {
+    await main();
+}

@@ -2,28 +2,16 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import process from 'node:process';
 import { format, type FormatConfig } from 'oxfmt';
-import { createApi, Login, type SiteAccount } from '#api';
+import { createApi, isSite, Login, type SiteAccount } from '#api';
 import { loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { toTemplateTitle } from '#wikitext';
 import oxfmtConfig from '../oxfmt.config';
 import { mergeSiteAliases, templateAliasesSchema } from './lib/template-aliases';
 
-loadEnvironment();
 const TEMPLATES_DIR = resolve(process.cwd(), 'src/config/templates');
 const { ignorePatterns: _ignorePatterns, overrides: _overrides, ...formatConfig } = oxfmtConfig;
 const JSON_FORMAT_CONFIG: FormatConfig = formatConfig;
-
-const supportedSites = {
-    zh: true,
-    cm: true,
-    vjp: true,
-    uew: true,
-    qw: true,
-    elaina: true,
-} satisfies Record<SiteAccount['site'], boolean>;
-const isSite = (value: string): value is SiteAccount['site'] =>
-    Object.hasOwn(supportedSites, value);
 
 const parseRequestedSites = (argv: readonly string[]): Set<string> | undefined => {
     const sites = new Set<string>();
@@ -91,7 +79,7 @@ const syncSite = async (site: SiteAccount['site'], filePath: string): Promise<bo
 
     await new Login(api).login({ site, account: 'bot' });
     const bot = new BotInstance(api);
-    const fetched = await bot.getRedirects(keys.map(toTemplateTitle), [10]);
+    const fetched = await bot.query.getRedirects(keys.map(toTemplateTitle), [10]);
     const { next, updated, missing, changed } = mergeSiteAliases(current, fetched);
 
     for (const name of missing) {
@@ -121,7 +109,8 @@ const syncSite = async (site: SiteAccount['site'], filePath: string): Promise<bo
     return true;
 };
 
-(async () => {
+const main = async (): Promise<void> => {
+    loadEnvironment();
     const requestedSites = parseRequestedSites(process.argv.slice(2));
     const configs = await discoverSiteConfigs(requestedSites);
 
@@ -151,4 +140,8 @@ const syncSite = async (site: SiteAccount['site'], filePath: string): Promise<bo
     if (failedSites > 0) {
         process.exitCode = 1;
     }
-})();
+};
+
+if (import.meta.main) {
+    await main();
+}

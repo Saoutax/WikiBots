@@ -18,7 +18,7 @@ class QueryOps extends BaseApi {
      * @param timeout - 限速时间窗口，默认为 3000 毫秒
      * @returns - 键为页面名，值为页面内容与版本号
      */
-    batchQuery = async (
+    batchPages = async (
         titles: string[],
         size = 500,
         limit = 5,
@@ -258,7 +258,7 @@ class QueryOps extends BaseApi {
      * @param namespace - 所查询命名空间
      * @returns - 分类下页面
      */
-    queryCategory = async (
+    categoryMembers = async (
         categories: string | string[],
         recursive = false,
         type: Array<'page' | 'subcat' | 'file'> = ['page', 'subcat', 'file'],
@@ -280,13 +280,13 @@ class QueryOps extends BaseApi {
         const categoryArray = Array.isArray(categories) ? categories : [categories];
 
         for (const category of categoryArray) {
-            await this.#queryCategory(category, visited, result, recursive, cmnamespace, cmtype);
+            await this.#categoryMembers(category, visited, result, recursive, cmnamespace, cmtype);
         }
 
         return [...result];
     };
 
-    readonly #queryCategory = async (
+    readonly #categoryMembers = async (
         category: string,
         visited: Set<string>,
         results: Set<string>,
@@ -319,7 +319,7 @@ class QueryOps extends BaseApi {
                     continue;
                 }
                 if (member.ns === 14 && recursive) {
-                    await this.#queryCategory(
+                    await this.#categoryMembers(
                         member.title,
                         visited,
                         results,

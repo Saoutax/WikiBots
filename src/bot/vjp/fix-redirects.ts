@@ -1,15 +1,10 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance, splitAndJoin } from '#lib';
 import { run } from '#runner';
 import { variantConverter } from '#wikitext';
-
-loadEnvironment();
-const api = createApi('vjp');
-
-const bot = new BotInstance(api);
 
 /**
  * 规范化为解析器中 `CategoryToken.name` 的形式（空格写作下划线、首字母大写等）
@@ -18,13 +13,21 @@ const bot = new BotInstance(api);
  */
 const normalize = (title: string) => Parser.normalizeTitle(title).title;
 
-(async () => {
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('vjp');
+    const { api } = loginTarget;
+
+    const bot = new BotInstance(api);
+
     await run(
-        { api, site: 'vjp' },
+        loginTarget,
         async () => {
-            const original = await bot.queryCategory('Category:尚未清空的已重定向分类', false, [
-                'subcat',
-            ]);
+            const original = await bot.query.categoryMembers(
+                'Category:尚未清空的已重定向分类',
+                false,
+                ['subcat'],
+            );
             logger.info(
                 `Found ${pluralize(original.length, 'non-empty redirected category', 'non-empty redirected categories')}.`,
             );
@@ -45,8 +48,12 @@ const normalize = (title: string) => Parser.normalizeTitle(title).title;
                     if (!from || !to) {
                         continue;
                     }
-                    const pages = await bot.queryCategory(from, false, ['file', 'page', 'subcat']),
-                        pageContent = await bot.batchQuery(pages),
+                    const pages = await bot.query.categoryMembers(from, false, [
+                            'file',
+                            'page',
+                            'subcat',
+                        ]),
+                        pageContent = await bot.query.batchPages(pages),
                         names = new Set(variantConverter(from).map(normalize)),
                         edits: Array<{ title: string; text: string; revid: number }> = [];
 
@@ -87,4 +94,7 @@ const normalize = (title: string) => Parser.normalizeTitle(title).title;
         },
         true,
     );
-})();
+};
+if (import.meta.main) {
+    await main();
+}

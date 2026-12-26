@@ -1,30 +1,31 @@
 import { keyBy } from 'es-toolkit';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 
-loadEnvironment();
-const api = createApi('vjp');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('vjp');
+    const { api } = loginTarget;
 
-interface PageInfo {
-    title: string;
-    protection: Array<{
-        type: 'edit' | 'move';
-        expiry: string;
-        level: string;
-    }>;
-}
+    interface PageInfo {
+        title: string;
+        protection: Array<{
+            type: 'edit' | 'move';
+            expiry: string;
+            level: string;
+        }>;
+    }
 
-interface QueryPageResult {
-    title: string;
-    value: number;
-}
+    interface QueryPageResult {
+        title: string;
+        value: number;
+    }
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-(async () => {
-    await run({ api, site: 'vjp' }, async () => {
+    await run(loginTarget, async () => {
         const {
             data: {
                 query: { pages },
@@ -92,4 +93,7 @@ const bot = new BotInstance(api);
         });
         logger.success('Updated Vocawiki:高引用量页面保护数据 (pageid=63794).');
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

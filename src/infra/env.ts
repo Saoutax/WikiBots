@@ -8,4 +8,11 @@ const loadEnvironment = (): void => {
     }
 };
 
-export { loadEnvironment };
+const requireEnv = (key: string): string => {
+    const value = process.env[key];
+    if (!value?.trim()) {
+        throw new Error(`Missing required environment variable: ${key}.`);
+    }
+    return value;
+};
+export { loadEnvironment, requireEnv };

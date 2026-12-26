@@ -1,8 +1,9 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/mgp/delete-unused');
+
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
 });
 
@@ -42,8 +43,8 @@ it('递归清理子分类的未使用文件，保留排除列表中的文件', a
             },
         });
     postWithToken.mockResolvedValueOnce({});
-    await import('#bot/mgp/delete-unused');
-    expect((await runtime.drain()).errors).toEqual([]);
+    await main();
+    expect(runtime.result().errors).toEqual([]);
     expect(post.mock.calls[0]?.[0]).toMatchObject({ cmtitle: 'Category:A', cmtype: 'file|subcat' });
     expect(post.mock.calls[1]?.[0]).toMatchObject({ cmtitle: 'Category:B', cmtype: 'file|subcat' });
     expect(post.mock.calls[2]?.[0]).toMatchObject({

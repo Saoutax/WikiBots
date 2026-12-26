@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MediaWikiApiError } from 'wiki-saikou';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/qw/empty-multiple-issues');
+
 const CATEGORY = 'Category:含有空的问题条目模板的条目';
 
 interface PostParams {
@@ -63,7 +65,6 @@ const configureStub = (pages: PageEntry[]) => {
 };
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -75,8 +76,8 @@ afterEach(() => {
 it('分类为空时直接结束且不查询页面正文', async () => {
     const stub = configureStub([]);
 
-    await import('#bot/qw/empty-multiple-issues');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(1);
@@ -116,8 +117,8 @@ it('识别全部 8 个模板名称（含首字母大小写、下划线与 Templa
         })),
     );
 
-    await import('#bot/qw/empty-multiple-issues');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(aliases.length);
@@ -136,8 +137,8 @@ it('保留首字母之外大小写不同或位于主命名空间的同名引用'
         { title: '混用同名引用', content: `{{Multiple issues}}\n${kept}`, revid: 99 },
     ]);
 
-    await import('#bot/qw/empty-multiple-issues');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(1);
@@ -190,8 +191,8 @@ it('忽略空白、HTML 注释与纯展示/元参数，同时保留含有效参�
         },
     ]);
 
-    await import('#bot/qw/empty-multiple-issues');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -247,8 +248,8 @@ it('遇到受保护页面时记录 warn 并跳过，不中断任务', async () =
         return Promise.resolve({ data: { edit: { result: 'Success' } } });
     });
 
-    await import('#bot/qw/empty-multiple-issues');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -303,8 +304,8 @@ it('遇到编辑冲突时重新拉取最新版本并重试一次', async () => {
         return Promise.resolve({ data: { edit: { result: 'Success' } } });
     });
 
-    await import('#bot/qw/empty-multiple-issues');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);

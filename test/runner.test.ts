@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readConfig } from '#api/config';
+import { sites } from '#api/config';
 import { logger } from '#infra';
 import { notifyRun } from '#notify';
 import type * as NotifyModule from '#notify';
@@ -21,6 +21,8 @@ describe('run', () => {
         logger.setReporters([]);
         vi.mocked(notifyRun).mockClear();
         vi.stubEnv('FEISHU_APP_ID', '');
+        vi.stubEnv('ZH_BOT', 'zh-test');
+        vi.stubEnv('VJP_MAIN', 'vjp-test');
         vi.stubGlobal('fetch', vi.fn<typeof fetch>());
     });
 
@@ -111,12 +113,10 @@ describe('run', () => {
 
         await run({ api: stub.api, site: 'zh' }, task);
 
-        expect(stub.login).toHaveBeenCalledWith(
-            readConfig().zh.accounts.bot?.name,
-            readConfig().zh.accounts.bot?.password,
-            undefined,
-            { retry: 25, noCache: true },
-        );
+        expect(stub.login).toHaveBeenCalledWith(sites.zh.accounts.bot.name, 'zh-test', undefined, {
+            retry: 25,
+            noCache: true,
+        });
         expect(task).toHaveBeenCalledTimes(1);
         expect(process.exitCode).toBe(savedExitCode);
         expect(start).toHaveBeenCalledWith(expect.stringMatching(/^Task started at /));
@@ -152,8 +152,8 @@ describe('run', () => {
         expect(order).toEqual(['zh', 'vjp', 'task']);
         expect(zh.login).toHaveBeenCalledTimes(1);
         expect(vjp.login).toHaveBeenCalledWith(
-            readConfig().vjp.accounts.main?.name,
-            readConfig().vjp.accounts.main?.password,
+            sites.vjp.accounts.main.name,
+            'vjp-test',
             undefined,
             { retry: 25, noCache: true },
         );

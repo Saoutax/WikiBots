@@ -1,38 +1,39 @@
 import Parser from 'wikiparser-node';
 import { z } from 'zod';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 
-loadEnvironment();
-const api = createApi('zh');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('zh');
+    const { api } = loginTarget;
 
-const configSchema = z.object({
-    from: z.string(),
-    to: z.string(),
-    excludepages: z.array(z.string()),
-    excludecategory: z.array(z.string()),
-    extendsummary: z.string(),
-});
+    const configSchema = z.object({
+        from: z.string(),
+        to: z.string(),
+        excludepages: z.array(z.string()),
+        excludecategory: z.array(z.string()),
+        extendsummary: z.string(),
+    });
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-(async () => {
-    await run({ api, site: 'zh' }, async () => {
-        const { from, to, excludepages, excludecategory, extendsummary } = await bot.getJson(
+    await run(loginTarget, async () => {
+        const { from, to, excludepages, excludecategory, extendsummary } = await bot.page.getJson(
             'User:SaoMikoto/Bot/config/linkModifier.json',
             configSchema,
         );
 
         const exclude = new Set([
-            ...(await bot.queryCategory(excludecategory, false, ['page'])),
+            ...(await bot.query.categoryMembers(excludecategory, false, ['page'])),
             ...excludepages,
         ]);
 
-        const [linkPages] = Object.values(await bot.getLinked(from, [0, 10])),
+        const [linkPages] = Object.values(await bot.query.getLinked(from, [0, 10])),
             modify = linkPages!.filter(item => !exclude.has(item)),
-            pageContent = await bot.batchQuery(modify);
+            pageContent = await bot.query.batchPages(modify);
         logger.info(
             `Replacing links [[${from}]] -> [[${to}]]: ${pluralize(linkPages?.length ?? 0, 'linked page')}, ${modify.length} remaining after exclusions.`,
         );
@@ -67,4 +68,7 @@ const bot = new BotInstance(api);
             logger.success(`Updated links on ${title}.`);
         });
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

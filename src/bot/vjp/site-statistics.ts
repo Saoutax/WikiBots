@@ -1,49 +1,50 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import { z } from 'zod';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { dayjs, loadEnvironment, logger } from '#infra';
 import { BotInstance, collectRecentChanges } from '#lib';
 import { run } from '#runner';
 
-loadEnvironment();
-const api = createApi('vjp');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('vjp');
+    const { api } = loginTarget;
 
-const statisticsSchema = z
-    .object({
-        dataset: z
-            .object({
-                source: z.array(z.array(z.union([z.string(), z.number()]))),
-            })
-            .loose(),
-    })
-    .loose();
+    const statisticsSchema = z
+        .object({
+            dataset: z
+                .object({
+                    source: z.array(z.array(z.union([z.string(), z.number()]))),
+                })
+                .loose(),
+        })
+        .loose();
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-const getLastDayEditCount = async () => {
-    const end = dayjs().tz().startOf('day').toISOString(),
-        start = dayjs().tz().subtract(1, 'day').startOf('day').toISOString();
+    const getLastDayEditCount = async () => {
+        const end = dayjs().tz().startOf('day').toISOString(),
+            start = dayjs().tz().subtract(1, 'day').startOf('day').toISOString();
 
-    let count = 0;
-    await collectRecentChanges(
-        api,
-        {
-            rcprop: 'timestamp',
-            rctype: 'edit|new',
-            rclimit: 'max',
-            rcstart: end,
-            rcend: start,
-        },
-        list => {
-            count += list.length;
-        },
-    );
+        let count = 0;
+        await collectRecentChanges(
+            api,
+            {
+                rcprop: 'timestamp',
+                rctype: 'edit|new',
+                rclimit: 'max',
+                rcstart: end,
+                rcend: start,
+            },
+            list => {
+                count += list.length;
+            },
+        );
 
-    return count;
-};
+        return count;
+    };
 
-(async () => {
-    await run({ api, site: 'vjp' }, async () => {
+    await run(loginTarget, async () => {
         const {
             data: {
                 query: { statistics: siteStats },
@@ -56,7 +57,7 @@ const getLastDayEditCount = async () => {
 
         const editCount = await getLastDayEditCount(),
             title = 'Template:站点数据.json',
-            statistics = await bot.getJson(title, statisticsSchema);
+            statistics = await bot.page.getJson(title, statisticsSchema);
 
         statistics.dataset.source.push([
             dayjs().tz().subtract(1, 'day').format('YYYY-MM-DD'),
@@ -82,4 +83,7 @@ const getLastDayEditCount = async () => {
         });
         logger.success(`Updated statistics page: ${title}.`);
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

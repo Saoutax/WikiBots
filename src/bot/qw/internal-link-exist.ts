@@ -1,75 +1,12 @@
 import pRetry from 'p-retry';
 import { MediaWikiApiError } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { names } from '#config/Internal_link_helper.json';
 import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance, type PageContent } from '#lib';
 import { run } from '#runner';
 import { findTemplates } from '#wikitext';
-
-loadEnvironment();
-const api = createApi('qw');
-
-const CATEGORY = 'Category:有蓝链却未移除内部链接助手模板的页面';
-const SUMMARY_REPLACE = '[Bot] 移除已有蓝链的内部链接助手模板';
-const SUMMARY_NULL_EDIT = '[Bot] 零编辑';
-
-/** 生成站内链接时需要补前导冒号的命名空间前缀 */
-const LEADING_COLON_NS = /^(?:category|file|image|分类|分類|文件|檔案|图像|圖像)\s*:/iu;
-
-/** 不允许出现在纯文本页面标题中的字符 */
-const INVALID_TITLE_CHARS = /[\r\n[\]{}|<>]/u;
-
-const bot = new BotInstance(api);
-
-interface ParsedTemplate {
-    template: Parser.TranscludeToken;
-    target: string;
-    queryTitle: string;
-    display: string | undefined;
-}
-
-interface PreparedPage {
-    title: string;
-    revid: number;
-    content: string;
-    root: ReturnType<typeof Parser.parse>;
-    candidates: ParsedTemplate[];
-}
-
-type PageTask =
-    | {
-          kind: 'replace';
-          title: string;
-          text: string;
-          baserevid: number;
-          replacedCount: number;
-      }
-    | {
-          kind: 'null-edit';
-          title: string;
-          baserevid: number;
-      };
-
-/**
- * 提取纯文本的目标页面名；含模板、注释或其他非纯文本节点，或含非法标题字符时返回 undefined
- */
-const extractPlainTarget = (template: Parser.TranscludeToken): string | undefined => {
-    const arg = template.getArg(1);
-    if (!arg) {
-        return undefined;
-    }
-    const valueToken = arg.lastChild;
-    if (valueToken.childNodes.some(child => child.type !== 'text')) {
-        return undefined;
-    }
-    const raw = valueToken.toString().trim();
-    if (!raw || INVALID_TITLE_CHARS.test(raw)) {
-        return undefined;
-    }
-    return raw;
-};
 
 /**
  * 从目标参数提取用于 API 存在性查询的页面标题（去掉 #锚点 与前导冒号）
@@ -97,146 +34,213 @@ const extractDisplay = (template: Parser.TranscludeToken): string | undefined =>
     return positional;
 };
 
-/**
- * 将目标与显示文本格式化为维基内链
- */
-const formatWikiLink = (target: string, display: string | undefined): string => {
-    const linkTarget =
-        !target.startsWith(':') && LEADING_COLON_NS.test(target) ? `:${target}` : target;
-    if (!display || display === target) {
-        return `[[${linkTarget}]]`;
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('qw');
+    const { api } = loginTarget;
+
+    const CATEGORY = 'Category:有蓝链却未移除内部链接助手模板的页面';
+    const SUMMARY_REPLACE = '[Bot] 移除已有蓝链的内部链接助手模板';
+    const SUMMARY_NULL_EDIT = '[Bot] 零编辑';
+
+    /** 生成站内链接时需要补前导冒号的命名空间前缀 */
+    const LEADING_COLON_NS = /^(?:category|file|image|分类|分類|文件|檔案|图像|圖像)\s*:/iu;
+
+    /** 不允许出现在纯文本页面标题中的字符 */
+    const INVALID_TITLE_CHARS = /[\r\n[\]{}|<>]/u;
+
+    const bot = new BotInstance(api);
+
+    interface ParsedTemplate {
+        template: Parser.TranscludeToken;
+        target: string;
+        queryTitle: string;
+        display: string | undefined;
     }
-    return `[[${linkTarget}|${display}]]`;
-};
 
-/**
- * 解析页面中的内部链接助手模板并收集可安全检查存在性的候选节点
- */
-const parsePageCandidates = (title: string, page: PageContent): PreparedPage => {
-    const root = Parser.parse(page.content);
-    const templates = findTemplates(root, ...names);
-    const candidates: ParsedTemplate[] = [];
+    interface PreparedPage {
+        title: string;
+        revid: number;
+        content: string;
+        root: ReturnType<typeof Parser.parse>;
+        candidates: ParsedTemplate[];
+    }
 
-    for (const template of templates) {
-        const target = extractPlainTarget(template);
-        if (!target) {
-            continue;
+    type PageTask =
+        | {
+              kind: 'replace';
+              title: string;
+              text: string;
+              baserevid: number;
+              replacedCount: number;
+          }
+        | {
+              kind: 'null-edit';
+              title: string;
+              baserevid: number;
+          };
+
+    /**
+     * 提取纯文本的目标页面名；含模板、注释或其他非纯文本节点，或含非法标题字符时返回 undefined
+     */
+    const extractPlainTarget = (template: Parser.TranscludeToken): string | undefined => {
+        const arg = template.getArg(1);
+        if (!arg) {
+            return undefined;
         }
-        const queryTitle = extractQueryTitle(target);
-        if (!queryTitle) {
-            continue;
+        const valueToken = arg.lastChild;
+        if (valueToken.childNodes.some(child => child.type !== 'text')) {
+            return undefined;
         }
-        candidates.push({
-            template,
-            target,
-            queryTitle,
-            display: extractDisplay(template),
+        const raw = valueToken.toString().trim();
+        if (!raw || INVALID_TITLE_CHARS.test(raw)) {
+            return undefined;
+        }
+        return raw;
+    };
+
+    /**
+     * 将目标与显示文本格式化为维基内链
+     */
+    const formatWikiLink = (target: string, display: string | undefined): string => {
+        const linkTarget =
+            !target.startsWith(':') && LEADING_COLON_NS.test(target) ? `:${target}` : target;
+        if (!display || display === target) {
+            return `[[${linkTarget}]]`;
+        }
+        return `[[${linkTarget}|${display}]]`;
+    };
+
+    /**
+     * 解析页面中的内部链接助手模板并收集可安全检查存在性的候选节点
+     */
+    const parsePageCandidates = (title: string, page: PageContent): PreparedPage => {
+        const root = Parser.parse(page.content);
+        const templates = findTemplates(root, ...names);
+        const candidates: ParsedTemplate[] = [];
+
+        for (const template of templates) {
+            const target = extractPlainTarget(template);
+            if (!target) {
+                continue;
+            }
+            const queryTitle = extractQueryTitle(target);
+            if (!queryTitle) {
+                continue;
+            }
+            candidates.push({
+                template,
+                target,
+                queryTitle,
+                display: extractDisplay(template),
+            });
+        }
+
+        return {
+            title,
+            revid: page.revid,
+            content: page.content,
+            root,
+            candidates,
+        };
+    };
+
+    /**
+     * 批量查询目标页面是否存在（开启简繁转换与重定向解析）
+     */
+    const checkTargetsExist = async (
+        titles: string[],
+        cache: Map<string, boolean>,
+    ): Promise<void> => {
+        const uncached = [...new Set(titles)].filter(title => !cache.has(title));
+        if (uncached.length === 0) {
+            return;
+        }
+
+        const existMap = await bot.page.checkExist(uncached, {
+            convertTitles: true,
+            redirects: true,
+            limit: 3,
+            timeout: 3000,
         });
-    }
 
-    return {
-        title,
-        revid: page.revid,
-        content: page.content,
-        root,
-        candidates,
+        for (const title of uncached) {
+            cache.set(title, existMap[title] === true);
+        }
     };
-};
 
-/**
- * 批量查询目标页面是否存在（开启简繁转换与重定向解析）
- */
-const checkTargetsExist = async (titles: string[], cache: Map<string, boolean>): Promise<void> => {
-    const uncached = [...new Set(titles)].filter(title => !cache.has(title));
-    if (uncached.length === 0) {
-        return;
-    }
+    /**
+     * 根据目标存在性结果构建单页执行任务（替换蓝链模板或执行零编辑）
+     */
+    const buildPageTask = (prepared: PreparedPage, existCache: Map<string, boolean>): PageTask => {
+        let replacedCount = 0;
 
-    const existMap = await bot.checkExist(uncached, {
-        convertTitles: true,
-        redirects: true,
-        limit: 3,
-        timeout: 3000,
-    });
-
-    for (const title of uncached) {
-        cache.set(title, existMap[title] === true);
-    }
-};
-
-/**
- * 根据目标存在性结果构建单页执行任务（替换蓝链模板或执行零编辑）
- */
-const buildPageTask = (prepared: PreparedPage, existCache: Map<string, boolean>): PageTask => {
-    let replacedCount = 0;
-
-    for (const { template, target, queryTitle, display } of prepared.candidates) {
-        if (!template.parentNode) {
-            continue;
+        for (const { template, target, queryTitle, display } of prepared.candidates) {
+            if (!template.parentNode) {
+                continue;
+            }
+            if (existCache.get(queryTitle) !== true) {
+                continue;
+            }
+            template.replaceWith(formatWikiLink(target, display));
+            replacedCount++;
         }
-        if (existCache.get(queryTitle) !== true) {
-            continue;
-        }
-        template.replaceWith(formatWikiLink(target, display));
-        replacedCount++;
-    }
 
-    if (replacedCount > 0) {
-        const text = prepared.root.toString();
-        if (text !== prepared.content) {
-            return {
-                kind: 'replace',
-                title: prepared.title,
-                text,
-                baserevid: prepared.revid,
-                replacedCount,
-            };
+        if (replacedCount > 0) {
+            const text = prepared.root.toString();
+            if (text !== prepared.content) {
+                return {
+                    kind: 'replace',
+                    title: prepared.title,
+                    text,
+                    baserevid: prepared.revid,
+                    replacedCount,
+                };
+            }
         }
-    }
 
-    return {
-        kind: 'null-edit',
-        title: prepared.title,
-        baserevid: prepared.revid,
+        return {
+            kind: 'null-edit',
+            title: prepared.title,
+            baserevid: prepared.revid,
+        };
     };
-};
 
-const executeTask = async (task: PageTask): Promise<void> => {
-    if (task.kind === 'replace') {
+    const executeTask = async (task: PageTask): Promise<void> => {
+        if (task.kind === 'replace') {
+            await bot.edit({
+                title: task.title,
+                text: task.text,
+                baserevid: task.baserevid,
+                summary: SUMMARY_REPLACE,
+                nocreate: true,
+            });
+            logger.success(
+                `Replaced ${pluralize(task.replacedCount, 'internal link helper template')} on ${task.title}.`,
+            );
+            return;
+        }
+
         await bot.edit({
             title: task.title,
-            text: task.text,
+            appendtext: '',
             baserevid: task.baserevid,
-            summary: SUMMARY_REPLACE,
+            summary: SUMMARY_NULL_EDIT,
             nocreate: true,
         });
-        logger.success(
-            `Replaced ${pluralize(task.replacedCount, 'internal link helper template')} on ${task.title}.`,
-        );
-        return;
-    }
+        logger.info(`Null-edited page (no replaceable blue-link template): ${task.title}.`);
+    };
 
-    await bot.edit({
-        title: task.title,
-        appendtext: '',
-        baserevid: task.baserevid,
-        summary: SUMMARY_NULL_EDIT,
-        nocreate: true,
-    });
-    logger.info(`Null-edited page (no replaceable blue-link template): ${task.title}.`);
-};
-
-(async () => {
     await run(
-        { api, site: 'qw' },
+        loginTarget,
         async () => {
-            const pages = await bot.queryCategory(CATEGORY, false, ['page']);
+            const pages = await bot.query.categoryMembers(CATEGORY, false, ['page']);
             logger.info(`Found ${pluralize(pages.length, 'page')} in ${CATEGORY}.`);
             if (pages.length === 0) {
                 return;
             }
 
-            const pageContent = await bot.batchQuery(pages, 500, 3, 5000);
+            const pageContent = await bot.query.batchPages(pages, 500, 3, 5000);
             const preparedPages: PreparedPage[] = [];
             const allQueryTitles: string[] = [];
             let skipped = 0;
@@ -271,7 +275,7 @@ const executeTask = async (task: PageTask): Promise<void> => {
                             async attemptNumber => {
                                 let task = initialTask;
                                 if (attemptNumber > 1) {
-                                    const current = (await bot.batchQuery([title]))[title];
+                                    const current = (await bot.query.batchPages([title]))[title];
                                     if (!current) {
                                         throw new Error(
                                             `Page disappeared during conflict retry: ${title}`,
@@ -327,4 +331,7 @@ const executeTask = async (task: PageTask): Promise<void> => {
         },
         true,
     );
-})();
+};
+if (import.meta.main) {
+    await main();
+}

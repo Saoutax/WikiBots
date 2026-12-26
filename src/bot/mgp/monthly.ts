@@ -2,31 +2,32 @@ import { uniq } from 'es-toolkit';
 import type { ApiEditResponse } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
 import { z } from 'zod';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 
-loadEnvironment();
-const api = createApi('zh');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('zh');
+    const { api } = loginTarget;
 
-const configSchema = z.object({
-    target: z.string().trim().min(1, 'Missing monthly target.'),
-    sectiontitle: z.string(),
-    pretext: z.string(),
-    summary: z.string(),
-});
+    const configSchema = z.object({
+        target: z.string().trim().min(1, 'Missing monthly target.'),
+        sectiontitle: z.string(),
+        pretext: z.string(),
+        summary: z.string(),
+    });
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-(async () => {
-    await run({ api, site: 'zh' }, async () => {
-        const { target, sectiontitle, pretext, summary } = await bot.getJson(
+    await run(loginTarget, async () => {
+        const { target, sectiontitle, pretext, summary } = await bot.page.getJson(
             'User:SaoMikoto/Bot/config/monthly.json',
             configSchema,
         );
 
-        const { content } = await bot.getContent('萌娘百科:萌娘百科月报/订阅');
+        const { content } = await bot.page.getContent('萌娘百科:萌娘百科月报/订阅');
 
         const root = Parser.parse(content),
             links = root.querySelectorAll<Parser.LinkToken>('list + list-range > link');
@@ -71,7 +72,7 @@ const bot = new BotInstance(api);
 
         logger.start('Updating current monthly issue page...');
         const mptarget = '萌娘百科:萌娘百科月报';
-        const { content: mpContent, revid } = await bot.getContent(mptarget);
+        const { content: mpContent, revid } = await bot.page.getContent(mptarget);
         const mproot = Parser.parse(mpContent);
         const template = mproot.querySelector<Parser.TranscludeToken>('template:has(+comment)');
         template?.replaceTemplate(target);
@@ -85,4 +86,7 @@ const bot = new BotInstance(api);
         });
         logger.success(`Updated monthly issue page: ${mptarget}.`);
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

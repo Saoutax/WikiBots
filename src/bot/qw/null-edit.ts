@@ -1,22 +1,24 @@
-import { createApi } from '#api';
-import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
+import { createTarget } from '#api';
+import { createRateLimiter, loadEnvironment, logger, pluralize, requireEnv } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 
-loadEnvironment();
-const api = createApi('qw');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('qw');
+    const { api } = loginTarget;
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-(async () => {
-    await run({ api, site: 'qw' }, async () => {
-        const pages = await bot.queryCategory(`Category:${process.env.CATEGORY}`, false, [
+    await run(loginTarget, async () => {
+        const category = requireEnv('CATEGORY').trim();
+        const pages = await bot.query.categoryMembers(`Category:${category}`, false, [
             'page',
             'file',
             'subcat',
         ]);
         logger.info(
-            `Found ${pluralize(pages.length, 'page')} to null-edit in Category:${process.env.CATEGORY}.`,
+            `Found ${pluralize(pages.length, 'page')} to null-edit in Category:${category}.`,
         );
 
         const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
@@ -32,4 +34,7 @@ const bot = new BotInstance(api);
         }
         logger.success(`Completed: null-edited ${pluralize(pages.length, 'page')}.`);
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

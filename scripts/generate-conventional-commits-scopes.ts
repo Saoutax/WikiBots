@@ -66,7 +66,7 @@ const writeScopes = async (raw: string, newScopes: string[]): Promise<void> => {
     await writeFile(SETTINGS_LOCAL_PATH, newContent, 'utf-8');
 };
 
-(async () => {
+const main = async (): Promise<void> => {
     if (process.env.GITHUB_ACTIONS !== 'true') {
         throw new Error('This script is intended for GitHub Actions only; do not run it locally.');
     }
@@ -82,4 +82,8 @@ const writeScopes = async (raw: string, newScopes: string[]): Promise<void> => {
     await writeScopes(raw, scopes);
 
     logger.success('Updated conventionalCommits.scopes.');
-})();
+};
+
+if (import.meta.main) {
+    await main();
+}

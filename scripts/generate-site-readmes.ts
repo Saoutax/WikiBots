@@ -41,7 +41,7 @@ const readExisting = async (path: string) => {
     }
 };
 
-(async () => {
+const main = async (): Promise<void> => {
     const files = await readWorkflowFiles();
     const { readmes, warnings, scripts } = buildSiteReadmes(files);
 
@@ -51,7 +51,7 @@ const readExisting = async (path: string) => {
         try {
             await access(resolve(process.cwd(), script));
         } catch {
-            logger.warn(`Referenced script does not exist: ${script}.`);
+            throw new Error(`Referenced script does not exist: ${script}.`);
         }
     }
 
@@ -76,4 +76,8 @@ const readExisting = async (path: string) => {
     }
 
     logger.success(`Completed: updated ${pluralize(changed, 'file')}.`);
-})();
+};
+
+if (import.meta.main) {
+    await main();
+}

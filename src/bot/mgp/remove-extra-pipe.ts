@@ -1,62 +1,56 @@
 import { createTidier } from 'wikitidy';
-import { createApi } from '#api';
-import {
-    createRateLimiter,
-    dayjs,
-    getTimeData,
-    loadEnvironment,
-    logger,
-    pluralize,
-    updateTimeData,
-} from '#infra';
+import { createTarget } from '#api';
+import { createRateLimiter, dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance, collectRecentChanges } from '#lib';
 import { run } from '#runner';
+import { getTimeData, updateTimeData } from '#state';
 
-loadEnvironment();
-const api = createApi('zh');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('zh');
+    const { api } = loginTarget;
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-const tidier = createTidier({
-    categories: {
-        style: 'off',
-        lint: 'off',
-        hygiene: 'off',
-    },
-    rules: {
-        'hygiene/redundant-link-pipe': 'on',
-    },
-});
-
-const getPages = async (rcstart: string, rcend: string | undefined): Promise<string[]> => {
-    const titles = new Set<string>();
-
-    await collectRecentChanges<{ title: string }>(
-        api,
-        {
-            rcstart,
-            rcend,
-            rcnamespace: '0|10', // (main), Template
-            rclimit: 'max',
+    const tidier = createTidier({
+        categories: {
+            style: 'off',
+            lint: 'off',
+            hygiene: 'off',
         },
-        list => {
-            for (const page of list) {
-                titles.add(page.title);
-            }
+        rules: {
+            'hygiene/redundant-link-pipe': 'on',
         },
-    );
+    });
 
-    return [...titles];
-};
+    const getPages = async (rcstart: string, rcend: string | undefined): Promise<string[]> => {
+        const titles = new Set<string>();
 
-(async () => {
-    await run({ api, site: 'zh' }, async () => {
+        await collectRecentChanges<{ title: string }>(
+            api,
+            {
+                rcstart,
+                rcend,
+                rcnamespace: '0|10', // (main), Template
+                rclimit: 'max',
+            },
+            list => {
+                for (const page of list) {
+                    titles.add(page.title);
+                }
+            },
+        );
+
+        return [...titles];
+    };
+
+    await run(loginTarget, async () => {
         const now = dayjs.tz(),
             rcstart = now.toISOString(),
             rcend = await getTimeData('removeExtraPipe');
 
         const pages = await getPages(rcstart, rcend),
-            pageContent = await bot.batchQuery(pages);
+            pageContent = await bot.query.batchPages(pages);
 
         const edits: Array<{ title: string; text: string; revid: number }> = [];
         for (const [title, { content, revid }] of Object.entries(pageContent)) {
@@ -91,4 +85,7 @@ const getPages = async (rcstart: string, rcend: string | undefined): Promise<str
 
         await updateTimeData('removeExtraPipe', rcstart);
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

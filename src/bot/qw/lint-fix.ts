@@ -1,75 +1,72 @@
 import { MediaWikiApiError } from 'wiki-saikou';
 import Parser from 'wikiparser-node';
 import { createTidier } from 'wikitidy';
-import { createApi } from '#api';
-import {
-    createRateLimiter,
-    dayjs,
-    getTimeData,
-    loadEnvironment,
-    logger,
-    pluralize,
-    updateTimeData,
-} from '#infra';
+import { createTarget } from '#api';
+import { createRateLimiter, dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance, collectRecentChanges } from '#lib';
 import { run } from '#runner';
+import { getTimeData, updateTimeData } from '#state';
 
-loadEnvironment();
-const api = createApi('qw');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('qw');
+    const { api } = loginTarget;
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-const getRecentPages = async (rcstart: string, rcend: string | undefined): Promise<string[]> => {
-    const titles = new Set<string>();
+    const getRecentPages = async (
+        rcstart: string,
+        rcend: string | undefined,
+    ): Promise<string[]> => {
+        const titles = new Set<string>();
 
-    await collectRecentChanges<{ title: string }>(
-        api,
-        {
-            action: 'query',
-            rcprop: 'title',
-            rctype: 'edit|new',
-            rcnamespace: 0,
-            rctoponly: true,
-            rcstart,
-            rcend,
-            rclimit: 'max',
+        await collectRecentChanges<{ title: string }>(
+            api,
+            {
+                action: 'query',
+                rcprop: 'title',
+                rctype: 'edit|new',
+                rcnamespace: 0,
+                rctoponly: true,
+                rcstart,
+                rcend,
+                rclimit: 'max',
+            },
+            list => {
+                for (const { title } of list) {
+                    titles.add(title);
+                }
+            },
+        );
+
+        return [...titles];
+    };
+
+    const tidier = createTidier({
+        parserConfig: Parser.getConfig(),
+        categories: {
+            style: 'off',
+            lint: 'on',
+            hygiene: 'off',
         },
-        list => {
-            for (const { title } of list) {
-                titles.add(title);
-            }
+        allowUnsafe: true,
+        rules: {
+            'lint/blank-alt': 'on',
+            'lint/closing-void-tag': 'on',
+            'lint/inline-table-pipe': 'on',
+            'lint/invalid-conversion-flag': 'on',
+            'lint/invalid-image-parameter': 'on',
+            'lint/invalid-self-closing-tag': 'on',
+            'lint/misplaced-self-closing-tag': 'on',
+            'lint/unbalanced-heading-quote': 'on',
+            'lint/unescaped-query-equal': 'on',
+            'lint/wikilink-in-extlink': 'on',
+            'hygiene/redundant-link-pipe': 'on',
         },
-    );
+    });
 
-    return [...titles];
-};
-
-const tidier = createTidier({
-    parserConfig: Parser.getConfig(),
-    categories: {
-        style: 'off',
-        lint: 'on',
-        hygiene: 'off',
-    },
-    allowUnsafe: true,
-    rules: {
-        'lint/blank-alt': 'on',
-        'lint/closing-void-tag': 'on',
-        'lint/inline-table-pipe': 'on',
-        'lint/invalid-conversion-flag': 'on',
-        'lint/invalid-image-parameter': 'on',
-        'lint/invalid-self-closing-tag': 'on',
-        'lint/misplaced-self-closing-tag': 'on',
-        'lint/unbalanced-heading-quote': 'on',
-        'lint/unescaped-query-equal': 'on',
-        'lint/wikilink-in-extlink': 'on',
-        'hygiene/redundant-link-pipe': 'on',
-    },
-});
-
-(async () => {
     await run(
-        { api, site: 'qw' },
+        loginTarget,
         async () => {
             const scanCutoff = dayjs().tz().toISOString(),
                 rcend = await getTimeData('lintFixQW');
@@ -81,7 +78,7 @@ const tidier = createTidier({
                 return;
             }
 
-            const pageContent = await bot.batchQuery(titles, 500);
+            const pageContent = await bot.query.batchPages(titles, 500);
             const edits: Array<{
                 title: string;
                 text: string;
@@ -139,4 +136,7 @@ const tidier = createTidier({
         },
         true,
     );
-})();
+};
+if (import.meta.main) {
+    await main();
+}

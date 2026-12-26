@@ -1,13 +1,17 @@
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { loadEnvironment } from '#infra';
 import { run } from '#runner';
 import { InvisibleCharacter } from '#tasks';
 
-loadEnvironment();
-const api = createApi('uew');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('uew');
+    const { api } = loginTarget;
 
-(async () => {
-    await run({ api, site: 'uew' }, async () => {
+    await run(loginTarget, async () => {
         await new InvisibleCharacter(api).main('invisibleCharacterUEW');
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

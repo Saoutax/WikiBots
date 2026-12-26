@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { type ApiStub, editedPage, runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/qw/archive-file-csd');
+
 const TARGET = 'Qiuwen_talk:存废讨论/文件快速删除提报';
 const ARCHIVE_TITLE = 'Qiuwen_talk:存废讨论/文件快速删除提报/存档/2026年';
 const REVID = 789;
@@ -77,7 +79,6 @@ const getEdit = (index: number): EditBody => {
 };
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -100,8 +101,8 @@ it('归档目标文件已不存在的条目，保留仍存在与无文件链接�
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-file-csd');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -139,8 +140,8 @@ it('存档页已存在时追加内容', async () => {
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-file-csd');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -171,8 +172,8 @@ it('没有需要存档的条目时不编辑', async () => {
         [ARCHIVE_TITLE]: { missing: true },
     });
 
-    await import('#bot/qw/archive-file-csd');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();

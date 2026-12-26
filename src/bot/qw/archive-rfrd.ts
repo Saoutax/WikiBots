@@ -1,17 +1,12 @@
 import { partition } from 'es-toolkit';
 import Parser from 'wikiparser-node';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import qwTemplates from '#config/templates/qw.json';
 import { dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 import { archiveDiscussion, statusList } from '#tasks';
 import { findTemplatesByTitle, getLatestTimestamp } from '#wikitext';
-
-loadEnvironment();
-const api = createApi('qw');
-
-const bot = new BotInstance(api);
 
 interface RevdelRequests {
     preface: string;
@@ -47,13 +42,19 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
     };
 };
 
-(async () => {
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('qw');
+    const { api } = loginTarget;
+
+    const bot = new BotInstance(api);
+
     await run(
-        { api, site: 'qw' },
+        loginTarget,
         async () => {
             const target = 'Qiuwen_talk:版本删除提报';
 
-            const { content, revid } = await bot.getContent(target);
+            const { content, revid } = await bot.page.getContent(target);
             const parsed = parseRevdelRequests(content);
             logger.start(`Checking ${target} (${pluralize(parsed.requests.length, 'request')})...`);
             const currentTime = dayjs().tz();
@@ -90,4 +91,7 @@ const parseRevdelRequests = (text: string): RevdelRequests => {
         },
         true,
     );
-})();
+};
+if (import.meta.main) {
+    await main();
+}

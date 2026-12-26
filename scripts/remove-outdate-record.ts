@@ -1,7 +1,8 @@
-import { loadEnvironment, logger, pluralize, updateTaskState } from '#infra';
+import { loadEnvironment, logger, pluralize } from '#infra';
+import { updateTaskState } from '#state';
 import { filterOutdatedRecords } from './lib/outdated-records';
 
-(async () => {
+const main = async (): Promise<void> => {
     loadEnvironment();
     const taskName = 'deleteRedirect';
     const updated = await updateTaskState(taskName, 'chore: auto remove outdate record', state => {
@@ -30,4 +31,8 @@ import { filterOutdatedRecords } from './lib/outdated-records';
     if (updated) {
         logger.success(`Updated ${taskName} state.`);
     }
-})();
+};
+
+if (import.meta.main) {
+    await main();
+}

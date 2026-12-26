@@ -1,8 +1,7 @@
 import pRetry from 'p-retry';
 import { z } from 'zod';
-import { isDryRun, printDryRunDiff, recordDryRunAction } from './dry-run';
+import { dayjs, isDryRun, printDryRunDiff, recordDryRunAction } from '#infra';
 import { readGHFile, writeGHFile } from './github';
-import { dayjs } from './time';
 
 const stateBranch = 'bot-state';
 const safeTaskName = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;

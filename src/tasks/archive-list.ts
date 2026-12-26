@@ -132,7 +132,7 @@ const archiveList = async (
     { target, archiveTitle, getReportedTitle, days = 3 }: ArchiveListParams,
 ): Promise<void> => {
     const bot = new BotInstance(api);
-    const { content, revid } = await bot.getContent(target);
+    const { content, revid } = await bot.page.getContent(target);
     const entries = parseListEntries(content);
     logger.start(`Checking ${target} (${pluralize(entries.length, 'entry', 'entries')})...`);
 
@@ -163,7 +163,7 @@ const archiveList = async (
         candidates.push({ entry, reported });
     }
 
-    const existMap = await bot.checkExist(candidates.map(({ reported }) => reported));
+    const existMap = await bot.page.checkExist(candidates.map(({ reported }) => reported));
     const archiveEntries: ListEntry[] = [];
 
     for (const { entry, reported } of candidates) {

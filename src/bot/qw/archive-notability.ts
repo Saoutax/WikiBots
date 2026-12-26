@@ -1,15 +1,10 @@
 import Parser from 'wikiparser-node';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import qwTemplates from '#config/templates/qw.json';
 import { dayjs, loadEnvironment } from '#infra';
 import { run } from '#runner';
 import { archiveList } from '#tasks';
 import { findTemplates } from '#wikitext';
-
-loadEnvironment();
-const api = createApi('qw');
-
-const TARGET = 'Qiuwen_talk:存废讨论/关注度提报';
 
 const getReportedTitle = (
     firstLine: string,
@@ -26,9 +21,15 @@ const getReportedTitle = (
     return (links.find(({ ns }) => ns !== 2 && ns !== 3) ?? links[0])?.title;
 };
 
-(async () => {
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('qw');
+    const { api } = loginTarget;
+
+    const TARGET = 'Qiuwen_talk:存废讨论/关注度提报';
+
     await run(
-        { api, site: 'qw' },
+        loginTarget,
         () =>
             archiveList(api, {
                 target: TARGET,
@@ -37,4 +38,7 @@ const getReportedTitle = (
             }),
         true,
     );
-})();
+};
+if (import.meta.main) {
+    await main();
+}

@@ -1,5 +1,6 @@
-import { createRateLimiter, dayjs, getTimeData, logger, pluralize, updateTimeData } from '#infra';
+import { createRateLimiter, dayjs, logger, pluralize } from '#infra';
 import { BaseApi, BotInstance, collectRecentChanges } from '#lib';
+import { getTimeData, updateTimeData } from '#state';
 import { bump, formatCounts, stripInvisible } from '#wikitext';
 
 interface PageMap {
@@ -24,7 +25,7 @@ class InvisibleCharacter extends BaseApi {
 
         const pageids: number[] = [];
         if (config) {
-            const result = await bot.getJson<{ pageids?: number[] }>(config);
+            const result = await bot.page.getJson<{ pageids?: number[] }>(config);
             pageids.push(...(result?.pageids ?? []));
         }
 
@@ -63,7 +64,7 @@ class InvisibleCharacter extends BaseApi {
             return;
         }
 
-        const content = await bot.batchQuery([...pages]),
+        const content = await bot.query.batchPages([...pages]),
             result: Array<{ title: string; text: string; revid: number; summary: string }> = [],
             kept = new Map<string, number>();
 

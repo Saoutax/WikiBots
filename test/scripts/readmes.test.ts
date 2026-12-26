@@ -30,7 +30,7 @@ const buildJob = ({ name, description, cron, site = 'mgp', script, inline }: Job
         '        runs-on: ubuntu-latest',
         '        steps:',
         '            - name: Run Script',
-        `              run: npx tsx ${scriptPath}`,
+        `              run: pnpm exec tsx ${scriptPath}`,
     );
 
     return lines.join('\n');
@@ -284,7 +284,7 @@ jobs:
     steps:
       - run: |
           # 说明: 这是脚本里的注释，不应被当作 job 说明
-          npx tsx src/bot/mgp/twoSpaces.ts
+          pnpm start src/bot/mgp/twoSpaces.ts
 `;
 
         const { readmes } = buildSiteReadmes([{ fileName: 'MGP daily.yaml', raw }]);

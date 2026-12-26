@@ -1,5 +1,7 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
+
+const { main } = await import('#bot/mgp/delete-redirect');
 
 const stub = runtime.stubs.cm;
 const cursor = { continue: '-||', lecontinue: 'next' };
@@ -7,7 +9,6 @@ const logs = (...titles: string[]) => ({ logevents: titles.map(title => ({ title
 const pages = (...items: object[]) => ({ data: { query: { pages: items } } });
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
 });
 
@@ -21,8 +22,8 @@ it('历史记录中的文件不再是重定向时移除记录而不删除文件�
         .mockResolvedValueOnce({ data: { query: logs() } })
         .mockResolvedValueOnce(pages(file))
         .mockResolvedValueOnce(pages(file));
-    await import('#bot/mgp/delete-redirect');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
     expect(runtime.taskStateUpdates).toEqual([
@@ -46,8 +47,8 @@ it('收齐所有移动日志再去重，仅删除复核后仍未使用的重定�
         .mockResolvedValueOnce(pages({ title: 'File:A' }, file))
         .mockResolvedValueOnce(pages(file))
         .mockResolvedValueOnce(pages(file));
-    await import('#bot/mgp/delete-redirect');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
     expect(result.errors).toEqual([]);
     expect(stub.post.mock.calls[0]?.[0]).toStrictEqual({
         action: 'query',
@@ -77,8 +78,8 @@ it('续查失败时不处理部分结果，也不推进水位线', async () => {
     stub.post
         .mockResolvedValueOnce({ data: { query: logs('File:A'), continue: cursor } })
         .mockRejectedValueOnce(error);
-    await import('#bot/mgp/delete-redirect');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
     expect(result.errors).toEqual([error]);
     expect(result.updates).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
@@ -96,8 +97,8 @@ it.each([{}, { globalusage: [{ wiki: 'zh' }] }])(
             .mockResolvedValueOnce({ data: { query: logs() } })
             .mockResolvedValueOnce(pages({ ...file, globalusage: [] }))
             .mockResolvedValueOnce(pages({ ...file, ...extra }));
-        await import('#bot/mgp/delete-redirect');
-        const result = await runtime.drain();
+        await main();
+        const result = runtime.result();
         expect(result.errors).toHaveLength(1);
         expect(result.updates).toEqual([]);
         expect(stub.postWithToken).not.toHaveBeenCalled();
@@ -118,8 +119,8 @@ it('并发清理后不恢复旧分组，保留同组新增文件和最新水位�
         })
         .mockResolvedValueOnce(pages({ title: 'File:B', ns: 6, globalusage: [] }))
         .mockResolvedValueOnce(pages({ title: 'File:B', ns: 6, globalusage: [] }));
-    await import('#bot/mgp/delete-redirect');
-    expect((await runtime.drain()).errors).toEqual([]);
+    await main();
+    expect(runtime.result().errors).toEqual([]);
     expect(runtime.taskStates.deleteRedirect).toEqual({
         time: 'new',
         inUsedRedirect: { recent: ['File:C'] },

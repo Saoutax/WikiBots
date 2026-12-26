@@ -1,8 +1,9 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/mgp/disambig-links');
+
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
 });
 
@@ -26,8 +27,8 @@ it('剔除消歧义页互链并按首字母区间分组输出报告', async () =
     });
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/mgp/disambig-links');
-    expect((await runtime.drain()).errors).toEqual([]);
+    await main();
+    expect(runtime.result().errors).toEqual([]);
 
     expect(postWithToken).toHaveBeenCalledTimes(1);
     const edit = postWithToken.mock.calls[0]?.[1] as { title: string; text: string };

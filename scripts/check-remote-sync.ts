@@ -7,7 +7,7 @@ import { checkRemoteSync, formatRemoteSyncOutput } from './lib/git-hooks';
 
 const FETCH_TIMEOUT_MS = 10_000;
 
-(async () => {
+const main = async (): Promise<void> => {
     const git = simpleGit({
         timeout: { block: FETCH_TIMEOUT_MS },
         allowEnvironment: ['GIT_TERMINAL_PROMPT'],
@@ -33,4 +33,8 @@ const FETCH_TIMEOUT_MS = 10_000;
     }
 
     process.exitCode = output.exitCode;
-})();
+};
+
+if (import.meta.main) {
+    await main();
+}

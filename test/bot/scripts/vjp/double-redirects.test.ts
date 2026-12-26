@@ -1,10 +1,11 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { editedPage, runtime } from '../../../helpers/bot';
+
+const { main } = await import('#bot/vjp/double-redirects');
 
 const { post, postWithToken } = runtime.stubs.vjp;
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 });
@@ -25,8 +26,8 @@ const second = { from: 'B', to: 'C' };
 const target = { title: 'C', pageid: 3, ns: 0 };
 
 const runScript = async () => {
-    await import('#bot/vjp/double-redirects');
-    return runtime.drain();
+    await main();
+    return runtime.result();
 };
 
 it.each([

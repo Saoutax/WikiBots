@@ -31,7 +31,7 @@ const DESCRIPTION_PATTERN = /^\s*说明\s*[:：]\s*(.+?)\s*$/;
 const SCRIPT_PATH_PATTERN = /^src\/bot\/([^/]+)\/([^/]+)\.ts$/;
 
 /** job 步骤中的脚本入口。 */
-const TSX_PATTERN = /npx\s+tsx\s+(\S+)/;
+const TSX_PATTERN = /pnpm\s+(?:exec\s+tsx|start)\s+(\S+)/u;
 
 const JobDefinitionSchema = z
     .object({

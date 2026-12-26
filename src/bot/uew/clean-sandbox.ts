@@ -1,13 +1,14 @@
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { loadEnvironment } from '#infra';
 import { run } from '#runner';
 import { CleanSandbox } from '#tasks';
 
-loadEnvironment();
-const api = createApi('uew');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('uew');
+    const { api } = loginTarget;
 
-(async () => {
-    await run({ api, site: 'uew' }, async () => {
+    await run(loginTarget, async () => {
         await new CleanSandbox(api).main({
             '帮助:沙盒': {
                 content:
@@ -33,4 +34,7 @@ const api = createApi('uew');
             },
         });
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

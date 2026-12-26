@@ -1,27 +1,10 @@
 import { groupBy, mapValues, omitBy } from 'es-toolkit';
 import { pinyin } from 'pinyin-pro';
 import { toRomaji } from 'wanakana';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
-
-loadEnvironment();
-const api = createApi('zh');
-
-const bot = new BotInstance(api);
-
-const LETTER_RANGES = [
-    ['A', 'C', 'A-C'],
-    ['D', 'F', 'D-F'],
-    ['G', 'I', 'G-I'],
-    ['J', 'L', 'J-L'],
-    ['M', 'O', 'M-O'],
-    ['P', 'R', 'P-R'],
-    ['S', 'U', 'S-U'],
-    ['V', 'X', 'V-X'],
-    ['Y', 'Z', 'Y-Z'],
-] as const;
 
 const processObject = (arr: string[], obj: Record<string, string[]>): Record<string, string[]> => {
     const exclude = new Set(arr);
@@ -33,17 +16,6 @@ const format = (text: string) => {
     const py = pinyin(text, { toneType: 'none', separator: '' }),
         rm = toRomaji(py, { passRomaji: true });
     return rm.toUpperCase();
-};
-
-const getGroupLabel = (key: string): string => {
-    const firstChar = format(key).charAt(0);
-    const matched = LETTER_RANGES.find(([start, end]) => firstChar >= start && firstChar <= end);
-    return matched ? matched[2] : '其它';
-};
-
-const grouping = (obj: Record<string, string[]>): Record<string, Record<string, string[]>> => {
-    const grouped = groupBy(Object.entries(obj), ([key]) => getGroupLabel(key));
-    return mapValues(grouped, entries => Object.fromEntries(entries));
 };
 
 const generateReport = (
@@ -68,12 +40,43 @@ const generateReport = (
     return reports;
 };
 
-(async () => {
-    await run({ api, site: 'zh' }, async () => {
-        const disambig = await bot.queryCategory('Category:消歧义页', false, ['page']);
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('zh');
+    const { api } = loginTarget;
+
+    const bot = new BotInstance(api);
+
+    const LETTER_RANGES = [
+        ['A', 'C', 'A-C'],
+        ['D', 'F', 'D-F'],
+        ['G', 'I', 'G-I'],
+        ['J', 'L', 'J-L'],
+        ['M', 'O', 'M-O'],
+        ['P', 'R', 'P-R'],
+        ['S', 'U', 'S-U'],
+        ['V', 'X', 'V-X'],
+        ['Y', 'Z', 'Y-Z'],
+    ] as const;
+
+    const getGroupLabel = (key: string): string => {
+        const firstChar = format(key).charAt(0);
+        const matched = LETTER_RANGES.find(
+            ([start, end]) => firstChar >= start && firstChar <= end,
+        );
+        return matched ? matched[2] : '其它';
+    };
+
+    const grouping = (obj: Record<string, string[]>): Record<string, Record<string, string[]>> => {
+        const grouped = groupBy(Object.entries(obj), ([key]) => getGroupLabel(key));
+        return mapValues(grouped, entries => Object.fromEntries(entries));
+    };
+
+    await run(loginTarget, async () => {
+        const disambig = await bot.query.categoryMembers('Category:消歧义页', false, ['page']);
         logger.info(`Found ${pluralize(disambig.length, 'disambiguation page')}.`);
 
-        const linkPages = await bot.getLinked(disambig, [0], false);
+        const linkPages = await bot.query.getLinked(disambig, [0], false);
 
         const deDuplicate = processObject(disambig, linkPages);
         logger.info(
@@ -94,4 +97,7 @@ const generateReport = (
             logger.success(`Updated report page: ${title}.`);
         });
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

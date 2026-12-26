@@ -22,7 +22,7 @@ describe('QueryOps', () => {
             return Promise.resolve({ data: { query: { pages } } });
         });
 
-        const { batchQuery: query } = new QueryOps(api);
+        const { batchPages: query } = new QueryOps(api);
         const result = await query(['A', 'B'], 1, 1, 0);
 
         expect(post).toHaveBeenCalledTimes(2);
@@ -45,7 +45,7 @@ describe('QueryOps', () => {
         const { api, post } = createApiStub();
         post.mockResolvedValue({ data: { query: { pages: [] } } });
 
-        const { batchQuery: query } = new QueryOps(api);
+        const { batchPages: query } = new QueryOps(api);
         await query(['A', 'B', 'C'], 2, 1, 0);
 
         expect(post).toHaveBeenCalledTimes(2);
@@ -65,7 +65,7 @@ describe('QueryOps', () => {
             },
         });
 
-        const { batchQuery: query } = new QueryOps(api);
+        const { batchPages: query } = new QueryOps(api);
         const result = await query(['A', 'B'], 2, 1, 0);
 
         expect(result).toEqual({ B: { content: 'b', revid: 2 } });
@@ -74,7 +74,7 @@ describe('QueryOps', () => {
     it('空标题数组返回空对象且不发起请求', async () => {
         const { api, post } = createApiStub();
 
-        const { batchQuery: query } = new QueryOps(api);
+        const { batchPages: query } = new QueryOps(api);
         const result = await query([], 500, 5, 0);
 
         expect(result).toEqual({});
@@ -85,7 +85,7 @@ describe('QueryOps', () => {
         const { api, post } = createApiStub();
         post.mockResolvedValue({ data: { query: { pages: [] } } });
 
-        const { batchQuery: query } = new QueryOps(api);
+        const { batchPages: query } = new QueryOps(api);
         const started = Date.now();
         await query(['A', 'B', 'C'], 1, 1, 0);
         const elapsed = Date.now() - started;

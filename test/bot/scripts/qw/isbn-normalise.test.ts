@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/qw/isbn-normalise');
+
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-01-05T00:00:00.000Z'));
@@ -78,8 +79,8 @@ it('查询最近 1 天主命名空间更改并规范化 ISBN 模板与书源链�
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/isbn-normalise');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledWith(
@@ -127,8 +128,8 @@ it('延迟运行从上次水位继续，空窗口也更新水位', async () => {
         },
     });
 
-    await import('#bot/qw/isbn-normalise');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(1);
@@ -161,8 +162,8 @@ it('等待全部编辑结束后汇总失败，不推进水位', async () => {
     stub.postWithToken
         .mockRejectedValueOnce(new Error('editconflict'))
         .mockResolvedValueOnce({ data: { edit: { result: 'Failure' } } });
-    await import('#bot/qw/isbn-normalise');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]).toBeInstanceOf(AggregateError);
     expect(result.errors[0]).toHaveProperty('errors.length', 2);
@@ -185,8 +186,8 @@ it('遇到编辑冲突时仅重试一次，基于最新版本重新计算', asyn
         })
         .mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/isbn-normalise');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(result.updates).toHaveLength(1);

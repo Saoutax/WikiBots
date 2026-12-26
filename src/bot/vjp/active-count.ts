@@ -1,55 +1,56 @@
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { dayjs, type Dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance, collectRecentChanges } from '#lib';
 import { run } from '#runner';
 
-loadEnvironment();
-const api = createApi('vjp');
-
-const bot = new BotInstance(api);
-
 const timestampCST = (ts: Dayjs): string =>
     ts.tz('Asia/Shanghai').format('YYYY-MM-DD HH:mm:ss [(CST)]');
 
-const getRecentChanges = async (
-    start: string,
-    end: string,
-): Promise<Map<string, { count: number; latest: Dayjs }>> => {
-    const users = new Map<string, { count: number; latest: Dayjs }>();
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('vjp');
+    const { api } = loginTarget;
 
-    await collectRecentChanges<{ comment?: string; user: string; timestamp: string }>(
-        api,
-        {
-            rcprop: 'user|timestamp|comment',
-            rcshow: '!bot',
-            rctype: 'edit|new',
-            rclimit: 'max',
-            rcstart: start,
-            rcend: end,
-        },
-        list => {
-            const regex = /文字替换/u;
-            for (const revision of list) {
-                const { comment = '', user, timestamp } = revision;
-                if (regex.test(comment)) {
-                    continue;
+    const bot = new BotInstance(api);
+
+    const getRecentChanges = async (
+        start: string,
+        end: string,
+    ): Promise<Map<string, { count: number; latest: Dayjs }>> => {
+        const users = new Map<string, { count: number; latest: Dayjs }>();
+
+        await collectRecentChanges<{ comment?: string; user: string; timestamp: string }>(
+            api,
+            {
+                rcprop: 'user|timestamp|comment',
+                rcshow: '!bot',
+                rctype: 'edit|new',
+                rclimit: 'max',
+                rcstart: start,
+                rcend: end,
+            },
+            list => {
+                const regex = /文字替换/u;
+                for (const revision of list) {
+                    const { comment = '', user, timestamp } = revision;
+                    if (regex.test(comment)) {
+                        continue;
+                    }
+                    const time = dayjs(timestamp);
+                    const userData = users.get(user) ?? { count: 0, latest: time };
+                    userData.count++;
+                    if (time.isAfter(userData.latest)) {
+                        userData.latest = time;
+                    }
+                    users.set(user, userData);
                 }
-                const time = dayjs(timestamp);
-                const userData = users.get(user) ?? { count: 0, latest: time };
-                userData.count++;
-                if (time.isAfter(userData.latest)) {
-                    userData.latest = time;
-                }
-                users.set(user, userData);
-            }
-        },
-    );
+            },
+        );
 
-    return users;
-};
+        return users;
+    };
 
-(async () => {
-    await run({ api, site: 'vjp' }, async () => {
+    await run(loginTarget, async () => {
         const now = dayjs.tz(),
             start = now.toISOString(),
             end = now.subtract(30, 'day').toISOString();
@@ -79,4 +80,7 @@ const getRecentChanges = async (
         });
         logger.success('Updated Vocawiki:活跃用户编辑报告.');
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

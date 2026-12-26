@@ -1,13 +1,13 @@
 import { type Mock, vi } from 'vitest';
 import type { MediaWikiApi } from 'wiki-saikou';
+import type { SiteId as Site } from '#api';
+import type * as EnvModule from '#infra/env';
 
 /** 模拟可返回任意响应的异步 API 方法签名 */
 type MockProcedure = (...args: Parameters<Mock>) => Promise<unknown>;
 
 /** 模拟可返回任意响应的异步 API 方法 */
 type MockFn = Mock<MockProcedure>;
-
-type Site = 'zh' | 'cm' | 'vjp' | 'uew' | 'qw' | 'elaina';
 
 interface ApiStub {
     /** 可直接传给 BotInstance 或 archiveList 等函数的 API 实例 */
@@ -26,7 +26,7 @@ interface ApiStub {
  * bot 脚本测试运行时。
  *
  * 状态放在 `vi.hoisted` 中，保证 `vi.mock` 工厂与测试文件共享同一份实例；
- * 测试通过 `vi.resetModules()` 重新执行脚本时状态仍然有效。
+ * 每次调用入口前重置模拟数据，入口返回时任务已结束。
  */
 const runtime = vi.hoisted(() => {
     const makeStub = (): ApiStub => {
@@ -64,8 +64,6 @@ const runtime = vi.hoisted(() => {
         } as Record<Site, ApiStub>,
         /** 供测试断言的 logger mock */
         logger: makeLogger(),
-        /** 已登记的 run() 任务完成信号 */
-        pending: [] as Array<Promise<void>>,
         /** 已登记的 run() 调用参数 */
         targets: [] as unknown[],
         /** 任务抛出的异常 */
@@ -82,27 +80,15 @@ const runtime = vi.hoisted(() => {
             message: string;
             state: Record<string, unknown>;
         }>,
-        enqueue(targets: unknown, task: () => Promise<void>): void {
+        async execute(this: void, targets: unknown, task: () => Promise<void>) {
             state.targets.push(targets);
-
-            let done!: () => void;
-            const promise = new Promise<void>(resolve => {
-                done = resolve;
-            });
-            state.pending.push(promise);
-
-            (async () => {
-                try {
-                    await task();
-                } catch (error) {
-                    state.errors.push(error);
-                } finally {
-                    done();
-                }
-            })();
+            try {
+                await task();
+            } catch (error) {
+                state.errors.push(error);
+            }
         },
         reset(): void {
-            state.pending.length = 0;
             state.targets.length = 0;
             state.errors.length = 0;
             state.timeDataUpdates.length = 0;
@@ -121,8 +107,7 @@ const runtime = vi.hoisted(() => {
                 fn.mockReset();
             }
         },
-        async drain() {
-            await Promise.all(state.pending);
+        result() {
             return {
                 errors: [...state.errors],
                 targets: [...state.targets],
@@ -134,9 +119,12 @@ const runtime = vi.hoisted(() => {
     return state;
 });
 
-vi.mock('#infra/env', () => ({ loadEnvironment: () => undefined }));
+vi.mock('#infra/env', async original => ({
+    ...(await original<typeof EnvModule>()),
+    loadEnvironment: () => undefined,
+}));
 vi.mock('#api', () => ({
-    createApi: (site: keyof typeof runtime.stubs) => runtime.stubs[site].api,
+    createTarget: (site: Site) => ({ site, api: runtime.stubs[site].api }),
     Login: class {
         login = () => Promise.resolve({ lgusername: 'Bot' });
     },
@@ -145,9 +133,7 @@ vi.mock('#api', () => ({
 vi.mock('#runner', () => ({
     // 与真实 run 的差异：不登录、不打印起止时间、不设置 process.exitCode，
     // 只登记任务执行结果，便于测试断言脚本行为。
-    run: (targets: unknown, task: () => Promise<void>) => {
-        runtime.enqueue(targets, task);
-    },
+    run: runtime.execute,
 }));
 
 vi.mock('#infra/rate-limit', () => ({
@@ -164,17 +150,7 @@ vi.mock('#infra/logger', () => ({
         `${count} ${count === 1 ? singular : plural}`,
 }));
 
-vi.mock('#infra/dry-run', () => ({
-    isDryRun: () => false,
-    getDryRunLimit: () => undefined,
-    resetDryRunCounter: () => undefined,
-    recordDryRunAction: () => undefined,
-    getDryRunSummary: () => ({}),
-    printDryRunHeader: () => undefined,
-    printDryRunDiff: () => undefined,
-}));
-
-vi.mock('#infra/state', () => ({
+vi.mock('#state', () => ({
     stateBranch: 'bot-state',
     getTimeData: () => Promise.resolve(runtime.timeData),
     updateTimeData: (name: string, time: string) => {

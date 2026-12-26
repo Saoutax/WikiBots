@@ -1,5 +1,5 @@
 import Parser from 'wikiparser-node';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import qwTemplates from '#config/templates/qw.json';
 import { dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
@@ -7,80 +7,81 @@ import { run } from '#runner';
 import { archiveDiscussion } from '#tasks';
 import { getLatestTimestamp, normalizeHeadingSpacing, normalizeTemplateName } from '#wikitext';
 
-loadEnvironment();
-const api = createApi('qw');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('qw');
+    const { api } = loginTarget;
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-const TARGET = 'Qiuwen_talk:侵权提报';
-const MAR_DAYS = 3;
+    const TARGET = 'Qiuwen_talk:侵权提报';
+    const MAR_DAYS = 3;
 
-/**
- * Template:CopyvioEntry 及其全部重定向
- */
-const copyvioTemplates = new Set(qwTemplates.CopyvioEntry.map(normalizeTemplateName));
+    /**
+     * Template:CopyvioEntry 及其全部重定向
+     */
+    const copyvioTemplates = new Set(qwTemplates.CopyvioEntry.map(normalizeTemplateName));
 
-const isCopyvioTemplate = (template: Parser.TranscludeToken): boolean =>
-    copyvioTemplates.has(normalizeTemplateName(template.name));
+    const isCopyvioTemplate = (template: Parser.TranscludeToken): boolean =>
+        copyvioTemplates.has(normalizeTemplateName(template.name));
 
-interface Entry {
-    title: string;
-    start: number;
-    end: number;
-    text: string;
-}
-
-interface DateSection {
-    heading: string;
-    start: number;
-    end: number;
-    entries: Entry[];
-}
-
-const parseDateSections = (content: string): DateSection[] => {
-    const headings = Parser.parse(content).querySelectorAll<Parser.HeadingToken>('heading');
-
-    const sections: DateSection[] = [];
-    let current: DateSection | undefined;
-
-    for (const heading of headings) {
-        const section = heading.section();
-        if (!section) {
-            continue;
-        }
-
-        const start = heading.getAbsoluteIndex();
-
-        if (heading.level === 2) {
-            current = {
-                heading: content.slice(start, start + heading.toString().length),
-                start,
-                end: section.endIndex,
-                entries: [],
-            };
-            sections.push(current);
-        } else if (heading.level === 4) {
-            if (!current) {
-                logger.info(`Skipped entry outside date section: ${heading.innerText}.`);
-                continue;
-            }
-            current.entries.push({
-                title: heading.innerText,
-                start,
-                end: section.endIndex,
-                text: content.slice(start, section.endIndex),
-            });
-        }
+    interface Entry {
+        title: string;
+        start: number;
+        end: number;
+        text: string;
     }
 
-    return sections;
-};
+    interface DateSection {
+        heading: string;
+        start: number;
+        end: number;
+        entries: Entry[];
+    }
 
-(async () => {
+    const parseDateSections = (content: string): DateSection[] => {
+        const headings = Parser.parse(content).querySelectorAll<Parser.HeadingToken>('heading');
+
+        const sections: DateSection[] = [];
+        let current: DateSection | undefined;
+
+        for (const heading of headings) {
+            const section = heading.section();
+            if (!section) {
+                continue;
+            }
+
+            const start = heading.getAbsoluteIndex();
+
+            if (heading.level === 2) {
+                current = {
+                    heading: content.slice(start, start + heading.toString().length),
+                    start,
+                    end: section.endIndex,
+                    entries: [],
+                };
+                sections.push(current);
+            } else if (heading.level === 4) {
+                if (!current) {
+                    logger.info(`Skipped entry outside date section: ${heading.innerText}.`);
+                    continue;
+                }
+                current.entries.push({
+                    title: heading.innerText,
+                    start,
+                    end: section.endIndex,
+                    text: content.slice(start, section.endIndex),
+                });
+            }
+        }
+
+        return sections;
+    };
+
     await run(
-        { api, site: 'qw' },
+        loginTarget,
         async () => {
-            const { content, revid } = await bot.getContent(TARGET);
+            const { content, revid } = await bot.page.getContent(TARGET);
             const sections = parseDateSections(content);
 
             if (sections.length === 0) {
@@ -120,7 +121,7 @@ const parseDateSections = (content: string): DateSection[] => {
                 return { section, candidates, keptBeforeCheck };
             });
 
-            const existMap = await bot.checkExist(
+            const existMap = await bot.page.checkExist(
                 preparedSections.flatMap(({ candidates }) => candidates.map(({ page }) => page)),
             );
 
@@ -197,4 +198,7 @@ const parseDateSections = (content: string): DateSection[] => {
         },
         true,
     );
-})();
+};
+if (import.meta.main) {
+    await main();
+}

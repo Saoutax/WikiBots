@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-    extractTemplateStyles,
-    findTemplateStylesMarker,
-    syncStylePageComment,
-    syncTemplateStylesDoc,
-    syncTemplateStylesPage,
-} from '#tasks';
+import zhTemplates from '#config/templates/zh.json';
+import { createTemplateStyleTools, extractTemplateStyles, syncStylePageComment } from '#wikitext';
+
+const { findTemplateStylesMarker, syncTemplateStylesDoc, syncTemplateStylesPage } =
+    createTemplateStyleTools(zhTemplates);
 
 describe('extractTemplateStyles', () => {
     it('提取 includeonly 中的样式', () => {
@@ -250,4 +248,14 @@ describe('syncStylePageComment', () => {
             '/* for [[Template:A]]、[[Template:B]] */\n/* [[Category:在模板命名空间下的CSS页面]] */\n.a{}',
         );
     });
+});
+
+it('不同站点的标记别名相互隔离', () => {
+    const other = createTemplateStyleTools({
+        TemplateStyles: ['OtherMarker'],
+        Documentation: ['OtherDoc'],
+    });
+    expect(other.findTemplateStylesMarker('{{OtherMarker|a.css}}')?.styles).toEqual(['a.css']);
+    expect(other.findTemplateStylesMarker('{{TemplateStyles|a.css}}')).toBeUndefined();
+    expect(findTemplateStylesMarker('{{OtherMarker|a.css}}')).toBeUndefined();
 });

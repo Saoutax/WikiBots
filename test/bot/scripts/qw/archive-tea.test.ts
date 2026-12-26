@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { type ApiStub, editedPage, runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/qw/archive-tea');
+
 const EDIT_TARGET = 'Qiuwen_talk:茶馆/编辑';
 const EDIT_ARCHIVE_TITLE = 'Qiuwen_talk:茶馆/存档/编辑/2026年03月';
 const OTHER_TARGET = 'Qiuwen_talk:茶馆/其他';
@@ -190,7 +192,6 @@ const getEdit = (index: number): EditBody => {
 };
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -212,8 +213,8 @@ it('只归档带标记且到期的章节，存档标题按月生成', async () =
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-tea');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.post).toHaveBeenCalledTimes(5);
@@ -251,8 +252,8 @@ it('存档页已存在时追加到期章节，其他章节保持原样', async (
     );
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-tea');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -282,8 +283,8 @@ it('另一目标页没有到期章节时保持原样', async () => {
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-tea');
-    await runtime.drain();
+    await main();
+    runtime.result();
 
     const editedTitles = stub.postWithToken.mock.calls.map(call => (call[1] as EditBody).title);
     expect(editedTitles).not.toContain(OTHER_TARGET);
@@ -301,8 +302,8 @@ it('所有目标都没有到期章节时不编辑', async () => {
         [MESSAGE_TARGET]: MESSAGE_FIXTURE,
     });
 
-    await import('#bot/qw/archive-tea');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();
@@ -326,8 +327,8 @@ it('消息页按无新发言 7 天存档，未到期或无签名的章节保留'
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-tea');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -366,8 +367,8 @@ it('消息页恰好 7 天无新发言时存档，差不到 7 天时保留', asyn
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-tea');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -391,8 +392,8 @@ it('仅含移动至模板的章节按签名满三日存档，无签名直接存�
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-tea');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -431,8 +432,8 @@ it('仅含移动至模板时恰好三日存档，差不到三日保留', async (
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-tea');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -460,8 +461,8 @@ it('消息页的移动通知章节仍按 7 天规则', async () => {
     });
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/qw/archive-tea');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();

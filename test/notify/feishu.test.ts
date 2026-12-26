@@ -202,3 +202,12 @@ describe('feishu', () => {
         expect(ghaCard.header.title.content).toBe('任务成功 · MGP daily/deleteRedirect');
     });
 });
+
+it('部分配置只输出提示，不泄漏凭证', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    expect(readFeishuConfig({ FEISHU_APP_SECRET: 'test-secret' })).toBeUndefined();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+        'Incomplete Feishu configuration. Notifications are disabled.',
+    );
+    warn.mockRestore();
+});

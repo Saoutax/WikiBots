@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { editedPage, runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/qw/archive-rfes');
+
 const TARGET = 'Qiuwen_talk:条目署名申请';
 const ARCHIVE_TITLE = 'Qiuwen_talk:条目署名申请/存档/2026年';
 const REVID = 202;
@@ -86,7 +88,6 @@ const configureStub = ({ content, archiveExists = false }: StubOptions) => {
 };
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.useFakeTimers({ now: new Date('2026-03-02T00:00:00+08:00') });
@@ -100,8 +101,8 @@ afterEach(() => {
 it('归档状态在白名单内且已满 3 天的申请段', async () => {
     const stub = configureStub({ content: CONTENT });
 
-    await import('#bot/qw/archive-rfes');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -132,8 +133,8 @@ it('归档状态在白名单内且已满 3 天的申请段', async () => {
 it('存档页已存在时追加到期内容而不是重建', async () => {
     const stub = configureStub({ content: CONTENT, archiveExists: true });
 
-    await import('#bot/qw/archive-rfes');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).toHaveBeenCalledTimes(2);
@@ -154,8 +155,8 @@ it('存档页已存在时追加到期内容而不是重建', async () => {
 it('没有到期申请段时不编辑', async () => {
     const stub = configureStub({ content: KEEP_CONTENT });
 
-    await import('#bot/qw/archive-rfes');
-    const result = await runtime.drain();
+    await main();
+    const result = runtime.result();
 
     expect(result.errors).toEqual([]);
     expect(stub.postWithToken).not.toHaveBeenCalled();

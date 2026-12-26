@@ -1,5 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { GitPluginError } from 'simple-git';
 import { describe, expect, it, vi } from 'vitest';
+import { parse } from 'yaml';
 import {
     checkRemoteSync,
     formatRemoteSyncOutput,
@@ -280,5 +282,61 @@ describe('parseLockfileSyncArgs', () => {
             isBranchCheckout: true,
         });
         expect(parseLockfileSyncArgs(['unknown'])).toBeUndefined();
+    });
+});
+
+describe('Lefthook 配置', () => {
+    const config = async (): Promise<unknown> =>
+        parse(await readFile(new URL('../../lefthook.yaml', import.meta.url), 'utf8'));
+    it('提交前先检查远程再格式化暂存文件，最后并行检查代码和锁文件', async () => {
+        expect(await config()).toMatchObject({
+            'pre-commit': {
+                piped: true,
+                jobs: [
+                    { name: 'remote-sync', run: 'pnpm exec tsx scripts/check-remote-sync.ts' },
+                    {
+                        name: 'format',
+                        stage_fixed: true,
+                        run: 'pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}',
+                    },
+                    {
+                        name: 'check',
+                        group: {
+                            parallel: true,
+                            jobs: expect.arrayContaining([
+                                { name: 'lint', run: 'pnpm lint' },
+                                { name: 'typecheck', run: 'pnpm typecheck' },
+                                { name: 'test', run: 'pnpm test' },
+                                {
+                                    name: 'lockfile',
+                                    glob: '{package.json,pnpm-lock.yaml,pnpm-workspace.yaml}',
+                                    run: 'pnpm install --frozen-lockfile --lockfile-only',
+                                },
+                            ]),
+                        },
+                    },
+                ],
+            },
+        });
+    });
+    it('合并、变基和分支切换均向依赖同步脚本传递对应参数', async () => {
+        const hooks = await config();
+        expect(hooks).not.toHaveProperty('pre-push');
+        for (const [hook, args] of Object.entries({
+            'post-merge': '',
+            'post-rewrite': ' {1}',
+            'post-checkout': ' {1} {2} {3}',
+        })) {
+            expect(hooks).toMatchObject({
+                [hook]: {
+                    jobs: [
+                        {
+                            name: 'sync-lockfile',
+                            run: `pnpm exec tsx scripts/sync-lockfile.ts ${hook}${args}`,
+                        },
+                    ],
+                },
+            });
+        }
     });
 });

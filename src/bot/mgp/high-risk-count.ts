@@ -1,14 +1,9 @@
 import pMap from 'p-map';
 import Parser from 'wikiparser-node';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
-
-loadEnvironment();
-const api = createApi('zh');
-
-const bot = new BotInstance(api);
 
 const format = (num: number): string => {
     if (num < 500) {
@@ -19,24 +14,31 @@ const format = (num: number): string => {
     return `${Math.floor(num / 1000) * 1000}+`;
 };
 
-const getNewCount = async (templates: string[]): Promise<Map<string, string>> =>
-    new Map(
-        await pMap(
-            templates,
-            async title => [title, format((await bot.getEmbedded(title)).length)] as const,
-            { concurrency: 5 },
-        ),
-    );
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('zh');
+    const { api } = loginTarget;
 
-(async () => {
-    await run({ api, site: 'zh' }, async () => {
-        const riskDocs = (await bot.getEmbedded('Template:High-risk', [10]))
+    const bot = new BotInstance(api);
+
+    const getNewCount = async (templates: string[]): Promise<Map<string, string>> =>
+        new Map(
+            await pMap(
+                templates,
+                async title =>
+                    [title, format((await bot.query.getEmbedded(title)).length)] as const,
+                { concurrency: 5 },
+            ),
+        );
+
+    await run(loginTarget, async () => {
+        const riskDocs = (await bot.query.getEmbedded('Template:High-risk', [10]))
                 .filter(item => item !== 'Template:High-risk' && item !== 'Template:High-risk/doc')
                 .filter(item => item.includes('/doc')),
             risk = riskDocs.map(item => item.replace('/doc', ''));
 
         const newCount = await getNewCount(risk);
-        const pageContent = await bot.batchQuery(riskDocs);
+        const pageContent = await bot.query.batchPages(riskDocs);
         logger.start(
             `Checking ${pluralize(riskDocs.length, 'high-risk template documentation page')}...`,
         );
@@ -71,4 +73,7 @@ const getNewCount = async (templates: string[]): Promise<Map<string, string>> =>
         });
         logger.success(`Completed: ${updated} updated, ${skipped} skipped.`);
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

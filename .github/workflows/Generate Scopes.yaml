@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'src/**'
+      - 'scripts/lib/scopes.ts'
+      - 'scripts/generate-conventional-commits-scopes.ts'
   workflow_dispatch:
 
 permissions:

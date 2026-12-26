@@ -1,9 +1,11 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/mgp/monthly');
+
 const runMonthly = async () => {
-    await import('#bot/mgp/monthly');
-    return runtime.drain();
+    await main();
+    return runtime.result();
 };
 
 const stub = runtime.stubs.zh;
@@ -15,7 +17,6 @@ const expectedText = (user: string) =>
     `<span style="display:none">{{@|${user}}}${pretext}</span>{{subst:User:SaoMikoto/Bot/config/monthly}}<span style="display:none">~~~~</span>`;
 
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
     stub.postWithToken.mockResolvedValue({ data: { edit: { result: 'Success' } } });
 

@@ -1,14 +1,9 @@
 import Parser from 'wikiparser-node';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 import { normalizeTemplateName, parsedToString, parseThread } from '#wikitext';
-
-loadEnvironment();
-const api = createApi('vjp');
-
-const bot = new BotInstance(api);
 
 /**
  * 判断章节正文是否仅包含 Template:Movedto 模板（忽略空白与 HTML 注释）
@@ -35,14 +30,20 @@ const isOnlyMovedto = (content: string): boolean => {
     return hasTemplate;
 };
 
-const getParsedThread = async () => {
-    const { content, revid } = await bot.getContent('Vocawiki:讨论版');
-    return { thread: parseThread(content), revid };
-};
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('vjp');
+    const { api } = loginTarget;
 
-(async () => {
+    const bot = new BotInstance(api);
+
+    const getParsedThread = async () => {
+        const { content, revid } = await bot.page.getContent('Vocawiki:讨论版');
+        return { thread: parseThread(content), revid };
+    };
+
     await run(
-        { api, site: 'vjp' },
+        loginTarget,
         async () => {
             const { thread: discussionThread, revid } = await getParsedThread();
 
@@ -122,4 +123,7 @@ const getParsedThread = async () => {
         },
         true,
     );
-})();
+};
+if (import.meta.main) {
+    await main();
+}

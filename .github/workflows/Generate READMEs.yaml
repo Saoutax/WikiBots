@@ -6,6 +6,7 @@ on:
       - '**'
     paths:
       - '.github/workflows/**'
+      - 'src/bot/*/*.ts'
       - 'scripts/generate-site-readmes.ts'
       - 'scripts/lib/readmes.ts'
       - 'oxfmt.config.ts'

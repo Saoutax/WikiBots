@@ -95,6 +95,9 @@ const redact = (text: string, env: NodeJS.ProcessEnv = process.env): string => {
 const readFeishuConfig = (env: NodeJS.ProcessEnv = process.env): FeishuConfig | undefined => {
     const parsed = feishuEnvSchema.safeParse(env);
     if (!parsed.success) {
+        if (Object.keys(feishuEnvSchema.shape).some(key => env[key]?.trim())) {
+            logger.warn('Incomplete Feishu configuration. Notifications are disabled.');
+        }
         return undefined;
     }
 

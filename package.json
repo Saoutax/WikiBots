@@ -25,7 +25,9 @@
     "#bot/*": "./src/bot/*.ts",
     "#infra/*": "./src/infra/*.ts",
     "#lib/*": "./src/lib/*.ts",
-    "#tasks/*": "./src/tasks/*.ts"
+    "#tasks/*": "./src/tasks/*.ts",
+    "#state": "./src/state/index.ts",
+    "#state/*": "./src/state/*.ts"
   },
   "scripts": {
     "fmt": "oxfmt",

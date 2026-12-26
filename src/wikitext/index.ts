@@ -9,3 +9,8 @@ export { deriveTalkPage, normalizeTitleKey, sameTitle, toTemplateTitle } from '.
 export { bump, formatCounts, stripInvisible } from './invisible-character';
 export type { CleaningResult } from './invisible-character';
 export { toSimplified, variantConverter } from './variant-converter';
+export {
+    createTemplateStyleTools,
+    extractTemplateStyles,
+    syncStylePageComment,
+} from './template-styles';

@@ -1,6 +1,6 @@
 import process from 'node:process';
 import { Octokit } from 'octokit';
-import { logger } from './logger';
+import { logger, requireEnv } from '#infra';
 
 const getToken = (): string | undefined => {
     const raw = process.env.GITHUB_TOKEN?.trim();
@@ -101,7 +101,7 @@ const writeGHFile = async (
     branch?: string,
 ): Promise<void> => {
     try {
-        await getClient(getToken()).rest.repos.createOrUpdateFileContents({
+        await getClient(requireEnv('GITHUB_TOKEN').trim()).rest.repos.createOrUpdateFileContents({
             owner,
             repo,
             path,

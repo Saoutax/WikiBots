@@ -1,15 +1,16 @@
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import { dayjs, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 
-loadEnvironment();
-const api = createApi('uew');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('uew');
+    const { api } = loginTarget;
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-(async () => {
-    await run({ api, site: 'uew' }, async () => {
+    await run(loginTarget, async () => {
         const target = dayjs.tz('2027-02-06', 'Asia/Shanghai'),
             today = dayjs.tz().startOf('day'),
             diff = target.diff(today, 'day');
@@ -22,4 +23,7 @@ const bot = new BotInstance(api);
         });
         logger.success(`Updated Template:上映倒计时 to ${pluralize(diff, 'day')}.`);
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

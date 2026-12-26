@@ -21,7 +21,7 @@ describe('QueryOps', () => {
             },
         });
 
-        const { queryCategory: query } = new QueryOps(api);
+        const { categoryMembers: query } = new QueryOps(api);
         const result = await query('Category:A');
 
         expect(result).toEqual(['Page1', 'Category:B']);
@@ -57,7 +57,7 @@ describe('QueryOps', () => {
             }),
         );
 
-        const { queryCategory: query } = new QueryOps(api);
+        const { categoryMembers: query } = new QueryOps(api);
         const result = await query('Category:A', true);
 
         expect(post).toHaveBeenCalledTimes(2);
@@ -75,7 +75,7 @@ describe('QueryOps', () => {
         }).mockResolvedValueOnce({
             data: { query: { categorymembers: [{ ns: 6, title: 'File:X' }] } },
         });
-        expect(await new QueryOps(api).queryCategory('Category:A', true, ['file'], [6])).toEqual([
+        expect(await new QueryOps(api).categoryMembers('Category:A', true, ['file'], [6])).toEqual([
             'File:X',
         ]);
         for (const [params] of post.mock.calls) {
@@ -95,7 +95,7 @@ describe('QueryOps', () => {
             data: { query: { categorymembers: [{ ns: 0, title: 'P2' }] } },
         });
 
-        const { queryCategory: query } = new QueryOps(api);
+        const { categoryMembers: query } = new QueryOps(api);
         const result = await query('Category:A');
 
         expect(result).toEqual(['P1', 'P2']);
@@ -125,7 +125,7 @@ describe('QueryOps', () => {
             }),
         );
 
-        const { queryCategory: query } = new QueryOps(api);
+        const { categoryMembers: query } = new QueryOps(api);
         const result = await query(['Category:A', 'Category:B']);
 
         expect(post).toHaveBeenCalledTimes(2);
@@ -136,7 +136,7 @@ describe('QueryOps', () => {
         const { api, post } = createApiStub();
         post.mockResolvedValue({ data: { query: { categorymembers: [] } } });
 
-        const { queryCategory: query } = new QueryOps(api);
+        const { categoryMembers: query } = new QueryOps(api);
         await query('Category:A', false, ['page'], [0, 4]);
 
         expect(post.mock.calls[0]![0]).toEqual(

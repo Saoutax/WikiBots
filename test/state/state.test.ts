@@ -1,13 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
-import {
-    getTimeData,
-    logger,
-    readTaskState,
-    stateBranch,
-    updateTaskState,
-    updateTimeData,
-} from '#infra';
+import { logger } from '#infra';
+import { getTimeData, readTaskState, stateBranch, updateTaskState, updateTimeData } from '#state';
+
+beforeEach(() => {
+    vi.stubEnv('GITHUB_TOKEN', 'test');
+});
 
 const mocks = vi.hoisted(() => {
     const getContent = vi.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -182,6 +180,7 @@ describe('updateTimeData', () => {
 });
 
 afterEach(() => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
 });
 

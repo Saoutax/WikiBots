@@ -1,19 +1,20 @@
 import type { ApiQueryResponseWithResult } from 'types-mediawiki-response';
 import Parser from 'wikiparser-node';
-import { createApi } from '#api';
+import { createTarget } from '#api';
 import qwTemplates from '#config/templates/qw.json';
 import { createRateLimiter, loadEnvironment, logger, pluralize } from '#infra';
 import { BotInstance } from '#lib';
 import { run } from '#runner';
 import { findTemplatesByTitle } from '#wikitext';
 
-loadEnvironment();
-const api = createApi('qw');
+export const main = async (): Promise<void> => {
+    loadEnvironment();
+    const loginTarget = createTarget('qw');
+    const { api } = loginTarget;
 
-const bot = new BotInstance(api);
+    const bot = new BotInstance(api);
 
-(async () => {
-    await run({ api, site: 'qw' }, async () => {
+    await run(loginTarget, async () => {
         const limiter = createRateLimiter({ concurrency: 1, interval: 3000, intervalCap: 1 });
         let eicontinue: string | number | undefined;
         let totalEdited = 0;
@@ -30,7 +31,7 @@ const bot = new BotInstance(api);
             eicontinue = data?.continue?.eicontinue;
 
             const group = (data?.query?.embeddedin ?? []).map(page => page.title),
-                pageContent = await bot.batchQuery(group, 500);
+                pageContent = await bot.query.batchPages(group, 500);
 
             const edits: Array<{ title: string; text: string; revid: number }> = [];
             for (const [title, { content, revid }] of Object.entries(pageContent)) {
@@ -72,4 +73,7 @@ const bot = new BotInstance(api);
         } while (eicontinue);
         logger.success(`Completed: edited ${pluralize(totalEdited, 'page')}.`);
     });
-})();
+};
+if (import.meta.main) {
+    await main();
+}

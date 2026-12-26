@@ -6,6 +6,7 @@ describe('resolvePrefix', () => {
         expect(resolvePrefix(['lib'])).toBe('lib');
         expect(resolvePrefix(['api'])).toBe('api');
         expect(resolvePrefix(['wikitext'])).toBe('wikitext');
+        expect(resolvePrefix(['state'])).toBe('state');
         expect(resolvePrefix(['infra'])).toBe('infra');
         expect(resolvePrefix(['notify'])).toBe('notify');
         expect(resolvePrefix(['tasks'])).toBe('tasks');

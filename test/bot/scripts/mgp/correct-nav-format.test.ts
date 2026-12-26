@@ -1,8 +1,9 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { runtime } from '../../../helpers/bot';
 
+const { main } = await import('#bot/mgp/correct-nav-format');
+
 beforeEach(() => {
-    vi.resetModules();
     runtime.reset();
 });
 
@@ -34,8 +35,8 @@ it('基于 AST 修复导航模板排版，不误改 nowiki 和注释内的文本
         });
     postWithToken.mockResolvedValueOnce({ data: { edit: { result: 'Success' } } });
 
-    await import('#bot/mgp/correct-nav-format');
-    expect((await runtime.drain()).errors).toEqual([]);
+    await main();
+    expect(runtime.result().errors).toEqual([]);
 
     expect(postWithToken.mock.calls[0]?.[1]).toEqual(
         expect.objectContaining({

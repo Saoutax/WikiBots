@@ -19,7 +19,7 @@ const installFrozen = () => {
     };
 };
 
-(async () => {
+const main = async (): Promise<void> => {
     const trigger = parseLockfileSyncArgs(process.argv.slice(2));
     if (!trigger) {
         logger.warn('[sync-lockfile] Unknown hook arguments; skipped.');
@@ -37,4 +37,8 @@ const installFrozen = () => {
             `[sync-lockfile] Automatic dependency sync failed (${result.message}); please run \`pnpm install\` manually.`,
         );
     }
-})();
+};
+
+if (import.meta.main) {
+    await main();
+}

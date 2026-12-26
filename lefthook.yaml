@@ -4,7 +4,7 @@ pre-commit:
     - name: remote-sync
       run: pnpm exec tsx scripts/check-remote-sync.ts
     - name: format
-      run: pnpm fmt
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     - name: check
       group:
@@ -17,7 +17,7 @@ pre-commit:
           - name: test
             run: pnpm test
           - name: lockfile
-            glob: '{package.json,pnpm-lock.yaml}'
+            glob: '{package.json,pnpm-lock.yaml,pnpm-workspace.yaml}'
             run: pnpm install --frozen-lockfile --lockfile-only
 
 post-merge:
