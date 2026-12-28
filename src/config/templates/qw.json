@@ -9,12 +9,11 @@
     "Qiuwen talk:侵权提报/Preload2/CopyvioEntry",
     "Qiuwen:侵权提报/Preload2/CopyvioEntry"
   ],
-  "FA": ["FA", "Featured article"],
-  "FAC": ["FAC", "Featured article candidates"],
   "FAR": ["FAR"],
+  "Featured article": ["Featured article", "FA"],
+  "Featured article candidates": ["Featured article candidates", "FAC"],
   "Find sources": ["Find sources", "findsources"],
-  "GA": ["GA", "好文章"],
-  "GAC": ["GAC", "GA nominee", "GAN"],
+  "GA nominee": ["GA nominee", "GAC", "GAN"],
   "GAR": ["GAR"],
   "Internal link helper/en": [
     "Internal link helper/en",
@@ -38,6 +37,7 @@
   ],
   "Revdel": ["Revdel"],
   "Status": ["Status"],
+  "好文章": ["好文章", "GA"],
   "存档至": ["存档至", "存檔至"],
   "正在公示": ["正在公示"],
   "移动自": ["移动自", "移動自"],

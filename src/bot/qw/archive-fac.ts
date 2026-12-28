@@ -355,8 +355,8 @@ const markArticle = (content: string, marker: ArticleMarker): string => {
 
     const topLevel = (...names: string[]) =>
             findTemplates(root, ...names).filter(template => template.parentNode === root),
-        hasFA = topLevel(...qwTemplates.FA).length > 0,
-        ga = topLevel(...qwTemplates.GA);
+        hasFA = topLevel(...qwTemplates['Featured article']).length > 0,
+        ga = topLevel(...qwTemplates['好文章']);
 
     if (marker === 'GA' && (hasFA || ga.length > 0)) {
         return content;
@@ -893,7 +893,10 @@ await run(
                                 names.add(name);
                             }
                         } else if (nomination.code === 'FAC' || nomination.code === 'GA') {
-                            for (const name of [...qwTemplates.GAC, ...qwTemplates.FAC]) {
+                            for (const name of [
+                                ...qwTemplates['GA nominee'],
+                                ...qwTemplates['Featured article candidates'],
+                            ]) {
                                 names.add(name);
                             }
                         }
