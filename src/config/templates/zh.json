@@ -1,4 +1,4 @@
 {
-  "Documentation": ["Documentation", "Doc", "文档", "模板文件", "模板说明"],
-  "TemplateStyles": ["TemplateStyles", "CSS", "模板样式", "模板样式表"]
+    "Documentation": ["Documentation", "DOC", "Doc", "Document", "模板文件"],
+    "TemplateStyles": ["TemplateStyles", "CSS", "Css", "Templatestyles", "模板样式", "模板样式表"]
 }
