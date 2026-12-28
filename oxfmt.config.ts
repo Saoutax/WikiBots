@@ -10,5 +10,6 @@ export default defineConfig({
         'tsconfig.json',
         '.vscode/settings.json',
         'data/',
+        'src/config/templates/',
     ],
 });
