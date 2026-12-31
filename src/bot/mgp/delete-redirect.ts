@@ -16,14 +16,17 @@ await run(['zh', 'cm'], async ({ cm }) => {
     const getRecentMoves = async (
         lestart: string,
         leend: string | undefined,
-    ): Promise<string[]> => {
+    ): Promise<{ movedFiles: string[]; protectedFiles: Set<string> }> => {
         const files = new Set<string>();
+        const protectedFiles = new Set<string>();
         let cursor: ApiQueryResponseWithResult['continue'];
         do {
             const { data } = await cm.api.post<ApiQueryResponseWithResult>({
                 action: 'query',
                 list: 'logevents',
                 letype: 'move',
+                leprop: 'title|comment',
+                ledir: 'older',
                 lenamespace: 6,
                 lelimit: 500,
                 lestart,
@@ -33,9 +36,15 @@ await run(['zh', 'cm'], async ({ cm }) => {
             if (!Array.isArray(data.query?.logevents)) {
                 throw new Error('Incomplete move log response.');
             }
-            for (const event of data.query.logevents) {
-                if (event.title) {
-                    files.add(event.title);
+            // 日志从新到旧，同一原标题只看最新一次移动，跨页也保留首次判断。
+            for (const { title, comment } of data.query.logevents) {
+                if (!title || files.has(title) || protectedFiles.has(title)) {
+                    continue;
+                }
+                if (comment?.includes('[RDR]')) {
+                    protectedFiles.add(title);
+                } else {
+                    files.add(title);
                 }
             }
             if (
@@ -46,7 +55,7 @@ await run(['zh', 'cm'], async ({ cm }) => {
             }
             cursor = data.continue;
         } while (cursor);
-        return [...files];
+        return { movedFiles: [...files], protectedFiles };
     };
 
     // 兼容 formatversion=1 的空字符串标记；不把任意真值视为有效标记。
@@ -98,7 +107,11 @@ await run(['zh', 'cm'], async ({ cm }) => {
         });
     };
 
-    const processRecord = async (lestart: string, inUsed: string[]): Promise<void> => {
+    const processRecord = async (
+        lestart: string,
+        inUsed: string[],
+        protectedFiles: ReadonlySet<string>,
+    ): Promise<void> => {
         const state = await readTaskState('deleteRedirect'),
             record = inUsedRedirectSchema.parse(state.inUsedRedirect ?? {}),
             original = structuredClone(record);
@@ -107,7 +120,9 @@ await run(['zh', 'cm'], async ({ cm }) => {
             record[lestart] = [...new Set([...(record[lestart] ?? []), ...inUsed])];
         }
 
-        for (const [timestamp, files] of Object.entries(record)) {
+        for (const [timestamp, tracked] of Object.entries(record)) {
+            // 本轮受保护的标题也要从历史分组移除，避免通过复查路径删除。
+            const files = tracked.filter(title => !protectedFiles.has(title));
             if (files.length === 0) {
                 delete record[timestamp];
                 continue;
@@ -135,10 +150,16 @@ await run(['zh', 'cm'], async ({ cm }) => {
                     // 每次冲突重试都将本次增删应用于最新记录，避免恢复已清理的分组。
                     const latest = inUsedRedirectSchema.parse(currentState.inUsedRedirect ?? {});
                     const merged = { ...latest };
-                    for (const key of new Set([...Object.keys(original), ...Object.keys(record)])) {
+                    for (const key of new Set([
+                        ...Object.keys(original),
+                        ...Object.keys(record),
+                        ...Object.keys(latest),
+                    ])) {
                         const before = new Set(original[key]);
                         const after = new Set(record[key]);
-                        const files = new Set(latest[key]);
+                        const files = new Set(
+                            latest[key]?.filter(title => !protectedFiles.has(title)),
+                        );
                         for (const file of before) {
                             if (!after.has(file)) {
                                 files.delete(file);
@@ -170,9 +191,9 @@ await run(['zh', 'cm'], async ({ cm }) => {
         lestart = now.toISOString(),
         leend = await getTimeData('deleteRedirect');
 
-    const movedFiles = await getRecentMoves(lestart, leend);
+    const { movedFiles, protectedFiles } = await getRecentMoves(lestart, leend);
     logger.info(
-        `Move log window ${leend ?? 'initial'} ~ ${lestart}: found ${pluralize(movedFiles.length, 'moved file')}.`,
+        `Move log window ${leend ?? 'initial'} ~ ${lestart}: found ${pluralize(movedFiles.length + protectedFiles.size, 'moved file')}, skipped ${protectedFiles.size} with [RDR].`,
     );
 
     const redirects = await cm.bot.page.checkRedirect(movedFiles),
@@ -194,7 +215,7 @@ await run(['zh', 'cm'], async ({ cm }) => {
         logger.info('No unused redirects need to be deleted.');
     }
 
-    await processRecord(lestart, isTrue);
+    await processRecord(lestart, isTrue, protectedFiles);
 
     await updateTimeData('deleteRedirect', lestart);
 });
