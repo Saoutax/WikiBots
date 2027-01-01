@@ -25,8 +25,8 @@ importers:
         specifier: ^3.4.2
         version: 3.4.2
       cron-parser:
-        specifier: ^5.12.0
-        version: 5.12.0
+        specifier: ^5.12.1
+        version: 5.12.1
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -1173,8 +1173,8 @@ packages:
       typescript:
         optional: true
 
-  cron-parser@5.12.0:
-    resolution: {integrity: sha512-yDoIDkBWB+pzzd556dl91UxHK+nTZN5HU7a6IONqIP9Ai3YiOuP/FshROunHxE1ty3T4lbFY4Twewr2wANi4xQ==}
+  cron-parser@5.12.1:
+    resolution: {integrity: sha512-MH7hI3BrNqNzFvJy6czIYLVqQPkmFRDzXPf3Y0czmx8+KBaW3P0+TshOYsDixyL8eQbxmekH19cPDUCDXMeJ8w==}
     engines: {node: '>=18'}
 
   css-functions-list@3.3.3:
@@ -2758,7 +2758,7 @@ snapshots:
       typescript: 7.1.2
     optional: true
 
-  cron-parser@5.12.0:
+  cron-parser@5.12.1:
     dependencies:
       luxon: 3.7.2
 
